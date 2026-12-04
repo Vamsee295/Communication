@@ -1,80 +1,66 @@
 /**
- * Ghostline Theme System
- * Theme: controls the overall environment (light / dark / system / blue-dim)
- * Accent: controls primary personality colour (blue / red / green / yellow / pink / purple / grey)
- *
- * Both values are stored in localStorage and applied to <html> via data attributes.
- * CSS custom properties are overridden by [data-accent="..."] selectors in styles.css.
+ * Ghostline theme: Paper (light) / Night (dark) / System.
+ * Stored in localStorage; applied as `.dark` on <html>.
+ * The inline script in __root.tsx (THEME_BOOT_SCRIPT) applies it before paint.
  */
 
 import { useEffect, useState, useCallback } from "react";
 
-export type ThemeMode = "light" | "dark" | "system" | "blue-dim";
-export type AccentColor = "blue" | "red" | "green" | "yellow" | "pink" | "purple" | "grey";
+export type ThemeMode = "light" | "dark" | "system";
 
 const THEME_KEY = "gl-theme";
-const ACCENT_KEY = "gl-accent";
 
-const DEFAULT_THEME: ThemeMode = "light";
-const DEFAULT_ACCENT: AccentColor = "blue";
-
-function readStorage<T extends string>(key: string, fallback: T): T {
-  if (typeof window === "undefined") return fallback;
-  return (localStorage.getItem(key) as T | null) ?? fallback;
-}
-
-/** Derive the resolved colour-scheme ("light" or "dark") from the chosen theme mode. */
-function resolveScheme(mode: ThemeMode): "light" | "dark" {
-  if (mode === "dark" || mode === "blue-dim") return "dark";
-  if (mode === "system") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
+/** Older builds stored "blue-dim"; anything unknown falls back to light. */
+function normalize(v: string | null): ThemeMode {
+  if (v === "dark" || v === "blue-dim") return "dark";
+  if (v === "system") return "system";
   return "light";
 }
 
-/** Apply theme + accent to the <html> element. */
-function applyTheme(mode: ThemeMode, accent: AccentColor) {
-  const html = document.documentElement;
-
-  // Remove old theme data attributes
-  html.removeAttribute("data-theme");
-  html.classList.remove("dark");
-
-  const scheme = resolveScheme(mode);
-  if (scheme === "dark") html.classList.add("dark");
-  if (mode === "blue-dim") html.setAttribute("data-theme", "blue-dim");
-
-  // Accent data attribute drives CSS variable overrides
-  html.setAttribute("data-accent", accent);
+function readTheme(): ThemeMode {
+  if (typeof window === "undefined") return "light";
+  try {
+    return normalize(localStorage.getItem(THEME_KEY));
+  } catch {
+    return "light";
+  }
 }
 
+function applyTheme(mode: ThemeMode) {
+  const dark =
+    mode === "dark" ||
+    (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const html = document.documentElement;
+  html.classList.toggle("dark", dark);
+  html.style.colorScheme = dark ? "dark" : "light";
+  // Clean up attributes from the old accent / blue-dim system.
+  html.removeAttribute("data-accent");
+  html.removeAttribute("data-theme");
+}
+
+/** Runs in <head> before React to avoid a light flash in Night mode. */
+export const THEME_BOOT_SCRIPT = `try{var t=localStorage.getItem("${THEME_KEY}");if(t==="dark"||t==="blue-dim"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark"}}catch(e){}`;
+
 export function useTheme() {
-  const [theme, setThemeState] = useState<ThemeMode>(() => readStorage(THEME_KEY, DEFAULT_THEME));
-  const [accent, setAccentState] = useState<AccentColor>(() => readStorage(ACCENT_KEY, DEFAULT_ACCENT));
+  const [theme, setThemeState] = useState<ThemeMode>(readTheme);
 
-  // Apply on mount + whenever values change
   useEffect(() => {
-    applyTheme(theme, accent);
-  }, [theme, accent]);
-
-  // Listen for system preference changes when mode === "system"
-  useEffect(() => {
+    applyTheme(theme);
     if (theme !== "system") return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const handler = () => applyTheme("system", accent);
+    const handler = () => applyTheme("system");
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
-  }, [theme, accent]);
+  }, [theme]);
 
   const setTheme = useCallback((mode: ThemeMode) => {
-    localStorage.setItem(THEME_KEY, mode);
+    try {
+      localStorage.setItem(THEME_KEY, mode);
+    } catch {
+      /* private mode: theme just won't persist */
+    }
     setThemeState(mode);
   }, []);
 
-  const setAccent = useCallback((color: AccentColor) => {
-    localStorage.setItem(ACCENT_KEY, color);
-    setAccentState(color);
-  }, []);
-
-  return { theme, accent, setTheme, setAccent };
+  return { theme, setTheme };
 }

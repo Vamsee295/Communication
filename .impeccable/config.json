@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-08T20:32:03.635Z",
+        "reason": "Inter is the body font measured on the user's reference sites (vamsee.tech, mimo-music.vercel.app); spec docs/ui-rebuild-spec.md section 2 pairs it with Anton/Barlow/JetBrains Mono"
+      }
+    ]
+  }
+}

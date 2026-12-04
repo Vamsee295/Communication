@@ -1,10 +1,10 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, Loader2, MessageCircle, Search, UserPlus, X } from "lucide-react";
+import { Check, Loader2, MessageCircle, Search, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
-import { AppShell } from "@/components/app-shell";
+import { AppShell, PageFrame } from "@/components/app-shell";
 import { getMyProfile, searchUsers } from "@/lib/profile.functions";
 import {
   listFriendships,
@@ -15,6 +15,7 @@ import {
 import { openDirectConversation } from "@/lib/chat.functions";
 
 export const Route = createFileRoute("/_authenticated/contacts")({
+  head: () => ({ meta: [{ title: "People · Ghostline" }] }),
   component: ContactsPage,
 });
 
@@ -98,17 +99,7 @@ function ContactsPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-md px-5 pt-12">
-        <header className="flex items-center gap-3">
-          <Link
-            to="/chats"
-            className="grid h-10 w-10 place-items-center rounded-full border border-border"
-            aria-label="Back"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <h1 className="text-2xl font-black">Contacts</h1>
-        </header>
+      <PageFrame title="People" eyebrow="Friends · requests · find">
 
         <div className="mt-6 grid grid-cols-3 gap-1 rounded-full border border-border p-1 text-sm">
           {(["friends", "requests", "find"] as Tab[]).map((t) => (
@@ -238,7 +229,7 @@ function ContactsPage() {
                     ) : (
                       <button
                         onClick={() => send.mutate(u.id)}
-                        className="flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground"
+                        className="ink-btn label-caps flex items-center gap-1 bg-primary px-3 py-1.5 text-[13px] text-primary-foreground"
                       >
                         <UserPlus className="h-3 w-3" /> Add
                       </button>
@@ -252,7 +243,7 @@ function ContactsPage() {
             </div>
           )}
         </div>
-      </div>
+      </PageFrame>
     </AppShell>
   );
 }

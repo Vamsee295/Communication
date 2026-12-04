@@ -76,13 +76,10 @@ export class MessageService {
       await this.conversationPolicy.requireMembership(this.userId, input.conversation_id);
     }
 
-    // 2. Fetch conversation metadata for permissions & vanish mode state
+    // 2. Fetch conversation metadata for permissions
     let isVanish = Boolean(input.is_vanish);
     if (this.conversations?.getById) {
       const conv = await this.conversations.getById(input.conversation_id);
-      if (conv?.disappearing_messages_enabled) {
-        isVanish = true;
-      }
       if (conv?.kind === "group") {
         const members = (await this.conversations.listMembers([input.conversation_id])) ?? [];
         const me = members.find((m) => m.user_id === this.userId);

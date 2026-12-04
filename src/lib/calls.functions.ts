@@ -15,7 +15,7 @@ function app(context: { supabase: AppSupabase; userId: string }) {
 
 export const createCall = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         conversation_id: z.string().uuid(),
@@ -28,12 +28,12 @@ export const createCall = createServerFn({ method: "POST" })
 
 export const getCall = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ call_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ call_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).calls.get(data.call_id));
 
 export const updateCallStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         call_id: z.string().uuid(),
@@ -52,12 +52,12 @@ export const listCalls = createServerFn({ method: "GET" })
 
 export const deleteCallFromHistory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ call_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ call_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).calls.deleteFromHistory(data.call_id));
 
 export const deleteCallsFromHistory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ call_ids: z.array(z.string().uuid()).min(1).max(500) }).parse(data)
   )
   .handler(async ({ data, context }) => app(context).calls.deleteManyFromHistory(data.call_ids));

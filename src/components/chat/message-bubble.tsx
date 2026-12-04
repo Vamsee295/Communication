@@ -1,7 +1,6 @@
 import React, { memo, useState, useRef } from "react";
 import {
   Forward,
-  Pin,
   Star,
   Check,
   CheckCheck,
@@ -39,7 +38,6 @@ export interface MessageBubbleProps {
   removing: boolean;
   isSelected: boolean;
   selectMode: boolean;
-  isPinned: boolean;
   isStarred: boolean;
   isSearchHit: boolean;
   pending?: boolean;
@@ -71,7 +69,6 @@ export const MessageBubble = memo(function MessageBubble({
   removing,
   isSelected,
   selectMode,
-  isPinned,
   isStarred,
   isSearchHit,
   pending,
@@ -154,7 +151,6 @@ export const MessageBubble = memo(function MessageBubble({
             : "text-muted-foreground justify-end mt-1",
         ].join(" ")}
       >
-        {isPinned && <Pin className="h-2.5 w-2.5" />}
         {isStarred && <Star className="h-2.5 w-2.5 fill-current" />}
         {edited_at && <span className="italic">edited</span>}
         <span>{formattedTime}</span>
@@ -250,10 +246,10 @@ export const MessageBubble = memo(function MessageBubble({
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
             className={[
-              "cursor-default select-none rounded-3xl p-3.5 shadow transition-all w-64 max-w-full border",
+              "cursor-default select-none rounded-2xl p-3.5 transition-all w-64 max-w-full border",
               mine
                 ? "bg-primary text-primary-foreground border-primary-foreground/20 rounded-br-md"
-                : "glass border-border/60 rounded-bl-md",
+                : "bg-card text-card-foreground border-border rounded-bl-md",
               pending ? "opacity-60" : "",
               failed ? "opacity-60 ring-1 ring-destructive" : "",
               isSearchHit ? "ring-2 ring-primary" : "",
@@ -302,10 +298,10 @@ export const MessageBubble = memo(function MessageBubble({
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
             className={[
-              "cursor-default select-none rounded-3xl p-3.5 shadow transition-all w-64 max-w-full border",
+              "cursor-default select-none rounded-2xl p-3.5 transition-all w-64 max-w-full border",
               mine
                 ? "bg-primary text-primary-foreground border-primary-foreground/20 rounded-br-md"
-                : "glass border-border/60 rounded-bl-md",
+                : "bg-card text-card-foreground border-border rounded-bl-md",
               pending ? "opacity-60" : "",
               failed ? "opacity-60 ring-1 ring-destructive" : "",
               isSearchHit ? "ring-2 ring-primary" : "",
@@ -424,8 +420,8 @@ export const MessageBubble = memo(function MessageBubble({
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
             className={[
-              "cursor-default select-none rounded-2xl overflow-hidden text-sm leading-snug shadow transition-all",
-              mine ? (themeClass || "bg-primary text-primary-foreground") + " rounded-br-md" : "glass rounded-bl-md",
+              "cursor-default select-none rounded-[18px] overflow-hidden text-[15px] leading-snug transition-all",
+              mine ? (themeClass || "bg-primary text-primary-foreground") + " rounded-br-md" : "bg-card text-card-foreground border border-border rounded-bl-md",
               pending ? "opacity-60" : "",
               failed ? "opacity-60 ring-1 ring-destructive" : "",
               isSearchHit ? "ring-2 ring-primary" : "",
@@ -493,8 +489,8 @@ export const MessageBubble = memo(function MessageBubble({
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
             className={[
-              "cursor-default select-none rounded-2xl px-3.5 py-2 text-sm leading-snug shadow transition-all",
-              mine ? (themeClass || "bg-primary text-primary-foreground") + " rounded-br-md" : "glass rounded-bl-md",
+              "cursor-default select-none rounded-[18px] px-3.5 py-2 text-[15px] leading-snug transition-all",
+              mine ? (themeClass || "bg-primary text-primary-foreground") + " rounded-br-md" : "bg-card text-card-foreground border border-border rounded-bl-md",
               pending ? "opacity-60" : "",
               failed ? "opacity-60 ring-1 ring-destructive" : "",
               isSearchHit ? "ring-2 ring-primary" : "",
@@ -552,7 +548,7 @@ export const MessageBubble = memo(function MessageBubble({
                 type="button"
                 onClick={() => onReact(id, r.emoji)}
                 className={[
-                  "glass flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] hover:scale-105 active:scale-95 transition-transform",
+                  "flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] hover:scale-105 active:scale-95 transition-transform",
                   r.mine ? "ring-1 ring-primary" : "",
                 ].join(" ")}
               >

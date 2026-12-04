@@ -436,7 +436,7 @@ export function GroupInfoSheet({
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="glass w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-border bg-card p-5 shadow-2xl animate-scale-in max-h-[90vh] overflow-hidden flex flex-col"
+        className="glass w-full max-w-lg rounded-t-3xl sm:rounded-2xl border border-border bg-card p-5 shadow-ink animate-scale-in max-h-[90vh] overflow-hidden flex flex-col"
       >
         {/* Top Header Bar */}
         <div className="flex items-center justify-between pb-3 border-b border-border/50">
@@ -578,7 +578,7 @@ export function GroupInfoSheet({
                     className="flex w-full items-center justify-between p-3.5 hover:bg-surface-2/60 transition text-left"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-blue-500/15 text-primary">
+                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary/15 text-primary">
                         <Lock className="h-4 w-4" />
                       </div>
                       <div>
@@ -612,7 +612,7 @@ export function GroupInfoSheet({
                     className="flex w-full items-center justify-between p-3.5 hover:bg-surface-2/60 transition text-left"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-600">
+                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-teal/15 text-teal">
                         <LinkIcon className="h-4 w-4" />
                       </div>
                       <div>
@@ -923,7 +923,7 @@ export function GroupInfoSheet({
                       >
                         <span
                           className={[
-                            "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                            "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-ink-sm ring-0 transition duration-200 ease-in-out",
                             currentVal ? "translate-x-5" : "translate-x-0",
                           ].join(" ")}
                         />
@@ -1087,7 +1087,7 @@ export function GroupInfoSheet({
                       >
                         <span
                           className={[
-                            "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                            "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-ink-sm ring-0 transition duration-200 ease-in-out",
                             allows ? "translate-x-4" : "translate-x-0",
                           ].join(" ")}
                         />
@@ -1181,7 +1181,7 @@ export function GroupInfoSheet({
                           <span>Uses: <strong>{link.use_count}</strong> {link.max_uses ? `/ ${link.max_uses}` : ""}</span>
                           {isRevoked && <span className="text-destructive font-semibold">Revoked</span>}
                           {isExpired && !isRevoked && <span className="text-amber-600 font-semibold">Expired</span>}
-                          {!isRevoked && !isExpired && <span className="text-emerald-600 font-semibold">Active</span>}
+                          {!isRevoked && !isExpired && <span className="text-teal font-semibold">Active</span>}
                         </div>
                       </li>
                     );

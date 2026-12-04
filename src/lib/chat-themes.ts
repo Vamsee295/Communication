@@ -26,8 +26,8 @@ export interface ChatAppearanceSettings {
 export const CHAT_THEMES: Record<ChatThemeId, ChatThemeConfig> = {
   default: {
     id: "default",
-    name: "Ghostline Blue",
-    accentColor: "#2587F5",
+    name: "Ghostline Clay",
+    accentColor: "#c8603a",
     bubbleClass: "bg-primary text-primary-foreground",
     backgroundClass: "bg-background",
   },

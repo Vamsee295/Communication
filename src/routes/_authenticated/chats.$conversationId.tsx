@@ -2,70 +2,33 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, useCallback, Fragment } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { GroupInfoSheet, type GroupMember } from "@/components/group/group-info-sheet";
 import { UserProfileSheet } from "@/components/chat/user-profile-sheet";
 import { MessageBubble } from "@/components/chat/message-bubble";
 import { PinnedMessagesPanel } from "@/components/chat/pinned-messages-panel";
-import { AttachmentActionMenu } from "@/components/chat/attachment-action-menu";
-import { VoiceRecorder } from "@/components/chat/voice-recorder";
 import { CameraCaptureModal } from "@/components/chat/camera-capture-modal";
-import { MediaPreviewBar, type StagedFile } from "@/components/chat/media-preview-bar";
+import { type StagedFile } from "@/components/chat/media-preview-bar";
 import { MediaViewerModal } from "@/components/chat/media-viewer-modal";
-import { EmojiPickerPopover } from "@/components/chat/emoji-picker-popover";
 import {
-  ArrowLeft,
-  Send,
-  Check,
-  CheckCheck,
-  Phone,
-  Video,
-  MoreVertical,
-  Reply,
   Copy,
   Forward,
   Trash2,
-  Info,
-  Smile,
-  Pencil,
-  Pin,
-  PinOff,
   Star,
   X,
   Search,
   ChevronUp,
   ChevronDown,
-  CheckSquare,
-  Lock,
-  UserPlus,
-  LogOut,
-  Loader2,
   Moon,
-  UsersRound,
-  User,
-  Bell,
-  BellOff,
-  Archive,
-  ArchiveRestore,
-  ShieldBan,
-  Mic,
-  Plus,
-  Paperclip,
-  FileText,
-  Download,
-  Image as ImageIcon,
-  Sparkles,
-  Palette,
-  MapPin,
-  Languages,
 } from "lucide-react";
-import {
-  downloadAuthenticatedAttachment,
-  copyImageToClipboard,
-  getAuthenticatedAttachment,
-} from "@/lib/authenticated-media";
+import { getAuthenticatedAttachment } from "@/lib/authenticated-media";
 import { optimizeImageBeforeUpload } from "@/lib/image-optimizer";
 import type { Attachment } from "@/lib/domain/types";
+import {
+  sortMessagesChronologically,
+  oldestMessage,
+  dedupeMessages,
+  compareMessagesChronologically,
+} from "@/lib/domain/message-ordering";
 import { ContactPickerModal, formatContactPayload } from "@/components/chat/contact-picker-modal";
 import { LocationPickerModal, formatLocationPayload } from "@/components/chat/location-picker-modal";
 import { ChatAppearanceModal } from "@/components/chat/chat-appearance-modal";
@@ -76,8 +39,6 @@ import {
   saveConversationAppearance,
   type ChatAppearanceSettings,
 } from "@/lib/chat-themes";
-import { formatStickerPayload, type Sticker } from "@/lib/stickers";
-import { formatGifPayload, type GifItem } from "@/components/chat/gif-picker";
 import {
   getConversation,
   listMessages,
@@ -99,15 +60,10 @@ import {
   getMessagesByIds,
   getMessageInfo,
   searchMessagesInConversation,
-  addGroupMember,
-  removeGroupMember,
-  updateGroupMemberRole,
-  updateGroupTitle,
   leaveConversation,
   clearConversationHistory,
   deleteConversation,
   finalizeVanishSession,
-  toggleDisappearingMessages,
   setConversationFlags,
   blockContact,
   startAttachmentUpload,
@@ -117,9 +73,7 @@ import {
   type MessageRow,
   type ChatProfile,
   type ConversationSummary,
-  type GroupMemberRole,
 } from "@/lib/chat.functions";
-import { listFriendships, type FriendshipRow } from "@/lib/friendships.functions";
 import { getMyProfile } from "@/lib/profile.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
@@ -127,8 +81,20 @@ import { usePresence } from "@/components/presence-provider";
 import { useCalls } from "@/components/calls/call-provider";
 import { useVanishMode } from "@/hooks/use-vanish-mode";
 import { EphemeralMessageBubble } from "@/components/chat/ephemeral-message-bubble";
+import { ChatHeader } from "@/components/chat/conversation/chat-header";
+import { MessageComposer } from "@/components/chat/conversation/message-composer";
+import {
+  ConfirmDeleteDialog,
+  ConfirmDialog,
+  ContextMenu,
+  ForwardSheet,
+  InfoDialog,
+  TypingDot,
+  type MenuState,
+} from "@/components/chat/conversation/conversation-dialogs";
 
 export const Route = createFileRoute("/_authenticated/chats/$conversationId")({
+  head: () => ({ meta: [{ title: "Chat · Ghostline" }] }),
   validateSearch: (search: Record<string, unknown>) => ({
     jumpToMsg: typeof search.jumpToMsg === "string" ? search.jumpToMsg : undefined,
   }),
@@ -136,9 +102,6 @@ export const Route = createFileRoute("/_authenticated/chats/$conversationId")({
 });
 
 type OptimisticMsg = MessageRow & { pending?: boolean; failed?: boolean };
-type MenuState = { id: string; mine: boolean; x: number; y: number; msg: MessageRow } | null;
-
-const QUICK_EMOJI = ["❤️", "😂", "😮", "😢", "👍", "🔥"];
 
 function ChatRoom() {
   const { conversationId } = Route.useParams();
@@ -222,6 +185,7 @@ function ChatRoom() {
 
   const searchParams = Route.useSearch();
   const [optimistic, setOptimistic] = useState<OptimisticMsg[]>([]);
+  const [ephemeralMessages, setEphemeralMessages] = useState<MessageRow[]>([]);
   const [typingUsers, setTypingUsers] = useState<Map<string, { name: string; at: number }>>(new Map());
   const [presentIds, setPresentIds] = useState<Set<string>>(new Set());
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
@@ -240,11 +204,9 @@ function ChatRoom() {
   const [searchHits, setSearchHits] = useState<string[]>([]);
   const [searchIdx, setSearchIdx] = useState(0);
   const [pinsCollapsed, setPinsCollapsed] = useState(false);
-  const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [headerMenu, setHeaderMenu] = useState(false);
   const [showGroupInfo, setShowGroupInfo] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<"clear" | "block" | "leave" | null>(null);
+  const [confirmAction, setConfirmAction] = useState<"clear" | "block" | "leave" | "delete" | null>(null);
 
   // ── Scroll & Unread state ───────────────────────────────────────────────
   const [isScrolledUp, setIsScrolledUp] = useState(false);
@@ -253,7 +215,6 @@ function ChatRoom() {
   const [hasMoreOlder, setHasMoreOlder] = useState(true);
 
   // ── Attachment / media state ──────────────────────────────────────────────
-  const [showAttachMenu, setShowAttachMenu] = useState(false);
   const [showVoiceRecorder, setShowVoiceRecorder] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
   const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([]);
@@ -263,7 +224,6 @@ function ChatRoom() {
   const [activePinIndex, setActivePinIndex] = useState(0);
   const [pinPanelOpen, setPinPanelOpen] = useState(false);
 
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showContactPicker, setShowContactPicker] = useState(false);
   const [showLocationPicker, setShowLocationPicker] = useState(false);
   const [showAppearanceModal, setShowAppearanceModal] = useState(false);
@@ -307,8 +267,6 @@ function ChatRoom() {
         setSearchOpen(true);
       } else if (e.key === "Escape") {
         setSearchOpen(false);
-        setShowAttachMenu(false);
-        setShowEmojiPicker(false);
         setShowContactPicker(false);
         setShowLocationPicker(false);
         setShowAppearanceModal(false);
@@ -474,10 +432,10 @@ function ChatRoom() {
     const server = (messages.data ?? []).filter((m) => !locallyGone.has(m.id));
     const seen = new Set(server.map((m) => m.client_id).filter(Boolean) as string[]);
     const pending = optimistic.filter((m) => !(m.client_id && seen.has(m.client_id)));
-    return [...server, ...pending].sort((a, b) =>
-      a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0,
-    );
-  }, [messages.data, optimistic, locallyGone]);
+
+    // Canonical display order: oldest → newest. See lib/domain/message-ordering.
+    return sortMessagesChronologically([...server, ...pending, ...ephemeralMessages]);
+  }, [messages.data, optimistic, locallyGone, ephemeralMessages]);
 
   const messageById = useMemo(() => {
     const m = new Map<string, MessageRow>();
@@ -566,11 +524,15 @@ function ChatRoom() {
     vanishActive,
     enterVanishMode,
     exitVanishMode,
+    handleRemoteVanishEvent,
     touchHandlers,
-  } = useVanishMode({
+  } = useVanishMode(
     conversationId,
-    disappearingMessagesEnabled: Boolean(conv.data?.conversation?.disappearing_messages_enabled),
-  });
+    () => {
+      setEphemeralMessages([]);
+    },
+    () => channelRef.current
+  );
   // ────────────────────────────────────────────────────────────────────────
 
   useEffect(() => {
@@ -690,6 +652,28 @@ function ChatRoom() {
           return next;
         });
       })
+      .on("broadcast", { event: "ephemeral_message" }, (payload) => {
+        const msg = payload.payload as MessageRow;
+        if (!msg || msg.sender_id === meId) return; // We already added our own optimistically
+        
+        setEphemeralMessages((prev) => {
+          // Prevent duplicates
+          if (prev.some((m) => m.id === msg.id || m.client_id === msg.id)) return prev;
+          
+          // Ensure expiration is strictly attached
+          if (!msg.expires_at) {
+             msg.expires_at = Date.now() + 30000;
+          }
+          
+          return [...prev, msg];
+        });
+      })
+      .on("broadcast", { event: "vanish_mode_started" }, () => {
+        handleRemoteVanishEvent(true);
+      })
+      .on("broadcast", { event: "vanish_mode_ended" }, () => {
+        handleRemoteVanishEvent(false);
+      })
       // Vanish Mode uses Postgres changes on the conversation row now
       // ────────────────────────────────────────────────────────────────────────
       .on("presence", { event: "sync" }, () => {
@@ -716,6 +700,32 @@ function ChatRoom() {
     };
   }, [conversationId, meId, qc, collapseAndForget, conv.data?.members, otherProfile?.display_name]);
 
+  // ── Vanish Message Expiration Sweeper ──────────────
+  // Guarantees vanish messages disappear precisely when their deadline hits,
+  // without polluting React Query cache or touching Postgres.
+  useEffect(() => {
+    const sweep = () => {
+      setEphemeralMessages((prev) => {
+        if (prev.length === 0) return prev;
+        
+        const now = Date.now();
+        let changed = false;
+        const next = prev.filter((m) => {
+          if (now > (m.expires_at ?? 0)) {
+            changed = true;
+            return false; // Remove expired message
+          }
+          return true;
+        });
+        
+        return changed ? next : prev;
+      });
+    };
+
+    sweep();
+    const interval = setInterval(sweep, 1000);
+    return () => clearInterval(interval);
+  }, []);
   // Clean up stale typing indicators (after 3.5s of silence)
   useEffect(() => {
     if (typingUsers.size === 0) return;
@@ -755,7 +765,7 @@ function ChatRoom() {
 
   // Unread messages calculation
   const myLastReadAt = useMemo(() => {
-    const myMember = conv.data?.members.find((mb) => mb.id === meId);
+    const myMember = conv.data?.members.find((mb) => mb.id === meId) as (ChatProfile & { last_read_at?: string }) | undefined;
     return myMember?.last_read_at ?? null;
   }, [conv.data?.members, meId]);
 
@@ -783,7 +793,10 @@ function ChatRoom() {
     if (loadingOlder || !hasMoreOlder) return;
     const serverMessages = messages.data ?? [];
     if (serverMessages.length === 0) return;
-    const oldest = serverMessages[0];
+    // The cache is DESC (newest-first). The oldest message we hold is the
+    // correct keyset cursor for "load older"; serverMessages[0] would be the
+    // newest and would drag in the entire history on the first page load.
+    const oldest = oldestMessage(serverMessages);
     if (!oldest?.created_at) return;
 
     const scroller = scrollerRef.current;
@@ -808,9 +821,12 @@ function ChatRoom() {
         }
         qc.setQueryData<MessageRow[]>(["messages", conversationId], (existing) => {
           const current = existing ?? [];
-          const existingIds = new Set(current.map((m) => m.id));
-          const newOlder = older.filter((m) => !existingIds.has(m.id));
-          return [...newOlder, ...current];
+          // Keep the cache in the server's newest-first order, deduping by
+          // both id and client_id. The display sort (`rendered`) re-sorts
+          // ascending, so older prepends land at the top.
+          return dedupeMessages([...(older as MessageRow[]), ...current]).sort((a, b) =>
+            compareMessagesChronologically(b, a),
+          );
         });
 
         requestAnimationFrame(() => {
@@ -861,6 +877,8 @@ function ChatRoom() {
   const send = useMutation({
     mutationFn: async (body: string) => {
       const client_id = crypto.randomUUID();
+      const parentId = replyTo?.id ?? null;
+      
       const pending: OptimisticMsg = {
         id: client_id,
         conversation_id: conversationId,
@@ -870,22 +888,50 @@ function ChatRoom() {
         created_at: new Date().toISOString(),
         edited_at: null,
         deleted_at: null,
-        reply_to_id: replyTo?.id ?? null,
+        reply_to_id: parentId,
         forwarded_from_id: null,
         is_vanish: vanishActive,
         pending: true,
       };
+      
       setOptimistic((prev) => [...prev, pending]);
-      const parentId = replyTo?.id ?? null;
       setReplyTo(null);
+      
       try {
+        if (vanishActive) {
+          const now = Date.now();
+          const ephemeralMsg = {
+            ...pending,
+            pending: false, // It's no longer pending, it's "delivered" to the ephemeral network
+            ephemeral: true,
+            expires_at: now + 30000,
+          };
+          
+          // 1. Broadcast strictly via Realtime (Zero Neon Persistence)
+          channelRef.current?.send({
+            type: "broadcast",
+            event: "ephemeral_message",
+            payload: ephemeralMsg
+          });
+          
+          // 2. Insert into our purely local ephemeral state
+          setEphemeralMessages((prev) => {
+            if (prev.some((m) => m.id === ephemeralMsg.id)) return prev;
+            return [...prev, ephemeralMsg as unknown as MessageRow];
+          });
+          
+          setOptimistic((prev) => prev.filter((m) => m.client_id !== client_id));
+          return ephemeralMsg;
+        }
+
+        // Normal Flow (Persisted in Neon)
         const row = await doSend({
           data: {
             conversation_id: conversationId,
             body,
             client_id,
             reply_to_id: parentId,
-            is_vanish: vanishActive,
+            is_vanish: false,
           },
         });
         qc.invalidateQueries({ queryKey: ["messages", conversationId] });
@@ -924,7 +970,6 @@ function ChatRoom() {
   }, [channelReady, meId, myDisplayName]);
 
   const [text, setText] = useState("");
-  const [isDraggingOver, setIsDraggingOver] = useState(false);
 
   // ── Draft message persistence ───────────────────────────────────────────
   const draftKey = `ghostline:draft:${conversationId}`;
@@ -1037,10 +1082,10 @@ function ChatRoom() {
       if (fetched.length === 0) { showToast("Message not found"); return; }
       // Merge fetched message into the existing message list cache
       qc.setQueryData<MessageRow[]>(["messages", conversationId], (old) => {
-        if (!old) return fetched;
+        if (!old) return dedupeMessages(fetched);
         if (old.some((m) => m.id === id)) return old;
-        return [...old, ...fetched].sort(
-          (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+        return dedupeMessages([...old, ...fetched]).sort((a, b) =>
+          compareMessagesChronologically(b, a),
         );
       });
       // Wait a frame for the DOM to update, then highlight
@@ -1056,7 +1101,13 @@ function ChatRoom() {
 
   const stageFiles = async (files: File[]) => {
     const processedFiles: File[] = [];
+    const MAX_SIZE = 10 * 1024 * 1024; // 10 MB
+
     for (const f of files) {
+      if (f.size > MAX_SIZE) {
+        showToast(`File too large: ${f.name} (Max 10 MB)`);
+        continue;
+      }
       if (f.type.startsWith("image/")) {
         const optimized = await optimizeImageBeforeUpload(f);
         processedFiles.push(optimized);
@@ -1245,7 +1296,7 @@ function ChatRoom() {
   return (
     <div
       className={[
-        "relative flex flex-col overscroll-none transition-colors",
+        "relative flex min-w-0 flex-1 flex-col overscroll-none transition-colors",
         currentTheme.backgroundClass,
       ].join(" ")}
       style={{ height: `calc(100dvh - ${keyboardInset}px)` }}
@@ -1261,378 +1312,49 @@ function ChatRoom() {
           }}
         />
       )}
-      <header className="glass sticky top-0 z-30 flex items-center gap-1 px-2 py-2.5 sm:gap-2 sm:px-3">
-        <button
-          onClick={() => navigate({ to: "/chats" })}
-          className="press grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border"
-          aria-label="Back"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </button>
-        <div
-          className="flex items-center gap-2 flex-1 min-w-0 cursor-pointer"
-          onClick={() => {
-            if (isGroup) setShowGroupInfo(true);
-            else setShowProfile(true);
-          }}
-        >
-          <div className="relative shrink-0">
-            {isGroup ? (
-              conv.data?.conversation?.avatar_url ? (
-                <img
-                  src={conv.data.conversation.avatar_url}
-                  alt={conv.data?.conversation?.title ?? "Group"}
-                  className="h-10 w-10 rounded-xl object-cover ring-1 ring-border shadow-sm"
-                />
-              ) : (
-                <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary/12 font-bold text-primary ring-1 ring-border/50 shadow-sm">
-                  <UsersRound className="h-5 w-5 text-primary" aria-label="Group chat" />
-                </div>
-              )
-            ) : (
-              otherProfile?.avatar_url ? (
-                <img
-                  src={otherProfile.avatar_url}
-                  alt={otherProfile.display_name ?? "User"}
-                  className="h-10 w-10 rounded-full object-cover ring-1 ring-border shadow-sm"
-                />
-              ) : (
-                <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/12 font-bold text-primary ring-1 ring-border/50 shadow-sm">
-                  {(otherProfile?.display_name ?? otherProfile?.username ?? "?").charAt(0).toUpperCase()}
-                </div>
-              )
-            )}
-            {!isGroup && isOnline && (
-              <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-emerald-400" />
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-1.5 truncate text-sm font-bold">
-              {isGroup && (
-                <UsersRound className="h-3.5 w-3.5 shrink-0 text-primary/70" aria-hidden="true" />
-              )}
-              <span className="truncate">
-                {isGroup
-                  ? (conv.data?.conversation?.title ?? "Group chat")
-                  : (otherProfile?.display_name ?? otherProfile?.username ?? "Ghost")}
+      <ChatHeader
+        isGroup={isGroup}
+        title={
+          isGroup
+            ? (conv.data?.conversation?.title ?? "Group chat")
+            : (otherProfile?.display_name ?? otherProfile?.username ?? "Ghost")
+        }
+        avatarUrl={isGroup ? conv.data?.conversation?.avatar_url : otherProfile?.avatar_url}
+        subtitle={
+          isGroup ? (
+            `${(conv.data?.members ?? []).length} member${(conv.data?.members ?? []).length === 1 ? "" : "s"}`
+          ) : (
+            <>
+              {otherProfile?.username && <>@{otherProfile.username} · </>}
+              <span className={isOnline ? "text-teal" : ""}>
+                {getUserStatusLabel(otherId, conversationId, otherProfile?.last_seen)}
               </span>
-            </p>
-            <p className="truncate text-[11px] text-muted-foreground">
-              {isGroup ? (
-                <span>{(conv.data?.members ?? []).length} member{(conv.data?.members ?? []).length === 1 ? "" : "s"}</span>
-              ) : (
-                <>
-                  {otherProfile?.username && <span>@{otherProfile.username} · </span>}
-                  <span className={isOnline ? "text-emerald-400" : ""}>
-                    {getUserStatusLabel(otherId, conversationId, otherProfile?.last_seen)}
-                  </span>
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-
-        <button
-          onClick={() => setPrivacyOpen((v) => !v)}
-          className="press hidden shrink-0 items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-[11px] text-muted-foreground hover:text-foreground sm:flex"
-          aria-label="Privacy information"
-        >
-          <Lock className="h-3 w-3 text-primary" /> Private
-        </button>
-        <button
-          onClick={() => {
-            setSearchOpen((v) => !v);
-            setSearchQ("");
-            setSearchHits([]);
-          }}
-          className="hidden h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10 sm:grid"
-          aria-label="Search"
-        >
-          <Search className="h-4 w-4" />
-        </button>
-        <button
-          onClick={() => ring("voice")}
-          disabled={!otherId || otherId === meId}
-          title={otherProfile ? `Call ${otherProfile.display_name ?? otherProfile.username}` : "Voice call"}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10 active:bg-foreground/10 disabled:opacity-40"
-          aria-label="Voice call"
-        >
-          <Phone className="h-4 w-4" />
-        </button>
-        <button
-          onClick={() => ring("video")}
-          disabled={!otherId || otherId === meId}
-          title={otherProfile ? `Video call with ${otherProfile.display_name ?? otherProfile.username}` : "Video call"}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10 active:bg-foreground/10 disabled:opacity-40"
-          aria-label="Video call"
-        >
-          <Video className="h-4 w-4" />
-        </button>
-        {/* Vanish Mode toggle button (desktop / quick access) */}
-        <button
-          onClick={() => (vanishActive ? exitVanishMode() : enterVanishMode())}
-          title={vanishActive ? "Exit Vanish Mode" : "Enter Vanish Mode"}
-          aria-label={vanishActive ? "Exit Vanish Mode" : "Enter Vanish Mode"}
-          aria-pressed={vanishActive}
-          className={[
-            "grid h-11 w-11 shrink-0 place-items-center rounded-full transition",
-            vanishActive
-              ? "text-[#7cb9ff] bg-[rgba(37,135,245,0.2)]"
-              : "hover:bg-foreground/10",
-          ].join(" ")}
-        >
-          <Moon className="h-4 w-4" />
-        </button>
-        <button
-          onClick={() => setHeaderMenu((v) => !v)}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-foreground/10"
-          aria-label="More"
-        >
-          <MoreVertical className="h-4 w-4" />
-        </button>
-
-        {privacyOpen && (
-          <>
-            <div className="fixed inset-0 z-40" onClick={() => setPrivacyOpen(false)} />
-            <div className="glass absolute right-3 top-14 z-50 w-72 rounded-xl p-4 text-[12px] leading-relaxed text-muted-foreground shadow-2xl">
-              <p className="mb-1 text-[13px] font-bold text-foreground">How this chat is protected</p>
-              Voice and video calls connect peer-to-peer and are encrypted in transit (DTLS-SRTP) — they
-              are never recorded. Messages are encrypted in transit and only members of this
-              conversation can read them. End-to-end encryption for messages is not enabled yet.
-            </div>
-          </>
-        )}
-
-        {headerMenu && (
-          <>
-            <div className="fixed inset-0 z-40" onClick={() => setHeaderMenu(false)} />
-            <div className="glass animate-scale-in absolute right-3 top-14 z-50 w-56 overflow-hidden rounded-2xl border border-border bg-popover/95 py-1.5 shadow-2xl backdrop-blur-xl">
-              {isGroup ? (
-                <>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      setShowGroupInfo(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-medium text-foreground hover:bg-surface-2 transition"
-                  >
-                    <Info className="h-4 w-4 text-primary" /> Group Info & Members
-                  </button>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      setSearchQ("");
-                      setSearchHits([]);
-                      setSearchOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-foreground hover:bg-surface-2 transition"
-                  >
-                    <Search className="h-4 w-4 text-muted-foreground" /> Search in Group
-                  </button>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      handleViewPins();
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-foreground hover:bg-surface-2 transition"
-                  >
-                    <Pin className="h-4 w-4 text-muted-foreground" /> Pinned Messages
-                  </button>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      handleToggleMute();
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-foreground hover:bg-surface-2 transition"
-                  >
-                    {isMuted ? (
-                      <BellOff className="h-4 w-4 text-amber-500" />
-                    ) : (
-                      <Bell className="h-4 w-4 text-muted-foreground" />
-                    )}
-                    {isMuted ? "Unmute Notifications" : "Notifications"}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      if (vanishActive) {
-                        exitVanishMode();
-                      } else {
-                        enterVanishMode();
-                      }
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-foreground hover:bg-surface-2 transition"
-                  >
-                    <Moon className="h-4 w-4 text-muted-foreground" />
-                    {vanishActive ? "Exit Vanish Mode" : "Vanish Mode"}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      setPrivacyOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-foreground hover:bg-surface-2 transition"
-                  >
-                    <Lock className="h-4 w-4 text-muted-foreground" /> Privacy & Security
-                  </button>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      if (isArchived) {
-                        handleUnarchive();
-                      } else {
-                        handleArchive();
-                      }
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-foreground hover:bg-surface-2 transition cursor-pointer"
-                  >
-                    {isArchived ? (
-                      <>
-                        <ArchiveRestore className="h-4 w-4 text-muted-foreground" /> Unarchive Group
-                      </>
-                    ) : (
-                      <>
-                        <Archive className="h-4 w-4 text-muted-foreground" /> Archive Group
-                      </>
-                    )}
-                  </button>
-                  <div className="my-1.5 h-px bg-border/60" />
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      setConfirmAction("leave");
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-medium text-destructive hover:bg-destructive/10 transition"
-                  >
-                    <LogOut className="h-4 w-4" /> Leave Group
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      setShowProfile(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-medium text-foreground hover:bg-surface-2 transition"
-                  >
-                    <User className="h-4 w-4 text-primary" /> View Profile
-                  </button>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      setSearchQ("");
-                      setSearchHits([]);
-                      setSearchOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-foreground hover:bg-surface-2 transition"
-                  >
-                    <Search className="h-4 w-4 text-muted-foreground" /> Search in Chat
-                  </button>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      handleViewPins();
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-foreground hover:bg-surface-2 transition"
-                  >
-                    <Pin className="h-4 w-4 text-muted-foreground" /> Pinned Messages
-                  </button>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      handleToggleMute();
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-foreground hover:bg-surface-2 transition"
-                  >
-                    {isMuted ? (
-                      <BellOff className="h-4 w-4 text-amber-500" />
-                    ) : (
-                      <Bell className="h-4 w-4 text-muted-foreground" />
-                    )}
-                    {isMuted ? "Unmute Notifications" : "Notifications"}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      if (vanishActive) {
-                        exitVanishMode();
-                      } else {
-                        enterVanishMode();
-                      }
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-foreground hover:bg-surface-2 transition"
-                  >
-                    <Moon className="h-4 w-4 text-muted-foreground" />
-                    {vanishActive ? "Exit Vanish Mode" : "Vanish Mode"}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      setPrivacyOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-foreground hover:bg-surface-2 transition"
-                  >
-                    <Lock className="h-4 w-4 text-muted-foreground" /> Privacy & Security
-                  </button>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      if (isArchived) {
-                        handleUnarchive();
-                      } else {
-                        handleArchive();
-                      }
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-foreground hover:bg-surface-2 transition cursor-pointer"
-                  >
-                    {isArchived ? (
-                      <>
-                        <ArchiveRestore className="h-4 w-4 text-muted-foreground" /> Unarchive Chat
-                      </>
-                    ) : (
-                      <>
-                        <Archive className="h-4 w-4 text-muted-foreground" /> Archive Chat
-                      </>
-                    )}
-                  </button>
-                  <div className="my-1.5 h-px bg-border/60" />
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      setConfirmAction("clear");
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-medium text-destructive hover:bg-destructive/10 transition"
-                  >
-                    <Trash2 className="h-4 w-4" /> Clear Chat
-                  </button>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      setConfirmAction("delete");
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-medium text-destructive hover:bg-destructive/10 transition"
-                  >
-                    <Trash2 className="h-4 w-4" /> Delete Chat
-                  </button>
-                  <button
-                    onClick={() => {
-                      setHeaderMenu(false);
-                      setConfirmAction("block");
-                    }}
-                    className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] font-medium text-destructive hover:bg-destructive/10 transition"
-                  >
-                    <ShieldBan className="h-4 w-4" /> Block User
-                  </button>
-                </>
-              )}
-            </div>
-          </>
-        )}
-      </header>
+            </>
+          )
+        }
+        isOnline={isOnline}
+        isMuted={isMuted}
+        isArchived={isArchived}
+        vanishActive={vanishActive}
+        callDisabled={!otherId || otherId === meId}
+        callTitle={otherProfile ? (otherProfile.display_name ?? otherProfile.username ?? undefined) : undefined}
+        onBack={() => navigate({ to: "/chats" })}
+        onOpenInfo={() => (isGroup ? setShowGroupInfo(true) : setShowProfile(true))}
+        onOpenSearch={() => {
+          setSearchQ("");
+          setSearchHits([]);
+          setSearchOpen(true);
+        }}
+        onViewPins={handleViewPins}
+        onToggleMute={handleToggleMute}
+        onToggleVanish={() => (vanishActive ? exitVanishMode() : enterVanishMode())}
+        onToggleArchive={() => (isArchived ? handleUnarchive() : handleArchive())}
+        onCall={ring}
+        onConfirm={setConfirmAction}
+      />
 
       {searchOpen && (
-        <div className="glass sticky top-[68px] z-20 flex items-center gap-2 border-b border-border px-3 py-2">
+        <div className="sticky top-[58px] z-20 flex items-center gap-2 border-b-2 border-ink-line bg-card px-3 py-2">
           <Search className="h-4 w-4 text-muted-foreground" />
           <input
             autoFocus
@@ -1684,7 +1406,7 @@ function ChatRoom() {
 
 
       {selectMode && (
-        <div className="glass sticky top-[68px] z-20 flex items-center gap-2 border-b border-border px-3 py-2">
+        <div className="sticky top-[58px] z-20 flex items-center gap-2 border-b-2 border-ink-line bg-card px-3 py-2">
           <button onClick={() => setSelected(new Set())} className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10">
             <X className="h-4 w-4" />
           </button>
@@ -1740,7 +1462,7 @@ function ChatRoom() {
         ref={scrollerRef}
         className="flex-1 overflow-y-auto px-4 py-4"
       >
-        <ul className="mx-auto flex max-w-md flex-col gap-1.5">
+        <ul className="mx-auto flex min-h-full max-w-3xl flex-col gap-1.5">
           {rendered.map((m, i) => {
             const mine = m.sender_id === meId;
             const prev = rendered[i - 1];
@@ -1748,7 +1470,6 @@ function ChatRoom() {
             const receipt = mine ? receiptByMsg.get(m.id) : undefined;
             const removing = removingIds.has(m.id);
             const rlist = reactionsByMsg.get(m.id) ?? [];
-            const isPinned = pinnedIds.has(m.id);
             const isStarred = starSet.has(m.id);
             const isSelected = selected.has(m.id);
             const parent = m.reply_to_id ? messageById.get(m.reply_to_id) : null;
@@ -1758,10 +1479,10 @@ function ChatRoom() {
             return (
               <Fragment key={m.id}>
                 {isFirstVanish && (
-                  <li className="my-4 flex items-center justify-center gap-4 text-[11px] font-medium tracking-wide text-primary/70 uppercase select-none">
-                    <span className="h-px w-8 bg-primary/20" />
-                    <span className="flex items-center gap-1.5"><Moon className="h-3 w-3" /> Vanish Mode enabled</span>
-                    <span className="h-px w-8 bg-primary/20" />
+                  <li className="mono-caps my-4 flex items-center justify-center gap-4 text-[10px] text-muted-foreground select-none">
+                    <span className="h-px w-8 bg-border-strong" />
+                    <span className="flex items-center gap-1.5"><Moon className="h-3 w-3" /> Vanish mode on</span>
+                    <span className="h-px w-8 bg-border-strong" />
                   </li>
                 )}
                 {m.is_vanish ? (
@@ -1784,7 +1505,6 @@ function ChatRoom() {
                     removing={removing}
                     isSelected={isSelected}
                     selectMode={selectMode}
-                    isPinned={isPinned}
                     isStarred={isStarred}
                     isSearchHit={isSearchHit}
                     pending={(m as OptimisticMsg).pending}
@@ -1821,12 +1541,25 @@ function ChatRoom() {
               </Fragment>
             );
           })}
+          {messages.isSuccess && rendered.length === 0 && (
+            <li className="flex flex-1 flex-col items-center justify-center py-16 text-center">
+              <p className="font-hand text-2xl text-muted-foreground">nothing here yet ↓</p>
+              <h2 className="font-display-title mt-2 text-5xl text-foreground">
+                Say <span className="clay-block">hi</span>
+              </h2>
+              <p className="mt-4 max-w-xs text-sm text-muted-foreground">
+                {isGroup
+                  ? "Be the first to break the silence in this group."
+                  : "Send the first message to start this conversation."}
+              </p>
+            </li>
+          )}
           {typingUsers.size > 0 && (
             <li className="flex justify-start">
-              <div className="glass flex items-center gap-1 rounded-2xl rounded-bl-md px-3 py-2">
-                <Dot delay="0ms" />
-                <Dot delay="150ms" />
-                <Dot delay="300ms" />
+              <div className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-border bg-card px-3 py-2">
+                <TypingDot delay="0ms" />
+                <TypingDot delay="150ms" />
+                <TypingDot delay="300ms" />
                 {typingLabel && <span className="ml-1.5 text-[11px] text-muted-foreground">{typingLabel}</span>}
               </div>
             </li>
@@ -1834,214 +1567,38 @@ function ChatRoom() {
         </ul>
       </div>
 
-      <form
-        onSubmit={(e) => { e.preventDefault(); stagedFiles.length > 0 ? uploadAndSendAttachments() : submit(); }}
-        onDragOver={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (e.dataTransfer.types.includes("Files")) setIsDraggingOver(true);
+      <MessageComposer
+        text={text}
+        setText={setText}
+        vanishActive={vanishActive}
+        notifyTyping={notifyTyping}
+        replyTo={replyTo}
+        setReplyTo={setReplyTo}
+        editing={editing}
+        setEditing={setEditing}
+        stagedFiles={stagedFiles}
+        setStagedFiles={setStagedFiles}
+        attachCaption={attachCaption}
+        setAttachCaption={setAttachCaption}
+        stageFiles={stageFiles}
+        uploadAndSendAttachments={uploadAndSendAttachments}
+        isSendingAttachment={isSendingAttachment}
+        isBusy={send.isPending || commitEdit.isPending}
+        showVoiceRecorder={showVoiceRecorder}
+        setShowVoiceRecorder={setShowVoiceRecorder}
+        setShowCamera={setShowCamera}
+        setShowContactPicker={setShowContactPicker}
+        setShowLocationPicker={setShowLocationPicker}
+        setShowAppearanceModal={setShowAppearanceModal}
+        composerRef={composerRef}
+        scrollerRef={scrollerRef}
+        submit={submit}
+        showToast={showToast}
+        onSendRaw={async (body) => {
+          await doSend({ data: { conversation_id: conversationId, body } });
+          qc.invalidateQueries({ queryKey: ["messages", conversationId] });
         }}
-        onDragLeave={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setIsDraggingOver(false);
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setIsDraggingOver(false);
-          const files = Array.from(e.dataTransfer.files);
-          if (files.length > 0) {
-            stageFiles(files);
-            showToast(`${files.length} file${files.length > 1 ? "s" : ""} added`);
-          }
-        }}
-        className="sticky bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur relative"
-      >
-        {isDraggingOver && (
-          <div className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] top-2 z-30 flex items-center justify-center rounded-3xl bg-primary/15 backdrop-blur-sm border-2 border-dashed border-primary animate-fade-in">
-            <p className="text-sm font-semibold text-primary">Drop files here to send</p>
-          </div>
-        )}
-        <div className="mx-auto max-w-md">
-          {!vanishActive && (replyTo || editing) && (
-            <div className="glass mb-1.5 flex items-center gap-2 rounded-2xl border-l-2 border-primary px-3 py-2">
-              {editing ? <Pencil className="h-3.5 w-3.5 text-primary" /> : <Reply className="h-3.5 w-3.5 text-primary" />}
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
-                  {editing ? "Editing" : "Replying to"}
-                </p>
-                <p className="truncate text-xs">{(editing ?? replyTo)?.body}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => { setReplyTo(null); setEditing(null); setText(""); }}
-                className="grid h-7 w-7 place-items-center rounded-full hover:bg-foreground/10"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          )}
-          {/* Staged media preview bar */}
-          {stagedFiles.length > 0 && (
-            <MediaPreviewBar
-              stagedFiles={stagedFiles}
-              caption={attachCaption}
-              onCaptionChange={setAttachCaption}
-              onRemove={(id) => setStagedFiles((prev) => prev.filter((s) => s.id !== id))}
-              onCancel={() => {
-                setStagedFiles([]);
-                setAttachCaption("");
-              }}
-              onSend={uploadAndSendAttachments}
-              onAddFiles={(files) => stageFiles(files)}
-              isSending={isSendingAttachment}
-            />
-          )}
-
-          {/* Voice recorder mode */}
-          {showVoiceRecorder ? (
-            <VoiceRecorder
-              onSend={async (blob, mimeType) => {
-                const ext = mimeType.split(";")[0].split("/")[1] ?? "webm";
-                const file = new File([blob], `voice_${Date.now()}.${ext}`, { type: mimeType.split(";")[0] });
-                setStagedFiles([{ id: crypto.randomUUID(), file, progress: 0 }]);
-                setShowVoiceRecorder(false);
-              }}
-              onCancel={() => setShowVoiceRecorder(false)}
-            />
-          ) : (
-            <div className="relative flex items-end gap-2">
-              {!editing && (
-                <div className="relative flex shrink-0 items-center">
-                  <button
-                    type="button"
-                    onClick={() => { setShowAttachMenu((v) => !v); setShowEmojiPicker(false); }}
-                    className="grid h-10 w-10 sm:h-11 sm:w-11 place-items-center rounded-full bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                    aria-label="Attach file"
-                  >
-                    <Plus className="h-5 w-5" />
-                  </button>
-                  {showAttachMenu && (
-                    <AttachmentActionMenu
-                      onClose={() => setShowAttachMenu(false)}
-                      onSelectImages={(files) => { stageFiles(files); setShowAttachMenu(false); }}
-                      onSelectFile={(file) => { stageFiles([file]); setShowAttachMenu(false); }}
-                      onOpenCamera={() => { setShowCamera(true); setShowAttachMenu(false); }}
-                      onStartVoice={() => { setShowVoiceRecorder(true); setShowAttachMenu(false); }}
-                      onShareContact={() => setShowContactPicker(true)}
-                      onShareLocation={() => setShowLocationPicker(true)}
-                      onOpenAppearance={() => setShowAppearanceModal(true)}
-                    />
-                  )}
-                </div>
-              )}
-              <div className="relative flex min-w-0 flex-1 items-end rounded-2xl border border-border/80 bg-card/90 shadow-sm focus-within:border-primary/50 transition-colors">
-                <textarea
-                  ref={composerRef}
-                  value={text}
-                  onChange={(e) => {
-                    setText(e.target.value);
-                    if (!vanishActive) notifyTyping();
-                    const el = e.currentTarget;
-                    el.style.height = "auto";
-                    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
-                  }}
-                  onPaste={(e) => {
-                    const items = e.clipboardData?.items;
-                    if (!items) return;
-                    const files: File[] = [];
-                    for (let i = 0; i < items.length; i++) {
-                      const item = items[i];
-                      if (item.kind === "file") {
-                        const file = item.getAsFile();
-                        if (file) files.push(file);
-                      }
-                    }
-                    if (files.length > 0) {
-                      e.preventDefault();
-                      stageFiles(files);
-                      showToast(`${files.length} item${files.length > 1 ? "s" : ""} pasted from clipboard`);
-                    }
-                  }}
-                  onFocus={() => {
-                    setShowAttachMenu(false);
-                    setShowEmojiPicker(false);
-                    setTimeout(() => {
-                      scrollerRef.current?.scrollTo({ top: scrollerRef.current.scrollHeight });
-                    }, 250);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
-                  }}
-                  rows={1}
-                  placeholder={vanishActive ? "Vanish message..." : editing ? "Edit message" : "Message"}
-                  className="max-h-32 min-h-10 sm:min-h-11 flex-1 resize-none bg-transparent px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm outline-none"
-                  aria-label={vanishActive ? "Type a vanish message" : "Type a message"}
-                />
-                {!vanishActive && (
-                  <div className="relative shrink-0 self-end pb-1 pr-1">
-                    <button
-                      type="button"
-                      onClick={() => { setShowEmojiPicker((v) => !v); setShowAttachMenu(false); }}
-                      className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
-                      aria-label="Emoji"
-                    >
-                      <Smile className="h-[1.125rem] w-[1.125rem]" />
-                    </button>
-                    {showEmojiPicker && (
-                      <EmojiPickerPopover
-                        onSelectEmoji={(emoji) => {
-                          setText((prev) => prev + emoji);
-                          composerRef.current?.focus();
-                        }}
-                        onSelectSticker={async (sticker) => {
-                          await doSend({
-                            data: {
-                              conversation_id: conversationId,
-                              body: formatStickerPayload(sticker),
-                            },
-                          });
-                          qc.invalidateQueries({ queryKey: ["messages", conversationId] });
-                        }}
-                        onSelectGif={async (gif) => {
-                          await doSend({
-                            data: {
-                              conversation_id: conversationId,
-                              body: formatGifPayload(gif),
-                            },
-                          });
-                          qc.invalidateQueries({ queryKey: ["messages", conversationId] });
-                        }}
-                        onClose={() => setShowEmojiPicker(false)}
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
-              {(text.trim() || stagedFiles.length > 0 || editing) ? (
-                <button
-                  type="submit"
-                  disabled={isSendingAttachment || (!text.trim() && stagedFiles.length === 0 && !editing) || (!vanishActive && (send.isPending || commitEdit.isPending))}
-                  className="grid h-10 w-10 sm:h-11 sm:w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm transition-all hover:bg-primary/90 active:scale-95 disabled:opacity-40"
-                  aria-label={editing ? "Save" : vanishActive ? "Send vanish message" : "Send"}
-                >
-                  {isSendingAttachment ? <Loader2 className="h-4 w-4 animate-spin" /> : vanishActive ? <Moon className="h-4 w-4" /> : <Send className="h-4 w-4" />}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => { setShowVoiceRecorder(true); setShowAttachMenu(false); setShowEmojiPicker(false); }}
-                  className="grid h-10 w-10 sm:h-11 sm:w-11 shrink-0 place-items-center rounded-full bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                  aria-label="Voice message"
-                >
-                  <Mic className="h-5 w-5" />
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </form>
+      />
 
       {showCamera && (
         <CameraCaptureModal
@@ -2143,21 +1700,43 @@ function ChatRoom() {
         />
       )}
 
-      {viewContactUserId && (
-        <UserProfileSheet
-          userId={viewContactUserId}
-          onClose={() => setViewContactUserId(null)}
-          onStartCall={(kind) => {
-            setViewContactUserId(null);
-            startCall({
-              conversationId,
-              remoteUserId: viewContactUserId,
-              remoteName: "Contact",
-              isVideo: kind === "video",
-            });
-          }}
-        />
-      )}
+      {viewContactUserId && (() => {
+        const targetMember = conv.data?.members.find((m) => m.id === viewContactUserId) ?? (conv.data?.other?.id === viewContactUserId ? conv.data.other : null);
+        if (!targetMember) return null;
+        return (
+          <UserProfileSheet
+            user={targetMember}
+            conversationId={conversationId}
+            isOnline={isUserOnline(viewContactUserId)}
+            statusLabel={getUserStatusLabel(viewContactUserId, conversationId, targetMember.last_seen)}
+            isMuted={isMuted}
+            onClose={() => setViewContactUserId(null)}
+            onVoiceCall={() => {
+              setViewContactUserId(null);
+              ring("voice");
+            }}
+            onVideoCall={() => {
+              setViewContactUserId(null);
+              ring("video");
+            }}
+            onSearch={() => {
+              setViewContactUserId(null);
+              setSearchQ("");
+              setSearchHits([]);
+              setSearchOpen(true);
+            }}
+            onToggleMute={handleToggleMute}
+            onClearChat={() => {
+              setViewContactUserId(null);
+              setConfirmAction("clear");
+            }}
+            onBlock={() => {
+              setViewContactUserId(null);
+              setConfirmAction("block");
+            }}
+          />
+        );
+      })()}
 
       {confirmDelete && (
         <ConfirmDeleteDialog
@@ -2290,7 +1869,7 @@ function ChatRoom() {
 
       {toast && (
         <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center">
-          <div className="glass rounded-full px-4 py-2 text-xs font-medium shadow-lg">{toast}</div>
+          <div className="rounded-xl border-2 border-ink-line bg-card px-4 py-2 text-xs font-medium shadow-ink-sm">{toast}</div>
         </div>
       )}
 
@@ -2311,478 +1890,3 @@ function ChatRoom() {
     </div>
   );
 }
-
-function ContextMenu({
-  menu,
-  isPinned,
-  isStarred,
-  onClose,
-  onReact,
-  onReply,
-  onEdit,
-  onCopy,
-  onForward,
-  onSelect,
-  onDelete,
-  onInfo,
-  onPin,
-  onStar,
-  onShowToast,
-  onTranslate,
-}: {
-  menu: NonNullable<MenuState>;
-  isPinned: boolean;
-  isStarred: boolean;
-  onClose: () => void;
-  onShowToast?: (msg: string) => void;
-  onReact: (emoji: string) => void;
-  onReply: () => void;
-  onEdit: () => void;
-  onCopy: () => void;
-  onForward: () => void;
-  onSelect: () => void;
-  onDelete: () => void;
-  onInfo: () => void;
-  onPin: () => void;
-  onStar: () => void;
-  onTranslate?: () => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 640);
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 640);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
-
-  const W = 220;
-  const H = 430;
-  const left = Math.max(12, Math.min(menu.x, (typeof window !== "undefined" ? window.innerWidth : 800) - W - 12));
-  const top = Math.max(12, Math.min(menu.y, (typeof window !== "undefined" ? window.innerHeight : 600) - H - 12));
-
-  const attachments = menu.msg.attachments ?? [];
-  const firstImage = attachments.find((a) => a.mime_type.startsWith("image/"));
-  const firstVideo = attachments.find((a) => a.mime_type.startsWith("video/"));
-  const firstAudio = attachments.find((a) => a.mime_type.startsWith("audio/"));
-  const firstFile = attachments.find((a) => !a.mime_type.startsWith("image/") && !a.mime_type.startsWith("video/") && !a.mime_type.startsWith("audio/"));
-
-  const handleSaveMedia = async (att: { id: string; original_filename: string }) => {
-    try {
-      await downloadAuthenticatedAttachment(att.id, att.original_filename);
-      onShowToast?.("Download started");
-    } catch {
-      onShowToast?.("Download failed");
-    }
-  };
-
-  const handleCopyImage = async (attId: string) => {
-    try {
-      await copyImageToClipboard(attId);
-      onShowToast?.("Image copied to clipboard");
-    } catch {
-      onShowToast?.("Could not copy image");
-    }
-  };
-
-  const Item = ({
-    icon: Icon,
-    label,
-    onClick,
-    danger,
-  }: {
-    icon: any;
-    label: string;
-    onClick: () => void;
-    danger?: boolean;
-  }) => (
-    <button
-      type="button"
-      onClick={() => { onClick(); onClose(); }}
-      className={[
-        "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs sm:text-sm font-medium transition hover:bg-muted active:scale-[0.98]",
-        danger ? "text-destructive hover:bg-destructive/10" : "text-foreground",
-      ].join(" ")}
-    >
-      <Icon className="h-4 w-4 shrink-0 opacity-80" />
-      <span>{label}</span>
-    </button>
-  );
-
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-start bg-black/40 backdrop-blur-[2px] animate-fade-in" onClick={onClose}>
-      <div
-        ref={ref}
-        onClick={(e) => e.stopPropagation()}
-        style={isMobile ? undefined : { position: "absolute", left, top, width: W }}
-        className={
-          isMobile
-            ? "w-full max-w-lg mx-auto bg-card text-card-foreground border-t border-border rounded-t-3xl p-4 shadow-2xl animate-slide-up pb-[max(1rem,env(safe-area-inset-bottom))]"
-            : "bg-card text-card-foreground rounded-2xl border border-border p-1.5 shadow-2xl animate-scale-in"
-        }
-      >
-        <div className="flex justify-around px-1 py-1">
-          {QUICK_EMOJI.map((e) => (
-            <button
-              type="button"
-              key={e}
-              onClick={() => { onReact(e); onClose(); }}
-              className="grid h-9 w-9 place-items-center rounded-full text-xl transition hover:scale-125 hover:bg-muted active:scale-95"
-            >
-              {e}
-            </button>
-          ))}
-        </div>
-
-        <div className="my-1.5 h-px bg-border/60" />
-
-        {/* Media-specific actions */}
-        {firstImage && (
-          <>
-            <Item icon={Download} label="Save image" onClick={() => void handleSaveMedia(firstImage)} />
-            <Item icon={Copy} label="Copy image" onClick={() => void handleCopyImage(firstImage.id)} />
-          </>
-        )}
-        {firstVideo && (
-          <Item icon={Download} label="Save video" onClick={() => void handleSaveMedia(firstVideo)} />
-        )}
-        {firstAudio && (
-          <Item icon={Download} label="Save audio" onClick={() => void handleSaveMedia(firstAudio)} />
-        )}
-        {firstFile && (
-          <Item icon={Download} label="Download file" onClick={() => void handleSaveMedia(firstFile)} />
-        )}
-
-        {/* Messaging actions */}
-        <Item icon={Reply} label="Reply" onClick={onReply} />
-        {menu.mine && !firstImage && !firstAudio && !firstFile && menu.msg.body && (
-          <Item icon={Pencil} label="Edit" onClick={onEdit} />
-        )}
-        {menu.msg.body && (
-          <Item icon={Copy} label={firstImage || firstFile || firstAudio ? "Copy caption" : "Copy text"} onClick={onCopy} />
-        )}
-        <Item icon={Forward} label="Forward" onClick={onForward} />
-        <Item icon={isPinned ? PinOff : Pin} label={isPinned ? "Unpin" : "Pin"} onClick={onPin} />
-        <Item icon={Star} label={isStarred ? "Unstar" : "Star"} onClick={onStar} />
-        <Item icon={CheckSquare} label="Select" onClick={onSelect} />
-        {menu.mine && <Item icon={Info} label="Info" onClick={onInfo} />}
-        <div className="my-1.5 h-px bg-border/60" />
-        <Item icon={Trash2} label="Delete" onClick={onDelete} danger />
-      </div>
-    </div>
-  );
-}
-
-function ConfirmDeleteDialog({
-  mine,
-  onCancel,
-  onDeleteForMe,
-  onDeleteForEveryone,
-}: {
-  mine: boolean;
-  onCancel: () => void;
-  onDeleteForMe: () => void;
-  onDeleteForEveryone: () => void;
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 animate-fade-in sm:items-center" onClick={onCancel}>
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="glass w-full max-w-sm rounded-3xl border border-border p-5 shadow-2xl animate-scale-in"
-      >
-        <h3 className="text-lg font-bold">Delete message?</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {mine
-            ? "Choose who to delete this message for. This can't be undone."
-            : "This message will be removed from your chat history on all your devices."}
-        </p>
-        <div className="mt-5 flex flex-col gap-2">
-          {mine && (
-            <button
-              onClick={onDeleteForEveryone}
-              className="h-11 rounded-full bg-destructive font-semibold text-destructive-foreground transition hover:opacity-90"
-            >
-              Delete for everyone
-            </button>
-          )}
-          <button
-            onClick={onDeleteForMe}
-            className="h-11 rounded-full bg-primary font-semibold text-primary-foreground transition hover:opacity-90"
-          >
-            Delete for me
-          </button>
-          <button onClick={onCancel} className="h-11 rounded-full border border-border font-semibold transition hover:bg-foreground/5">
-            Cancel
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function InfoDialog({
-  messageId,
-  fetchInfo,
-  onClose,
-}: {
-  messageId: string;
-  fetchInfo: (args: { data: { message_id: string } }) => Promise<{
-    message: { id: string; created_at: string; body: string; edited_at: string | null };
-    receipts: Array<{ user_id: string; delivered_at: string | null; read_at: string | null }>;
-    edits: Array<{ previous_body: string; edited_at: string }>;
-  }>;
-  onClose: () => void;
-}) {
-  const info = useQuery({
-    queryKey: ["message-info", messageId],
-    queryFn: () => fetchInfo({ data: { message_id: messageId } }),
-  });
-
-  const delivered = info.data?.receipts.find((r) => r.delivered_at)?.delivered_at ?? null;
-  const read = info.data?.receipts.find((r) => r.read_at)?.read_at ?? null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in" onClick={onClose}>
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="glass w-full max-w-sm rounded-3xl border border-border p-5 shadow-2xl animate-scale-in"
-      >
-        <h3 className="text-lg font-bold">Message info</h3>
-        {!info.data ? (
-          <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
-        ) : (
-          <>
-            <dl className="mt-4 grid grid-cols-3 gap-y-2 text-sm">
-              <dt className="col-span-1 text-muted-foreground">Sent</dt>
-              <dd className="col-span-2">{new Date(info.data.message.created_at).toLocaleString()}</dd>
-              <dt className="col-span-1 text-muted-foreground">Delivered</dt>
-              <dd className="col-span-2">{delivered ? new Date(delivered).toLocaleString() : "—"}</dd>
-              <dt className="col-span-1 text-muted-foreground">Read</dt>
-              <dd className="col-span-2">{read ? new Date(read).toLocaleString() : "—"}</dd>
-              {info.data.message.edited_at && (
-                <>
-                  <dt className="col-span-1 text-muted-foreground">Edited</dt>
-                  <dd className="col-span-2">{new Date(info.data.message.edited_at).toLocaleString()}</dd>
-                </>
-              )}
-            </dl>
-            {info.data.edits.length > 0 && (
-              <div className="mt-4">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  Edit history ({info.data.edits.length})
-                </p>
-                <ul className="mt-2 grid gap-1.5 max-h-40 overflow-y-auto">
-                  {info.data.edits.map((e, i) => (
-                    <li key={i} className="rounded-lg border border-border p-2 text-xs">
-                      <p className="text-[10px] text-muted-foreground">
-                        {new Date(e.edited_at).toLocaleString()}
-                      </p>
-                      <p className="mt-0.5 line-clamp-2">{e.previous_body}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </>
-        )}
-        <button onClick={onClose} className="mt-5 h-11 w-full rounded-full bg-primary font-semibold text-primary-foreground">
-          Close
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function ForwardSheet({
-  fetchConversations,
-  currentConversationId,
-  messageIds,
-  onClose,
-  onSend,
-  me,
-  selfProfile,
-}: {
-  fetchConversations: () => Promise<ConversationSummary[]>;
-  currentConversationId: string;
-  messageIds: string[];
-  onClose: () => void;
-  onSend: (convIds: string[]) => void;
-  me: { id: string } | undefined;
-  selfProfile: ChatProfile | null;
-}) {
-  const list = useQuery({ queryKey: ["conversations"], queryFn: () => fetchConversations() });
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-  void me;
-  void selfProfile;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 animate-fade-in" onClick={onClose}>
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="glass w-full max-w-md rounded-t-3xl border border-border p-4 shadow-2xl animate-scale-in max-h-[80vh] overflow-hidden flex flex-col"
-      >
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-bold">Forward to…</h3>
-          <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Forwarding {messageIds.length} message{messageIds.length === 1 ? "" : "s"}
-        </p>
-        <ul className="mt-3 flex-1 overflow-y-auto grid gap-1.5 pb-2">
-          {(list.data ?? [])
-            .filter((c) => c.id !== currentConversationId)
-            .map((c) => {
-              const title = c.kind === "group"
-                ? (c.title ?? "Group chat")
-                : (c.other?.display_name ?? c.other?.username ?? "Ghost");
-              const subtitle = c.kind === "group"
-                ? `${c.member_count} members`
-                : `@${c.other?.username ?? ""}`;
-              const on = picked.has(c.id);
-              return (
-                <li key={c.id}>
-                  <button
-                    onClick={() =>
-                      setPicked((s) => {
-                        const n = new Set(s);
-                        if (n.has(c.id)) n.delete(c.id);
-                        else n.add(c.id);
-                        return n;
-                      })
-                    }
-                    className={[
-                      "flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition",
-                      on ? "bg-primary/20 ring-1 ring-primary" : "hover:bg-foreground/5",
-                    ].join(" ")}
-                  >
-                    <div className="relative shrink-0">
-                      {c.kind === "group" ? (
-                        c.avatar_url ? (
-                          <img
-                            src={c.avatar_url}
-                            alt={title}
-                            className="h-10 w-10 rounded-xl object-cover ring-1 ring-border shadow-sm"
-                          />
-                        ) : (
-                          <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary/12 font-bold text-primary ring-1 ring-border/50 shadow-sm">
-                            <UsersRound className="h-5 w-5 text-primary" aria-label="Group chat" />
-                          </div>
-                        )
-                      ) : (
-                        c.other?.avatar_url ? (
-                          <img
-                            src={c.other.avatar_url}
-                            alt={title}
-                            className="h-10 w-10 rounded-full object-cover ring-1 ring-border shadow-sm"
-                          />
-                        ) : (
-                          <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/12 font-bold text-primary ring-1 ring-border/50 shadow-sm">
-                            {title.charAt(0).toUpperCase()}
-                          </div>
-                        )
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
-                        {c.kind === "group" && (
-                          <UsersRound className="h-3.5 w-3.5 shrink-0 text-primary/70" aria-hidden="true" />
-                        )}
-                        <span className="truncate">{title}</span>
-                      </p>
-                      <p className="truncate text-[11px] text-muted-foreground">{subtitle}</p>
-                    </div>
-                    {on && <Check className="h-4 w-4 text-primary" />}
-                  </button>
-                </li>
-              );
-            })}
-          {list.data && list.data.filter((c) => c.id !== currentConversationId).length === 0 && (
-            <p className="py-8 text-center text-sm text-muted-foreground">No other conversations</p>
-          )}
-        </ul>
-        <button
-          onClick={() => onSend(Array.from(picked))}
-          disabled={picked.size === 0}
-          className="mt-3 h-11 rounded-full bg-primary font-semibold text-primary-foreground disabled:opacity-40"
-        >
-          Send to {picked.size || 0}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function Dot({ delay }: { delay: string }) {
-  return (
-    <span
-      className="inline-block h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground"
-      style={{ animationDelay: delay }}
-    />
-  );
-}
-
-function ConfirmDialog({
-  title,
-  body,
-  action,
-  danger = true,
-  onCancel,
-  onConfirm,
-}: {
-  title: string;
-  body: string;
-  action: string;
-  danger?: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
-
-  return (
-    <div className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="card-elevated animate-rise-in w-full max-w-sm rounded-2xl p-6 bg-card border border-border shadow-2xl">
-        <h2 className="text-[15px] font-bold text-foreground">{title}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
-        <div className="mt-5 flex justify-end gap-2.5">
-          <button
-            onClick={onCancel}
-            className="h-10 rounded-xl border border-border px-4 text-sm font-semibold text-foreground transition hover:bg-surface-2"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={onConfirm}
-            className={[
-              "h-10 rounded-xl px-4 text-sm font-semibold text-white shadow-sm transition",
-              danger ? "bg-destructive hover:bg-destructive/90" : "bg-primary hover:bg-primary/90",
-            ].join(" ")}
-          >
-            {action}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-

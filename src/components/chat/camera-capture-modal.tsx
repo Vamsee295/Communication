@@ -188,7 +188,7 @@ export function CameraCaptureModal({ onCapture, onClose }: CameraCaptureModalPro
               type="button"
               onClick={capturePhoto}
               disabled={!!error}
-              className="relative flex h-16 w-16 items-center justify-center rounded-full border-4 border-white bg-white/20 hover:bg-white/30 disabled:opacity-40 transition-all active:scale-95 shadow-lg"
+              className="relative flex h-16 w-16 items-center justify-center rounded-full border-4 border-white bg-white/20 hover:bg-white/30 disabled:opacity-40 transition-all active:scale-95 shadow-ink-sm"
               aria-label="Take photo"
             >
               <div className="h-10 w-10 rounded-full bg-white" />
@@ -221,7 +221,7 @@ export function CameraCaptureModal({ onCapture, onClose }: CameraCaptureModalPro
               <button
                 type="button"
                 onClick={sendPhoto}
-                className="flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 shadow-lg transition-opacity"
+                className="flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 shadow-ink-sm transition-opacity"
                 aria-label="Send photo"
               >
                 <span>Send</span>

@@ -40,11 +40,11 @@ export function EphemeralMessageBubble({ message, mine, showName }: EphemeralMes
             ? {
                 background: "linear-gradient(135deg, #0f2f5a 0%, #153a6e 100%)",
                 borderRadius: "18px 18px 4px 18px",
-                boxShadow: "0 2px 12px rgba(37,135,245,0.18)",
+                boxShadow: "0 2px 12px rgba(200,96,58,0.18)",
               }
             : {
                 background: "rgba(11,27,51,0.85)",
-                border: "1px solid rgba(37,135,245,0.18)",
+                border: "1px solid rgba(200,96,58,0.18)",
                 borderRadius: "18px 18px 18px 4px",
               }
         }

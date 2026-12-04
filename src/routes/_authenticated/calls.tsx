@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
+import { UserAvatar } from "@/components/user-avatar";
+import { groupCalls } from "@/lib/call-groups";
 import {
   listCalls,
   deleteCallFromHistory,
@@ -229,6 +231,8 @@ function CallsPage() {
     );
   }, [allCalls, q]);
 
+  const groups = useMemo(() => groupCalls(items, label), [items]);
+
   const ring = (c: CallHistoryItem, type: "voice" | "video") => {
     const peerId = c.peer?.id;
     const conversationId = peerId ? convByPeer.get(peerId) ?? c.conversation_id : c.conversation_id;
@@ -236,13 +240,13 @@ function CallsPage() {
     void startCall({ conversationId, peerId, peer: c.peer, type });
   };
 
-  const toggleSelect = useCallback((id: string) => {
+  const toggleSelect = useCallback((ids: string[]) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
+      const allSelected = ids.every((id) => next.has(id));
+      for (const id of ids) {
+        if (allSelected) next.delete(id);
+        else next.add(id);
       }
       if (next.size === 0) {
         setIsSelectionMode(false);
@@ -264,7 +268,7 @@ function CallsPage() {
   }, []);
 
   // Pointer events for long press & drag selection
-  const handlePointerDownRow = (e: React.PointerEvent<HTMLLIElement>, c: CallHistoryItem) => {
+  const handlePointerDownRow = (e: React.PointerEvent<HTMLLIElement>, ids: string[]) => {
     startPointerRef.current = { x: e.clientX, y: e.clientY };
 
     longPressTimerRef.current = setTimeout(() => {
@@ -277,7 +281,7 @@ function CallsPage() {
       setIsSelectionMode(true);
       setIsDragging(true);
       isDragActiveRef.current = true;
-      setSelectedIds((prev) => new Set(prev).add(c.id));
+      setSelectedIds((prev) => new Set([...prev, ...ids]));
     }, 480);
   };
 
@@ -297,17 +301,12 @@ function CallsPage() {
 
     if (isDragActiveRef.current && isSelectionMode) {
       const el = document.elementFromPoint(e.clientX, e.clientY);
-      const row = el?.closest("[data-call-id]") as HTMLElement | null;
-      if (row) {
-        const rowId = row.dataset.callId;
-        if (rowId) {
-          setSelectedIds((prev) => {
-            if (!prev.has(rowId)) {
-              return new Set(prev).add(rowId);
-            }
-            return prev;
-          });
-        }
+      const row = el?.closest("[data-call-ids]") as HTMLElement | null;
+      const rowIds = row?.dataset.callIds?.split(",") ?? [];
+      if (rowIds.length > 0) {
+        setSelectedIds((prev) =>
+          rowIds.every((id) => prev.has(id)) ? prev : new Set([...prev, ...rowIds]),
+        );
       }
     }
   };
@@ -322,9 +321,9 @@ function CallsPage() {
     setIsDragging(false);
   };
 
-  const handleRowClick = (c: CallHistoryItem) => {
+  const handleRowClick = (ids: string[]) => {
     if (isSelectionMode) {
-      toggleSelect(c.id);
+      toggleSelect(ids);
     }
   };
 
@@ -342,7 +341,7 @@ function CallsPage() {
   return (
     <AppShell>
       <div
-        className={`mx-auto w-full max-w-2xl px-5 pb-20 pt-8 lg:pt-10 ${
+        className={`mx-auto w-full max-w-2xl px-4 pb-24 pt-6 sm:px-6 lg:pt-12 ${
           isDragging ? "select-none touch-none" : ""
         }`}
         onPointerMove={handlePointerMoveContainer}
@@ -353,7 +352,7 @@ function CallsPage() {
         {!isSelectionMode ? (
           <header>
             <div className="flex items-center justify-between gap-3">
-              <h1 className="text-[28px] font-extrabold tracking-tight text-foreground">Calls</h1>
+              <h1 className="font-display-title text-[40px] text-foreground sm:text-[48px]">Calls</h1>
               {allCalls.length > 0 && (
                 <button
                   onClick={() =>
@@ -375,7 +374,7 @@ function CallsPage() {
               )}
             </div>
 
-            <div className="focus-glow mt-4 flex items-center gap-2.5 rounded-xl border border-border bg-surface-2/60 px-3.5 py-2.5 shadow-xs">
+            <div className="mt-4 flex items-center gap-2.5 rounded-xl border-2 border-ink-line bg-card px-3.5 py-2.5 transition-shadow focus-within:shadow-ink-sm">
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
               <input
                 value={q}
@@ -396,7 +395,7 @@ function CallsPage() {
           </header>
         ) : (
           /* Selection Mode Sticky Toolbar */
-          <header className="glass sticky top-4 z-30 flex items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-2.5 shadow-lg backdrop-blur-xl animate-scale-in">
+          <header className="glass sticky top-4 z-30 flex items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-2.5 shadow-ink-sm backdrop-blur-xl animate-scale-in">
             <div className="flex items-center gap-2.5">
               <button
                 onClick={cancelSelection}
@@ -468,16 +467,16 @@ function CallsPage() {
         ) : (
           <div className="mt-6">
             <div className="mb-2 flex items-center justify-between px-1">
-              <span className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-                Recent Calls ({items.length})
+              <span className="mono-caps text-muted-foreground">
+                01 / Recent · {items.length}
               </span>
-              <span className="text-[11px] text-muted-foreground/70 hidden sm:inline">
-                Long press or drag to multi-select
+              <span className="mono-caps hidden text-[10px] text-muted-foreground/70 sm:inline">
+                Long-press to select
               </span>
             </div>
 
             <ul className="grid gap-1.5">
-              {items.map((c) => {
+              {groups.map(({ lead: c, ids }) => {
                 const name = c.peer?.display_name ?? c.peer?.username ?? "Ghost";
                 const missed = c.status === "missed" || c.status === "declined";
                 const Icon = missed
@@ -485,14 +484,14 @@ function CallsPage() {
                   : c.direction === "incoming"
                     ? PhoneIncoming
                     : PhoneOutgoing;
-                const isSelected = selectedIds.has(c.id);
+                const isSelected = ids.every((id) => selectedIds.has(id));
 
                 return (
                   <li
                     key={c.id}
-                    data-call-id={c.id}
-                    onPointerDown={(e) => handlePointerDownRow(e, c)}
-                    onClick={() => handleRowClick(c)}
+                    data-call-ids={ids.join(",")}
+                    onPointerDown={(e) => handlePointerDownRow(e, ids)}
+                    onClick={() => handleRowClick(ids)}
                     role={isSelectionMode ? "checkbox" : undefined}
                     aria-checked={isSelectionMode ? isSelected : undefined}
                     aria-selected={isSelected}
@@ -501,48 +500,35 @@ function CallsPage() {
                       if (e.key === " " || e.key === "Enter") {
                         if (isSelectionMode) {
                           e.preventDefault();
-                          toggleSelect(c.id);
+                          toggleSelect(ids);
                         }
                       } else if (e.key === "Delete" || e.key === "Backspace") {
                         setConfirmModal({
-                          type: "single",
-                          title: "Remove from history?",
-                          message: "This call will be permanently removed from your call history.",
+                          type: "bulk",
+                          title: ids.length === 1 ? "Remove from history?" : `Remove ${ids.length} calls?`,
+                          message: "These calls will be permanently removed from your call history.",
                           action: "Delete",
-                          callId: c.id,
+                          callIds: ids,
                         });
                       }
                     }}
                     className={[
-                      "glass group relative flex items-center gap-3.5 rounded-2xl px-3.5 py-3 transition cursor-pointer select-none border",
-                      isSelected
-                        ? "bg-primary/12 border-primary/40 shadow-sm ring-1 ring-primary/30"
-                        : "border-border/50 hover:bg-surface-2",
+                      "group relative flex min-w-0 cursor-pointer select-none items-center gap-3 rounded-xl px-3 py-2.5 transition-colors",
+                      isSelected ? "bg-accent ring-2 ring-primary" : "hover:bg-accent/60",
                     ].join(" ")}
                   >
-                    {/* Selection Indicator / Avatar */}
-                    <div
-                      className={[
-                        "grid h-11 w-11 shrink-0 place-items-center rounded-full text-sm font-bold transition shadow-xs",
-                        isSelected
-                          ? "bg-primary text-white scale-105"
-                          : isSelectionMode
-                            ? "bg-muted/40 text-muted-foreground ring-1 ring-border"
-                            : missed
-                              ? "bg-destructive/10 text-destructive ring-1 ring-destructive/20"
-                              : "bg-primary/10 text-primary ring-1 ring-primary/20",
-                      ].join(" ")}
-                    >
-                      {isSelectionMode ? (
-                        isSelected ? (
-                          <CheckCircle2 className="h-5 w-5 fill-primary text-white" />
+                    {/* Selection indicator / avatar */}
+                    {isSelectionMode ? (
+                      <div className="grid h-11 w-11 shrink-0 place-items-center">
+                        {isSelected ? (
+                          <CheckCircle2 className="h-6 w-6 fill-primary text-primary-foreground" />
                         ) : (
-                          <Circle className="h-5 w-5 text-muted-foreground/50" />
-                        )
-                      ) : (
-                        name.charAt(0).toUpperCase()
-                      )}
-                    </div>
+                          <Circle className="h-6 w-6 text-muted-foreground/50" />
+                        )}
+                      </div>
+                    ) : (
+                      <UserAvatar avatarUrl={c.peer?.avatar_url} name={name} size="h-11 w-11" />
+                    )}
 
                     {/* Peer info & call metadata */}
                     <div className="min-w-0 flex-1">
@@ -552,6 +538,11 @@ function CallsPage() {
                         }`}
                       >
                         {name}
+                        {ids.length > 1 && (
+                          <span className="ml-1 font-mono text-[12px] font-normal text-muted-foreground">
+                            ({ids.length})
+                          </span>
+                        )}
                       </p>
                       <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-muted-foreground">
                         <Icon
@@ -598,24 +589,6 @@ function CallsPage() {
                         >
                           <Video className="h-4 w-4" />
                         </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setConfirmModal({
-                              type: "single",
-                              title: "Remove from history?",
-                              message:
-                                "This call will be permanently removed from your call history.",
-                              action: "Delete",
-                              callId: c.id,
-                            });
-                          }}
-                          className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground/60 transition hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-destructive"
-                          aria-label="Delete call"
-                          title="Delete call"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
                       </div>
                     )}
                   </li>
@@ -629,7 +602,7 @@ function CallsPage() {
       {/* Confirmation Dialog */}
       {confirmModal && (
         <div className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-sm rounded-2xl p-6 bg-card border border-border shadow-2xl animate-scale-in">
+          <div className="w-full max-w-sm rounded-2xl p-6 bg-card border border-border shadow-ink animate-scale-in">
             <h2 className="text-[15px] font-bold text-foreground">{confirmModal.title}</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {confirmModal.message}

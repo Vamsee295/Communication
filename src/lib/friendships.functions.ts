@@ -19,14 +19,14 @@ export const listFriendships = createServerFn({ method: "GET" })
 
 export const sendFriendRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ addressee_id: z.string().uuid() }).parse(data),
   )
   .handler(async ({ data, context }) => app(context).friendships.sendRequest(data.addressee_id));
 
 export const respondToFriendRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         friendship_id: z.string().uuid(),
@@ -40,5 +40,5 @@ export const respondToFriendRequest = createServerFn({ method: "POST" })
 
 export const removeFriendship = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ friendship_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ friendship_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).friendships.remove(data.friendship_id));

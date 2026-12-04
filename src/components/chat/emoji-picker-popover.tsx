@@ -91,7 +91,7 @@ export function EmojiPickerPopover({
 
       {/* Panel: Mobile bottom sheet, Desktop popover */}
       <div
-        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[75vh] flex-col rounded-t-3xl border-t border-border bg-card/95 shadow-2xl backdrop-blur-xl pb-[max(1rem,env(safe-area-inset-bottom))] animate-in slide-in-from-bottom-6 duration-200 sm:absolute sm:inset-x-auto sm:bottom-full sm:right-0 sm:left-auto sm:mb-2 sm:w-80 sm:max-h-none sm:rounded-3xl sm:border sm:bg-card sm:p-0 sm:shadow-2xl sm:slide-in-from-bottom-2 sm:animate-scale-in"
+        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[75vh] flex-col rounded-t-3xl border-t border-border bg-card/95 shadow-ink backdrop-blur-xl pb-[max(1rem,env(safe-area-inset-bottom))] animate-in slide-in-from-bottom-6 duration-200 sm:absolute sm:inset-x-auto sm:bottom-full sm:right-0 sm:left-auto sm:mb-2 sm:w-80 sm:max-h-none sm:rounded-2xl sm:border sm:bg-card sm:p-0 sm:shadow-ink sm:slide-in-from-bottom-2 sm:animate-scale-in"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-label="Expression picker"

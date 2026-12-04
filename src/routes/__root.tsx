@@ -8,7 +8,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { useTheme } from "@/hooks/use-theme";
+import { useTheme, THEME_BOOT_SCRIPT } from "@/hooks/use-theme";
 import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
@@ -23,8 +23,8 @@ function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-7xl font-black text-primary">404</h1>
-        <h2 className="mt-4 text-xl font-semibold">Nothing here</h2>
+        <h1 className="font-display-title text-8xl text-primary">404</h1>
+        <h2 className="font-display-title mt-4 text-3xl">Nothing here</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           This ghost slipped away.
         </p>
@@ -51,7 +51,9 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold">Something broke</h1>
+        <h1 className="font-display-title text-5xl">
+          Something <span className="clay-block">broke</span>
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Try again or head back home.
         </p>
@@ -76,7 +78,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#2587F5" },
+      { name: "theme-color", content: "#f5efe6" },
       { title: "Ghostline — Private Chats. Real Connections." },
       { name: "description", content: "Private messaging with peer-to-peer voice and video calls. Nothing recorded, nothing sold. Built for people who value privacy." },
       { property: "og:title", content: "Ghostline — Private Chats. Real Connections." },
@@ -92,7 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "icon", href: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
@@ -110,8 +112,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
@@ -175,7 +178,18 @@ function RootComponent() {
           </CallProvider>
         </PresenceProvider>
       </DeviceSecurityProvider>
-      <Toaster position="top-center" richColors />
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          classNames: {
+            toast:
+              "!bg-card !text-card-foreground !border-2 !border-ink-line !shadow-ink-sm !rounded-xl",
+            description: "!text-muted-foreground",
+            error: "!text-destructive",
+            success: "[&_[data-icon]]:!text-teal",
+          },
+        }}
+      />
     </QueryClientProvider>
   );
 }

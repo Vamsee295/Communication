@@ -34,9 +34,9 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
         setError(err.message || "Failed to retrieve location");
       },
       {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 60000,
+        enableHighAccuracy: false,
+        timeout: 15000,
+        maximumAge: 300000,
       }
     );
   };
@@ -61,7 +61,7 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm overflow-hidden rounded-t-3xl sm:rounded-3xl border-t sm:border border-border bg-card shadow-2xl animate-in slide-in-from-bottom-6 duration-200 sm:animate-scale-in pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
+        className="w-full max-w-sm overflow-hidden rounded-t-3xl sm:rounded-2xl border-t sm:border border-border bg-card shadow-ink animate-in slide-in-from-bottom-6 duration-200 sm:animate-scale-in pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

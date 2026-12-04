@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ChevronDown,
   ArrowLeft,
   Smartphone,
   Laptop,
@@ -27,8 +28,12 @@ import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import type { Device } from "@/lib/domain/types";
 
 export const Route = createFileRoute("/_authenticated/devices")({
+  head: () => ({ meta: [{ title: "Devices · Ghostline" }] }),
   component: DevicesPage,
 });
+
+const PLATFORM_LABEL: Record<string, string> = { web: "Browser", android: "Android app", ios: "iOS app" };
+const platformLabel = (p: string) => PLATFORM_LABEL[(p || "").toLowerCase()] ?? p;
 
 function getDeviceIcon(platform: string, userAgent?: string | null) {
   const p = (platform || "").toLowerCase();
@@ -63,8 +68,11 @@ function DevicesPage() {
 
   const qc = useQueryClient();
   const [thisKey, setThisKey] = useState("");
+  const [showRevoked, setShowRevoked] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isSelectionMode, setIsSelectionMode] = useState(false);
+  // Revoked devices stay collapsed unless asked for (or while multi-selecting them).
+  const revokedOpen = showRevoked || isSelectionMode;
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -372,7 +380,7 @@ function DevicesPage() {
   return (
     <AppShell>
       <div
-        className={`mx-auto w-full max-w-md px-5 pt-12 pb-20 ${
+        className={`mx-auto w-full max-w-2xl px-4 pb-24 pt-6 sm:px-6 lg:pt-12 ${
           isDragging ? "select-none touch-none" : ""
         }`}
         onPointerMove={handlePointerMoveContainer}
@@ -384,14 +392,15 @@ function DevicesPage() {
           <header className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <Link
-                to="/profile"
-                className="grid h-10 w-10 place-items-center rounded-full border border-border transition hover:bg-surface-2"
+                to="/settings"
+                className="ink-btn grid h-10 w-10 shrink-0 place-items-center bg-card"
                 aria-label="Back"
               >
                 <ArrowLeft className="h-4 w-4" />
               </Link>
               <div>
-                <h1 className="text-2xl font-black tracking-tight text-foreground">Devices</h1>
+                <p className="mono-caps mb-1 text-muted-foreground">Settings / Security</p>
+                <h1 className="font-display-title text-[40px] text-foreground sm:text-[48px]">Devices</h1>
               </div>
             </div>
 
@@ -417,7 +426,7 @@ function DevicesPage() {
           </header>
         ) : (
           /* Active Selection Mode Sticky Toolbar */
-          <header className="glass sticky top-4 z-30 flex items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-2.5 shadow-lg backdrop-blur-xl animate-scale-in">
+          <header className="glass sticky top-4 z-30 flex items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-2.5 shadow-ink-sm backdrop-blur-xl animate-scale-in">
             <div className="flex items-center gap-2.5">
               <button
                 onClick={cancelSelection}
@@ -470,10 +479,10 @@ function DevicesPage() {
         {/* Section 1: Active Devices */}
         {activeDevices.length > 0 && (
           <div className="mt-6">
-            <h2 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> Active Devices
+            <h2 className="mono-caps mb-2.5 flex items-center gap-1.5 text-muted-foreground">
+              <ShieldCheck className="h-3.5 w-3.5 text-teal" /> 01 / Signed in · {activeDevices.length}
             </h2>
-            <ul className="grid gap-2">
+            <ul className="panel divide-y divide-border overflow-hidden rounded-2xl">
               {activeDevices.map((d) => {
                 const isThis = d.device_key === thisKey;
                 return (
@@ -481,22 +490,22 @@ function DevicesPage() {
                     key={d.id}
                     data-device-id={d.id}
                     data-revoked="false"
-                    className="glass flex items-center gap-3.5 rounded-2xl border border-border/60 px-4 py-3.5 transition shadow-xs"
+                    className="flex min-w-0 items-center gap-3.5 px-4 py-3.5"
                   >
-                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary shadow-xs ring-1 ring-primary/20">
+                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-ink-line bg-paper-2 text-foreground">
                       {getDeviceIcon(d.platform, d.user_agent)}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="flex items-center gap-1.5 truncate font-bold text-sm text-foreground">
                         <span className="truncate">{d.device_name || "Unknown Device"}</span>
                         {isThis && (
-                          <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-extrabold text-primary ring-1 ring-primary/30">
+                          <span className="shrink-0 rounded-full bg-teal px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-paper">
                             This device
                           </span>
                         )}
                       </p>
                       <p className="truncate text-xs text-muted-foreground mt-0.5">
-                        {d.platform} · last active{" "}
+                        {platformLabel(d.platform)} · last active{" "}
                         {new Date(d.last_seen_at).toLocaleDateString([], {
                           month: "short",
                           day: "numeric",
@@ -510,7 +519,7 @@ function DevicesPage() {
                       <button
                         onClick={() => revoke.mutate(d.id)}
                         disabled={revoke.isPending}
-                        className="press shrink-0 rounded-full border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-bold text-destructive transition hover:bg-destructive hover:text-white"
+                        className="ink-btn shrink-0 bg-card px-3 py-1.5 label-caps text-[13px] text-destructive hover:bg-destructive hover:text-destructive-foreground"
                         aria-label={`Sign out ${d.device_name}`}
                       >
                         Sign out
@@ -526,15 +535,22 @@ function DevicesPage() {
         {/* Section 2: Revoked Devices / Device Logs */}
         {revokedDevices.length > 0 && (
           <div className="mt-8">
-            <div className="mb-2.5 flex items-center justify-between">
-              <h2 className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-                Revoked Devices ({revokedDevices.length})
+            <button
+              type="button"
+              onClick={() => setShowRevoked((v) => !v)}
+              aria-expanded={revokedOpen}
+              className="mb-2.5 flex w-full items-center justify-between rounded-lg py-1 text-left"
+            >
+              <h2 className="mono-caps text-muted-foreground">
+                02 / Signed out · {revokedDevices.length}
               </h2>
-              <span className="text-[11px] text-muted-foreground/70 hidden sm:inline">
-                Long press or drag to multi-select
+              <span className="mono-caps flex items-center gap-1 text-[10px] text-muted-foreground">
+                {revokedOpen ? "Hide" : "Show"}
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${revokedOpen ? "rotate-180" : ""}`} />
               </span>
-            </div>
+            </button>
 
+            {revokedOpen && (
             <ul ref={containerRef} className="grid gap-2">
               {revokedDevices.map((d) => {
                 const isSelected = selectedIds.has(d.id);
@@ -558,7 +574,7 @@ function DevicesPage() {
                       }
                     }}
                     className={[
-                      "glass group flex items-center gap-3.5 rounded-2xl px-4 py-3.5 transition cursor-pointer select-none",
+                      "glass group flex min-w-0 items-center gap-3.5 rounded-2xl px-4 py-3.5 transition cursor-pointer select-none",
                       isSelected
                         ? "bg-primary/12 border border-primary/40 shadow-sm ring-1 ring-primary/30"
                         : "border border-border/50 hover:bg-surface-2",
@@ -592,7 +608,7 @@ function DevicesPage() {
                         {d.device_name || "Device"}
                       </p>
                       <p className="truncate text-xs text-muted-foreground mt-0.5">
-                        {d.platform} · revoked{" "}
+                        {platformLabel(d.platform)} · revoked{" "}
                         {d.revoked_at
                           ? new Date(d.revoked_at).toLocaleDateString([], {
                               month: "short",
@@ -634,6 +650,7 @@ function DevicesPage() {
                 );
               })}
             </ul>
+            )}
           </div>
         )}
 
@@ -652,7 +669,7 @@ function DevicesPage() {
       {/* Confirmation Dialog */}
       {confirmModal && (
         <div className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-sm rounded-2xl p-6 bg-card border border-border shadow-2xl animate-scale-in">
+          <div className="w-full max-w-sm rounded-2xl p-6 bg-card border border-border shadow-ink animate-scale-in">
             <h2 className="text-[15px] font-bold text-foreground">
               {confirmModal.title}
             </h2>

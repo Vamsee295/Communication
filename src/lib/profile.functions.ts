@@ -27,7 +27,7 @@ const usernameSchema = z
 
 export const updateProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         username: usernameSchema.optional(),
@@ -45,14 +45,14 @@ export const getMyProfile = createServerFn({ method: "GET" })
 
 export const searchUsers = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ query: z.string().trim().min(1).max(50) }).parse(data),
   )
   .handler(async ({ data, context }) => app(context).profiles.searchUsers(data.query));
 
 export const checkUsernameAvailability = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ username: z.string().trim().max(60) }).parse(data),
   )
   .handler(async ({ data, context }): Promise<UsernameAvailabilityResult> =>
@@ -61,7 +61,7 @@ export const checkUsernameAvailability = createServerFn({ method: "POST" })
 
 export const heartbeatLastSeen = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         lastSeen: z.string().datetime().optional(),

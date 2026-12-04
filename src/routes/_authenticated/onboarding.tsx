@@ -7,6 +7,7 @@ import { z } from "zod";
 import { updateProfile, checkUsernameAvailability } from "@/lib/profile.functions";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
+  head: () => ({ meta: [{ title: "Welcome · Ghostline" }] }),
   component: Onboarding,
 });
 
@@ -102,47 +103,47 @@ function Onboarding() {
   };
 
   return (
-    <main className="min-h-screen bg-[#F7FAFE]">
+    <main className="min-h-screen bg-paper-2">
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-6 pt-16 pb-10">
         <div className="flex items-center gap-2">
-          <div className="grid h-10 w-10 place-items-center rounded-2xl bg-[#2587F5] text-white glow-primary">
+          <div className="grid h-10 w-10 place-items-center rounded-xl border-2 border-ink-line bg-primary text-primary-foreground shadow-ink-sm">
             <Ghost className="h-5 w-5" />
           </div>
-          <span className="font-black text-[#0B1B33]">Ghostline</span>
+          <span className="font-black text-foreground">Ghostline</span>
         </div>
 
         <div className="mt-12 flex-1">
-          <h1 className="text-3xl font-black text-[#0B1B33]">Welcome to Ghostline</h1>
-          <p className="mt-2 text-sm text-[#64748B]">
+          <h1 className="font-display-title text-[44px] text-foreground">Welcome to Ghostline</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             Create your identity so people can find and connect with you.
           </p>
 
           <form onSubmit={submit} className="mt-10 grid gap-4">
             <div className="grid gap-2">
-              <label className="text-xs uppercase tracking-widest text-[#64748B] font-bold">
+              <label className="text-xs uppercase tracking-widest text-muted-foreground font-bold">
                 Choose your username
               </label>
-              <div className="flex items-center rounded-2xl border border-[#DCE8F5] bg-white px-4 focus-within:border-[#2587F5] focus-within:ring-2 focus-within:ring-[#EAF4FF] transition-all">
-                <span className="text-sm font-medium text-[#94A3B8]">@</span>
+              <div className="flex items-center rounded-2xl border-2 border-input bg-card px-4 focus-within:border-primary focus-within:ring-2 focus-within:ring-border transition-all">
+                <span className="text-sm font-medium text-muted-foreground">@</span>
                 <input
                   autoFocus
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="ghost_rider"
-                  className="h-14 w-full bg-transparent px-2 text-sm font-medium text-[#0B1B33] outline-none placeholder:text-[#94A3B8]"
+                  className="h-14 w-full bg-transparent px-2 text-sm font-medium text-foreground outline-none placeholder:text-muted-foreground"
                   maxLength={30}
                 />
               </div>
               
               <div className="flex items-center gap-1.5 px-1 h-5">
-                {validationState === "checking" && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#64748B]" />}
+                {validationState === "checking" && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
                 {validationState === "available" && <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />}
                 {validationState === "taken" && <XCircle className="h-3.5 w-3.5 text-red-500" />}
                 <span
                   className={[
                     "text-xs font-medium transition-colors",
-                    validationState === "empty" ? "text-[#64748B]" : "",
-                    validationState === "checking" ? "text-[#64748B]" : "",
+                    validationState === "empty" ? "text-muted-foreground" : "",
+                    validationState === "checking" ? "text-muted-foreground" : "",
                     validationState === "available" ? "text-green-600" : "",
                     validationState === "invalid" ? "text-red-500" : "",
                     validationState === "taken" ? "text-red-500" : "",
@@ -154,14 +155,14 @@ function Onboarding() {
             </div>
 
             <div className="grid gap-2 mt-4">
-              <label className="text-xs uppercase tracking-widest text-[#64748B] font-bold">
+              <label className="text-xs uppercase tracking-widest text-muted-foreground font-bold">
                 Display name
               </label>
               <input
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Ghost Rider"
-                className="h-14 rounded-2xl border border-[#DCE8F5] bg-white px-4 text-sm font-medium text-[#0B1B33] outline-none focus:border-[#2587F5] focus:ring-2 focus:ring-[#EAF4FF] transition-all placeholder:text-[#94A3B8]"
+                className="h-14 rounded-2xl border-2 border-input bg-card px-4 text-sm font-medium text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-border transition-all placeholder:text-muted-foreground"
                 maxLength={60}
               />
             </div>
@@ -169,7 +170,7 @@ function Onboarding() {
             <button
               type="submit"
               disabled={saving || validationState !== "available" || !displayName.trim()}
-              className="mt-6 flex h-14 items-center justify-center rounded-full bg-[#2587F5] text-base font-bold text-white shadow-[0_4px_14px_rgba(37,135,245,0.3)] transition hover:bg-[#1467D8] disabled:opacity-50 disabled:shadow-none"
+              className="ink-btn label-caps mt-6 flex h-14 items-center justify-center bg-primary text-lg text-primary-foreground disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : "Continue"}
             </button>

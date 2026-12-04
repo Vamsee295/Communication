@@ -139,6 +139,7 @@ export type Message = {
   reply_to_id: string | null;
   forwarded_from_id: string | null;
   is_vanish: boolean;
+  expires_at?: number;
   attachments?: Attachment[];
 };
 

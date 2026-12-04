@@ -27,16 +27,13 @@ export function onAuthStateChange(callback: AuthChangeCallback) {
   return supabase.auth.onAuthStateChange(callback as Parameters<typeof supabase.auth.onAuthStateChange>[0]);
 }
 
-export async function signInWithPassword(email: string, password: string) {
-  return supabase.auth.signInWithPassword({ email, password });
+/** Emails a one-time sign-in code. Creates the account on first use (sign-up and sign-in are one flow). */
+export async function sendEmailCode(email: string) {
+  return supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
 }
 
-export async function signUpWithPassword(email: string, password: string, emailRedirectTo: string) {
-  return supabase.auth.signUp({
-    email,
-    password,
-    options: { emailRedirectTo },
-  });
+export async function verifyEmailCode(email: string, token: string) {
+  return supabase.auth.verifyOtp({ email, token, type: "email" });
 }
 
 export async function signOut() {
@@ -76,53 +73,6 @@ export async function signInWithGithub(redirectUri: string) {
   });
 }
 
-export async function resendVerificationEmail(email: string, emailRedirectTo: string) {
-  return supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo } });
-}
-
-export async function resetPasswordForEmail(email: string, redirectTo: string) {
-  return supabase.auth.resetPasswordForEmail(email, { redirectTo });
-}
-
-export async function updateUserPassword(password: string) {
-  return supabase.auth.updateUser({ password });
-}
-
-export async function changePassword(currentPassword: string, newPassword: string) {
-  if (isDevAuthActive()) {
-    if (currentPassword === newPassword) {
-      return { error: { message: "New password must be different from current password." } };
-    }
-    return { data: { user: DEV_USER }, error: null };
-  }
-
-  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-  if (sessionError || !session?.user?.email) {
-    return { error: { message: "No active authenticated session found. Please sign in again." } };
-  }
-
-  // 1. Verify the current password against Supabase Auth
-  const { error: verifyError } = await supabase.auth.signInWithPassword({
-    email: session.user.email,
-    password: currentPassword,
-  });
-
-  if (verifyError) {
-    return { error: { message: "Current password is incorrect." } };
-  }
-
-  // 2. Commit the new password to Supabase Auth
-  const { data, error: updateError } = await supabase.auth.updateUser({
-    password: newPassword,
-  });
-
-  if (updateError) {
-    return { error: updateError };
-  }
-
-  return { data, error: null };
-}
-
 import { isDevAuthBypassEnabled, setDevAuthActive, getDevSession, DEV_USER, notifyDevAuthChange } from "./dev-auth";
 
 export { isDevAuthBypassEnabled };
@@ -140,15 +90,11 @@ export const authService = {
   getCurrentUser,
   getSession,
   onAuthStateChange,
-  signInWithPassword,
-  signUpWithPassword,
+  sendEmailCode,
+  verifyEmailCode,
   signOut,
   signInWithGoogle,
   signInWithGithub,
-  resendVerificationEmail,
-  resetPasswordForEmail,
-  updateUserPassword,
-  changePassword,
   isDevAuthBypassEnabled,
   signInWithDevBypass,
 };

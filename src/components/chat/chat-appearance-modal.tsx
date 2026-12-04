@@ -34,7 +34,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md overflow-hidden rounded-t-3xl sm:rounded-3xl border-t sm:border border-border bg-card shadow-2xl animate-in slide-in-from-bottom-6 duration-200 sm:animate-scale-in pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
+        className="w-full max-w-md overflow-hidden rounded-t-3xl sm:rounded-2xl border-t sm:border border-border bg-card shadow-ink animate-in slide-in-from-bottom-6 duration-200 sm:animate-scale-in pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

@@ -1,10 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { ArrowLeft, Star, StarOff } from "lucide-react";
+import { Star, StarOff } from "lucide-react";
+import { AppShell, PageFrame } from "@/components/app-shell";
 import { listMyStarred, toggleStar } from "@/lib/chat.functions";
 
 export const Route = createFileRoute("/_authenticated/starred")({
+  head: () => ({ meta: [{ title: "Starred · Ghostline" }] }),
   component: StarredPage,
 });
 
@@ -21,27 +23,12 @@ function StarredPage() {
   });
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-5 pt-10">
-      <header className="flex items-center gap-3">
-        <button
-          onClick={() => navigate({ to: "/profile" })}
-          className="grid h-10 w-10 place-items-center rounded-full border border-border"
-          aria-label="Back"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </button>
-        <div>
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">Favorites</p>
-          <h1 className="text-2xl font-black flex items-center gap-2">
-            <Star className="h-5 w-5 fill-primary text-primary" /> Starred
-          </h1>
-        </div>
-      </header>
-
-      <div className="mt-8 flex-1 pb-16">
+    <AppShell>
+    <PageFrame title="Starred" eyebrow="Settings / Saved" back="/settings">
+      <div>
         {(items.data ?? []).length === 0 ? (
-          <div className="glass mt-8 flex flex-col items-center gap-3 rounded-3xl px-6 py-14 text-center">
-            <Star className="h-8 w-8 text-primary" />
+          <div className="panel mt-2 flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
+            <Star className="h-8 w-8 fill-gold text-gold" />
             <h2 className="text-lg font-bold">Nothing starred yet</h2>
             <p className="max-w-xs text-sm text-muted-foreground">
               Long-press a message and tap Star to keep it here.
@@ -90,6 +77,7 @@ function StarredPage() {
           </ul>
         )}
       </div>
-    </div>
+    </PageFrame>
+    </AppShell>
   );
 }

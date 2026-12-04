@@ -179,7 +179,7 @@ export function MediaViewerModal({
               e.stopPropagation();
               goPrev();
             }}
-            className="absolute left-3 sm:left-6 z-20 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white/90 hover:bg-black/90 hover:text-white shadow-lg transition-transform active:scale-90"
+            className="absolute left-3 sm:left-6 z-20 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white/90 hover:bg-black/90 hover:text-white shadow-ink-sm transition-transform active:scale-90"
             aria-label="Previous"
           >
             <ChevronLeft className="h-6 w-6" />
@@ -225,7 +225,7 @@ export function MediaViewerModal({
             <video
               src={currentUrl}
               controls
-              className="max-h-[80vh] max-w-[90vw] rounded-xl shadow-2xl"
+              className="max-h-[80vh] max-w-[90vw] rounded-xl shadow-ink"
               autoPlay
               onClick={(e) => e.stopPropagation()}
             />
@@ -234,7 +234,7 @@ export function MediaViewerModal({
           {!loading && currentUrl && !isImage && !isVideo && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="flex flex-col items-center gap-4 text-center rounded-3xl bg-white/10 p-8 border border-white/15 max-w-sm backdrop-blur-md"
+              className="flex flex-col items-center gap-4 text-center rounded-2xl bg-white/10 p-8 border border-white/15 max-w-sm backdrop-blur-md"
             >
               <div className="grid h-16 w-16 place-items-center rounded-2xl bg-white/15 text-white">
                 <Download className="h-8 w-8" />
@@ -247,7 +247,7 @@ export function MediaViewerModal({
                 type="button"
                 onClick={handleDownload}
                 disabled={isDownloading}
-                className="mt-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg hover:opacity-90 transition-opacity"
+                className="mt-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-ink-sm hover:opacity-90 transition-opacity"
               >
                 {isDownloading ? "Downloading…" : "Download file"}
               </button>
@@ -267,7 +267,7 @@ export function MediaViewerModal({
               e.stopPropagation();
               goNext();
             }}
-            className="absolute right-3 sm:right-6 z-20 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white/90 hover:bg-black/90 hover:text-white shadow-lg transition-transform active:scale-90"
+            className="absolute right-3 sm:right-6 z-20 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white/90 hover:bg-black/90 hover:text-white shadow-ink-sm transition-transform active:scale-90"
             aria-label="Next"
           >
             <ChevronRight className="h-6 w-6" />

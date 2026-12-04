@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShieldBan } from "lucide-react";
 import { toast } from "sonner";
-import { AppShell } from "@/components/app-shell";
+import { AppShell, PageFrame } from "@/components/app-shell";
 import { listBlockedContacts, unblockContact } from "@/lib/chat.functions";
 
 export const Route = createFileRoute("/_authenticated/blocked")({
@@ -41,11 +41,10 @@ function BlockedPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-2xl px-5 pb-16 pt-8 lg:pt-10">
-        <h1 className="text-[28px] font-extrabold tracking-tight">Blocked contacts</h1>
+      <PageFrame title="Blocked" eyebrow="Settings / Privacy" back="/settings">
 
         {items.length === 0 ? (
-          <div className="panel mt-8 flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
+          <div className="panel mt-2 flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/20">
               <ShieldBan className="h-6 w-6" />
             </div>
@@ -81,7 +80,7 @@ function BlockedPage() {
             })}
           </ul>
         )}
-      </div>
+      </PageFrame>
     </AppShell>
   );
 }

@@ -65,7 +65,7 @@ export function UserProfileSheet({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="glass w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-border bg-card p-6 shadow-2xl animate-scale-in max-h-[90vh] overflow-y-auto flex flex-col"
+        className="glass w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-border bg-card p-6 shadow-ink animate-scale-in max-h-[90vh] overflow-y-auto flex flex-col"
       >
         {/* Header bar */}
         <div className="flex items-center justify-between pb-3 border-b border-border/50">

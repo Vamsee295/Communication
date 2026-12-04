@@ -231,7 +231,7 @@ export const VideoAttachment = memo(function VideoAttachment({
           type="button"
           onClick={togglePlay}
           className={[
-            "pointer-events-auto grid h-12 w-12 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm shadow-lg transition-transform hover:scale-105 active:scale-95",
+            "pointer-events-auto grid h-12 w-12 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm shadow-ink-sm transition-transform hover:scale-105 active:scale-95",
             isPlaying ? "opacity-0 group-hover:opacity-100" : "opacity-100",
           ].join(" ")}
           aria-label={isPlaying ? "Pause video" : "Play video"}

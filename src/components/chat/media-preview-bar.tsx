@@ -151,17 +151,17 @@ export function MediaPreviewBar({
           <img
             src={activeThumbUrl}
             alt={activeFile.file.name}
-            className="max-h-full max-w-full w-auto h-auto rounded-2xl object-contain shadow-xl border border-border/30 select-none"
+            className="max-h-full max-w-full w-auto h-auto rounded-2xl object-contain shadow-ink border border-border/30 select-none"
             draggable={false}
           />
         ) : isVideo && activeThumbUrl ? (
           <video
             src={activeThumbUrl}
             controls
-            className="max-h-full max-w-full w-auto h-auto rounded-2xl object-contain shadow-xl border border-border/30"
+            className="max-h-full max-w-full w-auto h-auto rounded-2xl object-contain shadow-ink border border-border/30"
           />
         ) : isAudio ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-3xl bg-card p-8 border border-border/60 shadow-lg">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-card p-8 border border-border/60 shadow-ink-sm">
             <div className="grid h-16 w-16 place-items-center rounded-full bg-primary/15 text-primary">
               <Music className="h-8 w-8" />
             </div>
@@ -169,7 +169,7 @@ export function MediaPreviewBar({
             <p className="text-xs text-muted-foreground">{formatBytes(activeFile.file.size)}</p>
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-3xl bg-card p-8 border border-border/60 shadow-lg">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-card p-8 border border-border/60 shadow-ink-sm">
             <div className="grid h-16 w-16 place-items-center rounded-2xl bg-amber-500/15 text-amber-600">
               <FileText className="h-8 w-8" />
             </div>

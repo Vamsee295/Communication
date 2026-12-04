@@ -97,7 +97,7 @@ export function CommandPalette() {
       onClick={() => setOpen(false)}
     >
       <div
-        className="glass animate-rise-in w-full max-w-lg overflow-hidden rounded-2xl shadow-2xl"
+        className="glass animate-rise-in w-full max-w-lg overflow-hidden rounded-2xl shadow-ink"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">

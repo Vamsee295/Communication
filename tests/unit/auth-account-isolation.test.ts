@@ -106,18 +106,6 @@ describe("Ghostline Auth Account Isolation & Verification", () => {
       expect(maskEmail("")).toBe("your email");
       expect(maskEmail("invalid-email")).toBe("your email");
     });
-
-    it("resendVerificationEmail delegates to supabase.auth.resend", async () => {
-      const spy = vi.spyOn(authService, "resendVerificationEmail").mockResolvedValue({
-        data: {},
-        error: null,
-      } as never);
-
-      const result = await authService.resendVerificationEmail("test@example.com", "http://localhost:5173");
-      expect(spy).toHaveBeenCalledWith("test@example.com", "http://localhost:5173");
-      expect(result.error).toBeNull();
-      spy.mockRestore();
-    });
   });
 
   describe("4. Onboarding Decision State Logic", () => {

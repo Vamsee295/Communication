@@ -30,12 +30,12 @@ const registerBundleSchema = z.object({
 
 export const registerCryptoDeviceBundle = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => registerBundleSchema.parse(data))
+  .validator((data: unknown) => registerBundleSchema.parse(data))
   .handler(async ({ data, context }) => service(context).registerBundle(data));
 
 export const getDevicePublicPrekeyBundle = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ device_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ device_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => service(context).getBundle(data.device_id));
 
 const replenishSchema = z.object({
@@ -50,7 +50,7 @@ const replenishSchema = z.object({
 
 export const replenishDeviceOneTimePrekeys = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => replenishSchema.parse(data))
+  .validator((data: unknown) => replenishSchema.parse(data))
   .handler(async ({ data, context }) => service(context).replenishOneTimePrekeys(data));
 
 const rotateSignedPrekeySchema = z.object({
@@ -61,12 +61,12 @@ const rotateSignedPrekeySchema = z.object({
 
 export const rotateDeviceSignedPrekey = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => rotateSignedPrekeySchema.parse(data))
+  .validator((data: unknown) => rotateSignedPrekeySchema.parse(data))
   .handler(async ({ data, context }) => service(context).rotateSignedPrekey(data));
 
 export const revokeDeviceCrypto = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ device_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ device_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => service(context).revoke(data.device_id));
 
 import { PostgresE2eeRelayRepository } from "@/lib/repositories/postgres/postgres-e2ee-relay-repository";
@@ -82,7 +82,7 @@ function relayService() {
 
 export const registerE2eeRelayDevice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({
       device_key: z.string().min(1),
       device_type: z.enum(["mobile", "desktop", "tablet", "web"]).default("web"),
@@ -94,7 +94,7 @@ export const registerE2eeRelayDevice = createServerFn({ method: "POST" })
 
 export const getE2eeRelayDevices = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ user_id: z.string().uuid() }).parse(data)
   )
   .handler(async ({ data }) => {
@@ -103,7 +103,7 @@ export const getE2eeRelayDevices = createServerFn({ method: "POST" })
 
 export const syncE2eeRelayIdentity = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({
       device_id: z.number().int().positive(),
       identity_type: z.string().default("aci"),
@@ -125,7 +125,7 @@ export const syncE2eeRelayIdentity = createServerFn({ method: "POST" })
 
 export const getE2eeRelayIdentity = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ user_id: z.string().uuid() }).parse(data)
   )
   .handler(async ({ data }) => {
@@ -134,7 +134,7 @@ export const getE2eeRelayIdentity = createServerFn({ method: "POST" })
 
 export const syncE2eeRelayPrekeys = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({
       device_id: z.number().int().positive(),
       identity_type: z.string().default("aci"),
@@ -154,7 +154,7 @@ export const syncE2eeRelayPrekeys = createServerFn({ method: "POST" })
 
 export const getE2eeRelayPreKeyBundle = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({
       user_id: z.string().uuid(),
       device_id: z.number().int().positive(),
@@ -166,7 +166,7 @@ export const getE2eeRelayPreKeyBundle = createServerFn({ method: "POST" })
 
 export const sendE2eeEnvelope = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({
       target_user_id: z.string().uuid(),
       target_device_id: z.number().int().positive(),
@@ -185,7 +185,7 @@ export const sendE2eeEnvelope = createServerFn({ method: "POST" })
 
 export const getPendingE2eeEnvelopes = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ protocol_device_id: z.number().int().positive() }).parse(data)
   )
   .handler(async ({ data, context }) => {
@@ -194,7 +194,7 @@ export const getPendingE2eeEnvelopes = createServerFn({ method: "POST" })
 
 export const markE2eeEnvelopeDelivered = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ envelope_id: z.string().uuid() }).parse(data)
   )
   .handler(async ({ data, context }) => {

@@ -52,60 +52,60 @@ export const getVapidPublicKey = createServerFn({ method: "GET" })
   });
 export const savePushSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => pushSubscriptionInput.parse(data))
+  .validator((data: unknown) => pushSubscriptionInput.parse(data))
   .handler(async ({ data, context }) => { await new PushSubscriptionService(getPostgresClient(), context.userId).upsert(data); return { ok: true as const }; });
 export const removePushSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ endpoint: z.string().max(2048) }).parse(data))
+  .validator((data: unknown) => z.object({ endpoint: z.string().max(2048) }).parse(data))
   .handler(async ({ data, context }) => { await new PushSubscriptionService(getPostgresClient(), context.userId).remove(data.endpoint); return { ok: true as const }; });
 export const openDirectConversation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ friend_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ friend_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.openDirect(data.friend_id));
 
 export const createGroupConversation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ title: z.string().trim().min(1).max(100), member_ids: z.array(z.string().uuid()).min(1) }).parse(data))
+  .validator((data: unknown) => z.object({ title: z.string().trim().min(1).max(100), member_ids: z.array(z.string().uuid()).min(1) }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.createGroup(data.title, data.member_ids));
 
 export const addGroupMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid(), member_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), member_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.addMember(data.conversation_id, data.member_id));
 
 export const removeGroupMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid(), member_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), member_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.removeMember(data.conversation_id, data.member_id));
 
 export const updateGroupMemberRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid(), member_id: z.string().uuid(), role: z.enum(["owner", "admin", "member"]) }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), member_id: z.string().uuid(), role: z.enum(["owner", "admin", "member"]) }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.updateMemberRole(data.conversation_id, data.member_id, data.role));
 
 export const updateGroupTitle = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid(), title: z.string().trim().min(1).max(100) }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), title: z.string().trim().min(1).max(100) }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.updateGroupTitle(data.conversation_id, data.title));
 
 export const updateGroupDescription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid(), description: z.string().trim().max(500) }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), description: z.string().trim().max(500) }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.updateGroupDescription(data.conversation_id, data.description));
 
 export const updateGroupAvatar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid(), avatar_url: z.string().nullable() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), avatar_url: z.string().nullable() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.updateGroupAvatar(data.conversation_id, data.avatar_url));
 
 export const getGroupPermissions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.getGroupPermissions(data.conversation_id));
 
 export const setGroupPermissions = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         conversation_id: z.string().uuid(),
@@ -128,12 +128,12 @@ export const setGroupPermissions = createServerFn({ method: "POST" })
 
 export const listMemberRestrictions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.listMemberRestrictions(data.conversation_id));
 
 export const setMemberRestriction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         conversation_id: z.string().uuid(),
@@ -163,12 +163,12 @@ export const setMemberRestriction = createServerFn({ method: "POST" })
 
 export const removeMemberRestriction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid(), target_user_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), target_user_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.removeMemberRestriction(data.conversation_id, data.target_user_id));
 
 export const createGroupInviteLink = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         conversation_id: z.string().uuid(),
@@ -187,22 +187,22 @@ export const createGroupInviteLink = createServerFn({ method: "POST" })
 
 export const revokeGroupInviteLink = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid(), link_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), link_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.revokeInviteLink(data.conversation_id, data.link_id));
 
 export const listGroupInviteLinks = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.listInviteLinks(data.conversation_id));
 
 export const joinGroupViaInviteLink = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ token: z.string().trim().min(1) }).parse(data))
+  .validator((data: unknown) => z.object({ token: z.string().trim().min(1) }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.joinViaInviteLink(data.token));
 
 export const listGroupAdminActions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.listAdminActions(data.conversation_id));
 
 async function cleanupVanishMessages() {
@@ -239,7 +239,7 @@ export const listConversations = createServerFn({ method: "GET" })
 
 export const getConversation = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     void cleanupVanishMessages();
     return app(context).conversations.get(data.conversation_id);
@@ -247,7 +247,7 @@ export const getConversation = createServerFn({ method: "GET" })
 
 export const listMessages = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         conversation_id: z.string().uuid(),
@@ -272,19 +272,19 @@ export const listMessages = createServerFn({ method: "GET" })
 const attachmentInput = z.object({ conversation_id: z.string().uuid(), filename: z.string(), mime_type: z.string(), file_size: z.number().int() });
 export const startAttachmentUpload = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => attachmentInput.parse(data))
+  .validator((data: unknown) => attachmentInput.parse(data))
   .handler(({ data, context }) => new AttachmentService(getPostgresClient(), context.userId).start(data));
 export const confirmAttachmentUpload = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ attachment_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ attachment_id: z.string().uuid() }).parse(data))
   .handler(({ data, context }) => new AttachmentService(getPostgresClient(), context.userId).confirm(data.attachment_id));
 export const getAttachmentAccessUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ attachment_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ attachment_id: z.string().uuid() }).parse(data))
   .handler(({ data, context }) => new AttachmentService(getPostgresClient(), context.userId).access(data.attachment_id));
 export const sendAttachmentMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid(), body: z.string().max(4000).default(""), attachment_ids: z.array(z.string().uuid()).min(1).max(10), client_id: z.string().max(64).optional() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), body: z.string().max(4000).default(""), attachment_ids: z.array(z.string().uuid()).min(1).max(10), client_id: z.string().max(64).optional() }).parse(data))
   .handler(async ({ data, context }) => {
     const message = await new AttachmentService(getPostgresClient(), context.userId).send(data);
     await postCommitPublisher.messageCreated(message);
@@ -293,7 +293,7 @@ export const sendAttachmentMessage = createServerFn({ method: "POST" })
 
 export const getMessagesByIds = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ ids: z.array(z.string().uuid()).min(1).max(50) }).parse(data),
   )
   .handler(async ({ data, context }): Promise<MessageRow[]> => {
@@ -311,12 +311,12 @@ export const getMessagesByIds = createServerFn({ method: "POST" })
 
 export const hideMessageForMe = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ message_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ message_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).messages.hide(data.message_id));
 
 export const deleteMessageForEveryone = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ message_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ message_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     if (process.env.DATA_REPOSITORY_DRIVER?.toLowerCase() === "neon") await new AttachmentService(getPostgresClient(), context.userId).cleanupForMessage(data.message_id);
     return app(context).messages.deleteForEveryone(data.message_id);
@@ -324,7 +324,7 @@ export const deleteMessageForEveryone = createServerFn({ method: "POST" })
 
 export const sendMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         conversation_id: z.string().uuid(),
@@ -344,7 +344,7 @@ export const sendMessage = createServerFn({ method: "POST" })
 
 export const editMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         message_id: z.string().uuid(),
@@ -358,7 +358,7 @@ export const editMessage = createServerFn({ method: "POST" })
 
 export const forwardMessages = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         message_ids: z.array(z.string().uuid()).min(1).max(50),
@@ -372,12 +372,12 @@ export const forwardMessages = createServerFn({ method: "POST" })
 
 export const getMessageInfo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ message_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ message_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).messages.getInfo(data.message_id));
 
 export const searchMessagesInConversation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         conversation_id: z.string().uuid(),
@@ -391,14 +391,14 @@ export const searchMessagesInConversation = createServerFn({ method: "POST" })
 
 export const searchMessagesGlobal = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ q: z.string().trim().min(1).max(100) }).parse(data),
   )
   .handler(async ({ data, context }): Promise<GlobalHit[]> => app(context).messages.searchGlobal(data.q));
 
 export const toggleReaction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         message_id: z.string().uuid(),
@@ -410,7 +410,7 @@ export const toggleReaction = createServerFn({ method: "POST" })
 
 export const listReactions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ conversation_id: z.string().uuid() }).parse(data),
   )
   .handler(async ({ data, context }): Promise<ReactionRow[]> =>
@@ -419,7 +419,7 @@ export const listReactions = createServerFn({ method: "GET" })
 
 export const closeVanishSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     // Only participants can do this, so check membership first to prevent abuse
     await app(context).conversations.get(data.conversation_id);
@@ -428,7 +428,7 @@ export const closeVanishSession = createServerFn({ method: "POST" })
 
 export const pingVanishSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     await app(context).conversations.get(data.conversation_id);
     if (process.env.DATA_REPOSITORY_DRIVER?.toLowerCase() === "neon") {
@@ -439,7 +439,7 @@ export const pingVanishSession = createServerFn({ method: "POST" })
 
 export const finalizeVanishSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     await app(context).conversations.get(data.conversation_id);
     if (process.env.DATA_REPOSITORY_DRIVER?.toLowerCase() === "neon") {
@@ -451,7 +451,7 @@ export const finalizeVanishSession = createServerFn({ method: "POST" })
 
 export const toggleDisappearingMessages = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid(), enabled: z.boolean() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), enabled: z.boolean() }).parse(data))
   .handler(async ({ data, context }) => {
     await app(context).conversations.get(data.conversation_id);
     if (process.env.DATA_REPOSITORY_DRIVER?.toLowerCase() === "neon") {
@@ -462,14 +462,14 @@ export const toggleDisappearingMessages = createServerFn({ method: "POST" })
 
 export const listPins = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ conversation_id: z.string().uuid() }).parse(data),
   )
   .handler(async ({ data, context }) => app(context).pins.list(data.conversation_id));
 
 export const pinMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         conversation_id: z.string().uuid(),
@@ -483,7 +483,7 @@ export const pinMessage = createServerFn({ method: "POST" })
 
 export const unpinMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         conversation_id: z.string().uuid(),
@@ -497,7 +497,7 @@ export const unpinMessage = createServerFn({ method: "POST" })
 
 export const toggleStar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ message_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ message_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).stars.toggle(data.message_id));
 
 export const listMyStarred = createServerFn({ method: "GET" })
@@ -506,14 +506,14 @@ export const listMyStarred = createServerFn({ method: "GET" })
 
 export const listMyStarIds = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ conversation_id: z.string().uuid() }).parse(data),
   )
   .handler(async ({ data, context }) => app(context).stars.listIdsInConversation(data.conversation_id));
 
 export const markRead = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         conversation_id: z.string().uuid(),
@@ -534,14 +534,14 @@ export const markRead = createServerFn({ method: "POST" })
 
 export const listMyMessageReceipts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ conversation_id: z.string().uuid() }).parse(data),
   )
   .handler(async ({ data, context }) => app(context).messages.listMyReceipts(data.conversation_id));
 
 export const setConversationFlags = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         conversation_id: z.string().uuid(),
@@ -558,27 +558,27 @@ export const setConversationFlags = createServerFn({ method: "POST" })
 
 export const markConversationUnread = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.markUnread(data.conversation_id));
 
 export const leaveConversation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.leave(data.conversation_id));
 
 export const clearConversationHistory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.clearHistory(data.conversation_id));
 
 export const deleteConversation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.deleteConversation(data.conversation_id));
 
 export const blockContact = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ user_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ user_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.blockContact(data.user_id));
 
 export const listBlockedContacts = createServerFn({ method: "GET" })
@@ -587,5 +587,5 @@ export const listBlockedContacts = createServerFn({ method: "GET" })
 
 export const unblockContact = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .inputValidator((data: unknown) => z.object({ user_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ user_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.unblockContact(data.user_id));

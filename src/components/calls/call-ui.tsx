@@ -21,7 +21,7 @@ function Avatar({ peer, size = "lg" }: { peer: CallPeer | null; size?: "lg" | "m
   }
   return (
     <div
-      className={`grid ${cls} place-items-center rounded-full bg-gradient-to-br from-[#2587F5] to-[#1467D8] font-black text-white shadow-lg shadow-primary/25 ring-4 ring-white/80`}
+      className={`grid ${cls} place-items-center rounded-full bg-primary font-black text-white shadow-ink-sm ring-4 ring-white/80`}
     >
       {name.charAt(0).toUpperCase()}
     </div>
@@ -54,7 +54,7 @@ export function IncomingCallDialog({
       aria-modal="true"
       aria-labelledby="incoming-call-title"
     >
-      <div className="animate-rise-in w-full max-w-sm rounded-[28px] border border-border bg-background/95 p-7 text-center shadow-2xl backdrop-blur-2xl">
+      <div className="animate-rise-in w-full max-w-sm rounded-[28px] border border-border bg-background/95 p-7 text-center shadow-ink backdrop-blur-2xl">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-primary">
           <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
           Incoming {type === "video" ? "Video" : "Voice"} Call
@@ -73,7 +73,7 @@ export function IncomingCallDialog({
           {peerName(peer)}
         </h2>
         {peer?.username && (
-          <p className="mt-0.5 text-[13px] font-medium text-[#64748B]">@{peer.username}</p>
+          <p className="mt-0.5 text-[13px] font-medium text-muted-foreground">@{peer.username}</p>
         )}
         <p className="mt-2 text-sm font-semibold text-primary animate-pulse">
           is calling you...
@@ -85,23 +85,23 @@ export function IncomingCallDialog({
             className="group flex flex-col items-center gap-2 rounded-2xl p-1 outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 cursor-pointer"
             aria-label="Decline call"
           >
-            <div className="press grid h-16 w-16 place-items-center rounded-full bg-[#EF4444] text-white shadow-lg shadow-red-500/30 transition-all group-hover:bg-[#DC2626] group-hover:scale-105 active:scale-95">
+            <div className="press grid h-16 w-16 place-items-center rounded-full bg-[#EF4444] text-white shadow-ink-sm shadow-red-500/30 transition-all group-hover:bg-[#DC2626] group-hover:scale-105 active:scale-95">
               <PhoneOff className="h-6 w-6" />
             </div>
-            <span className="text-xs font-semibold text-[#64748B] group-hover:text-[#EF4444] transition-colors">
+            <span className="text-xs font-semibold text-muted-foreground group-hover:text-[#EF4444] transition-colors">
               Decline
             </span>
           </button>
 
           <button
             onClick={onAccept}
-            className="group flex flex-col items-center gap-2 rounded-2xl p-1 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 cursor-pointer"
+            className="group flex flex-col items-center gap-2 rounded-2xl p-1 outline-none focus-visible:ring-2 focus-visible:ring-teal/50 cursor-pointer"
             aria-label="Accept call"
           >
-            <div className="press grid h-16 w-16 place-items-center rounded-full bg-[#10B981] text-white shadow-lg shadow-emerald-500/30 transition-all group-hover:bg-[#059669] group-hover:scale-105 active:scale-95">
+            <div className="press grid h-16 w-16 place-items-center rounded-full bg-[#10B981] text-white shadow-ink-sm shadow-emerald-500/30 transition-all group-hover:bg-[#059669] group-hover:scale-105 active:scale-95">
               {type === "video" ? <Video className="h-6 w-6" /> : <Phone className="h-6 w-6" />}
             </div>
-            <span className="text-xs font-semibold text-[#64748B] group-hover:text-[#10B981] transition-colors">
+            <span className="text-xs font-semibold text-muted-foreground group-hover:text-[#10B981] transition-colors">
               Accept
             </span>
           </button>
@@ -211,7 +211,7 @@ export function CallOverlay({
           )}
 
           {/* Local pip */}
-          <div className="absolute right-4 top-4 h-40 w-28 overflow-hidden rounded-2xl border border-white/20 bg-black shadow-2xl sm:h-48 sm:w-36">
+          <div className="absolute right-4 top-4 h-40 w-28 overflow-hidden rounded-2xl border border-white/20 bg-black shadow-ink sm:h-48 sm:w-36">
             <video
               ref={localVideo}
               autoPlay
@@ -250,7 +250,7 @@ export function CallOverlay({
           </button>
           <button
             onClick={onHangUp}
-            className="press grid h-18 w-18 place-items-center rounded-full bg-[#EF4444] text-white shadow-xl shadow-red-500/35 transition-all hover:bg-[#DC2626] hover:scale-105 active:scale-95"
+            className="press grid h-18 w-18 place-items-center rounded-full bg-[#EF4444] text-white shadow-ink shadow-red-500/35 transition-all hover:bg-[#DC2626] hover:scale-105 active:scale-95"
             aria-label="End call"
           >
             <PhoneOff className="h-7 w-7" />
@@ -284,8 +284,8 @@ export function CallOverlay({
           <span>Ghostline Private Call · E2EE</span>
         </div>
         {state === "CONNECTED" && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-600">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-teal/10 px-3 py-1 text-xs font-bold text-teal">
+            <span className="h-2 w-2 rounded-full bg-teal animate-pulse" />
             Live
           </span>
         )}
@@ -308,7 +308,7 @@ export function CallOverlay({
           {name}
         </h2>
         {call.peer?.username && (
-          <p className="mt-1 text-sm font-medium text-[#64748B]">@{call.peer.username}</p>
+          <p className="mt-1 text-sm font-medium text-muted-foreground">@{call.peer.username}</p>
         )}
 
         <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-1.5 shadow-xs">
@@ -335,7 +335,7 @@ export function CallOverlay({
           >
             {muted ? <MicOff className="h-6 w-6 text-red-600" /> : <Mic className="h-6 w-6" />}
           </button>
-          <span className="text-xs font-semibold text-[#64748B]">
+          <span className="text-xs font-semibold text-muted-foreground">
             {muted ? "Unmute" : "Mute"}
           </span>
         </div>
@@ -343,7 +343,7 @@ export function CallOverlay({
         <div className="flex flex-col items-center gap-2">
           <button
             onClick={onHangUp}
-            className="press grid h-20 w-20 place-items-center rounded-full bg-[#EF4444] text-white shadow-xl shadow-red-500/35 transition-all hover:bg-[#DC2626] hover:scale-105 active:scale-95"
+            className="press grid h-20 w-20 place-items-center rounded-full bg-[#EF4444] text-white shadow-ink shadow-red-500/35 transition-all hover:bg-[#DC2626] hover:scale-105 active:scale-95"
             aria-label="End call"
           >
             <PhoneOff className="h-8 w-8" />

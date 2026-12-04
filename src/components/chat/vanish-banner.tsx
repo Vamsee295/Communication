@@ -25,7 +25,7 @@ export function VanishBanner({ onExit }: VanishBannerProps) {
         <p className="text-sm font-bold tracking-wide text-white">Vanish Mode</p>
         <span
           className="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest"
-          style={{ background: "rgba(37,135,245,0.25)", color: "#7cb9ff" }}
+          style={{ background: "rgba(200,96,58,0.25)", color: "#7cb9ff" }}
         >
           Active
         </span>
@@ -41,9 +41,9 @@ export function VanishBanner({ onExit }: VanishBannerProps) {
         aria-label="Exit Vanish Mode"
         className="mt-1 rounded-full border px-4 py-1 text-[11px] font-semibold transition hover:brightness-110 active:scale-95"
         style={{
-          borderColor: "rgba(37,135,245,0.5)",
+          borderColor: "rgba(200,96,58,0.5)",
           color: "#7cb9ff",
-          background: "rgba(37,135,245,0.12)",
+          background: "rgba(200,96,58,0.12)",
         }}
       >
         Exit Vanish Mode

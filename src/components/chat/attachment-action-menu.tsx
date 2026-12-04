@@ -48,8 +48,8 @@ export function AttachmentActionMenu({
       id: "camera",
       icon: Camera,
       label: "Camera",
-      color: "text-blue-500",
-      bg: "bg-blue-500/10",
+      color: "text-primary",
+      bg: "bg-primary/10",
       onClick: () => {
         onOpenCamera();
         onClose();
@@ -58,15 +58,15 @@ export function AttachmentActionMenu({
     {
       id: "photos",
       icon: Image,
-      label: "Photos & Videos",
-      color: "text-emerald-500",
-      bg: "bg-emerald-500/10",
+      label: "Photos & Videos (Max 10MB)",
+      color: "text-teal",
+      bg: "bg-teal/10",
       onClick: () => imageInputRef.current?.click(),
     },
     {
       id: "file",
       icon: Paperclip,
-      label: "Document / File",
+      label: "Document / File (Max 10MB)",
       color: "text-amber-500",
       bg: "bg-amber-500/10",
       onClick: () => fileInputRef.current?.click(),
@@ -88,8 +88,8 @@ export function AttachmentActionMenu({
             id: "contact",
             icon: UserPlus,
             label: "Share Contact",
-            color: "text-sky-500",
-            bg: "bg-sky-500/10",
+            color: "text-gold",
+            bg: "bg-gold/10",
             onClick: () => {
               onShareContact();
               onClose();
@@ -118,8 +118,8 @@ export function AttachmentActionMenu({
             id: "appearance",
             icon: Palette,
             label: "Chat Appearance",
-            color: "text-indigo-500",
-            bg: "bg-indigo-500/10",
+            color: "text-foreground",
+            bg: "bg-foreground/10",
             onClick: () => {
               onOpenAppearance();
               onClose();
@@ -142,7 +142,7 @@ export function AttachmentActionMenu({
       <div
         role="menu"
         aria-label="Attachment options"
-        className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-border bg-card/95 p-4 shadow-2xl backdrop-blur-xl pb-[max(1.25rem,env(safe-area-inset-bottom))] animate-in slide-in-from-bottom-6 duration-200 sm:absolute sm:inset-x-auto sm:bottom-full sm:left-0 sm:mb-2 sm:w-56 sm:rounded-3xl sm:border sm:bg-card sm:p-1.5 sm:shadow-2xl sm:slide-in-from-bottom-2 sm:animate-scale-in"
+        className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-border bg-card/95 p-4 shadow-ink backdrop-blur-xl pb-[max(1.25rem,env(safe-area-inset-bottom))] animate-in slide-in-from-bottom-6 duration-200 sm:absolute sm:inset-x-auto sm:bottom-full sm:left-0 sm:mb-2 sm:w-56 sm:rounded-2xl sm:border sm:bg-card sm:p-1.5 sm:shadow-ink sm:slide-in-from-bottom-2 sm:animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile handle indicator */}

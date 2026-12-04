@@ -3,7 +3,6 @@ import { useEffect, useState, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -18,7 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { AppShell } from "@/components/app-shell";
+import { AppShell, PageFrame } from "@/components/app-shell";
 import {
   getMyProfile,
   updateProfile,
@@ -217,31 +216,25 @@ function ProfilePage() {
 
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-md px-5 pt-12 pb-24">
-        <header className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link
-              to="/chats"
-              className="grid h-10 w-10 place-items-center rounded-full border border-border text-muted-foreground hover:text-foreground transition"
-              aria-label="Back to chats"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-            <h1 className="text-3xl font-black tracking-tight">Profile</h1>
-          </div>
+      <PageFrame
+        title="Profile"
+        eyebrow="Settings / Account"
+        back="/settings"
+        actions={
           <button
             onClick={signOut}
-            className="grid h-10 w-10 place-items-center rounded-full border border-border text-muted-foreground hover:text-destructive hover:border-destructive/30 transition"
+            className="ink-btn grid h-10 w-10 place-items-center bg-card text-muted-foreground hover:text-destructive"
             aria-label="Sign out"
             title="Sign out"
           >
             <LogOut className="h-4 w-4" />
           </button>
-        </header>
+        }
+      >
 
         {/* Avatar and current @handle display */}
         <div className="mt-8 flex flex-col items-center">
-          <div className="grid h-24 w-24 place-items-center rounded-full bg-primary text-primary-foreground text-3xl font-black shadow-md shadow-primary/20">
+          <div className="grid h-24 w-24 place-items-center rounded-full border-[2.5px] border-ink-line bg-primary font-display-title text-4xl text-primary-foreground shadow-ink">
             {initial}
           </div>
           <p className="mt-3 text-sm font-semibold text-primary">
@@ -261,7 +254,7 @@ function ProfilePage() {
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={60}
               placeholder="Your name"
-              className="h-12 rounded-2xl border border-input bg-card px-4 text-sm font-medium outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition"
+              className="h-12 rounded-xl border-2 border-input bg-card px-4 text-sm font-medium outline-none focus:border-ink-line focus:shadow-ink-sm transition"
             />
           </div>
 
@@ -282,7 +275,7 @@ function ProfilePage() {
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck="false"
-                className="h-12 w-full rounded-2xl border border-input bg-card pl-8 pr-10 text-sm font-medium lowercase outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition"
+                className="h-12 w-full rounded-xl border-2 border-input bg-card pl-8 pr-10 text-sm font-medium lowercase outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition"
               />
               <div className="absolute right-3.5 flex items-center">
                 {checking && (
@@ -292,7 +285,7 @@ function ProfilePage() {
                   <Check className="h-4 w-4 text-primary" />
                 )}
                 {!checking && availability?.available && !availability.isCurrent && (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                  <CheckCircle2 className="h-4 w-4 text-teal" />
                 )}
                 {!checking && availability && !availability.available && (
                   <XCircle className="h-4 w-4 text-destructive" />
@@ -317,7 +310,7 @@ function ProfilePage() {
               )}
 
               {!checking && availability?.available && !availability.isCurrent && (
-                <p className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                <p className="flex items-center gap-1 text-xs text-teal dark:text-teal font-medium">
                   <CheckCircle2 className="h-3 w-3" />
                   @{availability.username} is available
                 </p>
@@ -367,7 +360,7 @@ function ProfilePage() {
               maxLength={280}
               rows={3}
               placeholder="A brief bio…"
-              className="rounded-2xl border border-input bg-card px-4 py-3 text-sm font-medium outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition resize-none"
+              className="rounded-xl border-2 border-input bg-card px-4 py-3 text-sm font-medium outline-none focus:border-ink-line focus:shadow-ink-sm transition resize-none"
             />
           </div>
 
@@ -375,7 +368,7 @@ function ProfilePage() {
           <button
             onClick={() => save.mutate()}
             disabled={isSaveDisabled}
-            className="mt-1 flex h-12 items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground shadow-md shadow-primary/20 transition hover:bg-primary/95 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.99]"
+            className="ink-btn label-caps mt-1 flex h-12 items-center justify-center gap-2 bg-primary text-base text-primary-foreground disabled:opacity-50 disabled:pointer-events-none active:scale-[0.99]"
           >
             {save.isPending ? (
               <>
@@ -455,7 +448,7 @@ function ProfilePage() {
             <ChevronRight className="h-4 w-4 text-muted-foreground" />
           </Link>
         </div>
-      </div>
+      </PageFrame>
     </AppShell>
   );
 }

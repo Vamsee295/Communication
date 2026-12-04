@@ -130,7 +130,7 @@ export function PinnedMessagesPanel({
 
           {/* Panel */}
           <div
-            className="relative z-10 w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-surface border border-border shadow-2xl max-h-[70vh] flex flex-col overflow-hidden"
+            className="relative z-10 w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-surface border border-border shadow-ink max-h-[70vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Panel header */}
