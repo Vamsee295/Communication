@@ -1,6 +1,6 @@
-import { Button,IconButton } from "@/components/ui/button";
-import { useCallback,useEffect,useRef,useState } from "react";
-import { X,Camera,FlipHorizontal,RotateCcw,Send } from "lucide-react";
+import { Button, IconButton } from "@/components/ui/button";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { X, Camera, FlipHorizontal, RotateCcw, Send } from "lucide-react";
 
 interface CameraCaptureModalProps {
   onCapture: (file: File, caption?: string) => void;

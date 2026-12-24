@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import * as Radix from "@radix-ui/react-dropdown-menu";
 import type { LucideIcon } from "lucide-react";
 
@@ -24,6 +24,7 @@ export function Menu({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
+  const chosen = useRef<(() => void) | null>(null);
   return (
     <Radix.Root open={open} onOpenChange={onOpenChange}>
       <Radix.Trigger asChild>{trigger}</Radix.Trigger>
@@ -32,13 +33,22 @@ export function Menu({
           align="end"
           sideOffset={6}
           collisionPadding={12}
+          onCloseAutoFocus={() => {
+            // Focus goes back to the trigger, then the choice runs. Run any sooner, and the closing
+            // menu would pull focus away from whatever the choice opened.
+            const run = chosen.current;
+            chosen.current = null;
+            if (run) setTimeout(run);
+          }}
           className="glass relative z-[70] min-w-52 animate-scale-in overflow-hidden rounded-xl border border-foreground/10 py-1.5 text-foreground shadow-lg"
         >
           {items.map((item) => (
             <div key={item.label}>
               {item.divider && <Radix.Separator className="my-1.5 h-px bg-foreground/10" />}
               <Radix.Item
-                onSelect={item.run}
+                onSelect={() => {
+                  chosen.current = item.run;
+                }}
                 className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm outline-none ${
                   item.danger
                     ? "text-destructive data-[highlighted]:bg-destructive/10"

@@ -13,6 +13,10 @@ that isn't an action, an unread count or your own message.
   `bg-card`, `text-muted-foreground`, `bg-primary` and so on, never raw colours.
 - **Glass:** `glass` is for things that float: menus, dialogs, side panels, the message box.
   `fade-top` / `fade-bottom` are for headers and the tab bar. All need a positioned element.
+- **Chat screen:** the route only puts parts together. `src/components/chat/conversation/` has one job
+  per file: `use-messages` (loading), `use-live-updates` (other people, typing, vanish mode),
+  `use-message-box` (writing and sending), `use-uploads` (files), `use-chat-actions` (mute, clear, leave),
+  `message-list` (drawing and scroll position).
 - **Shared pieces** (`src/components/ui`): `Button`, `LinkButton`, `IconButton` (needs a `label`),
   `Field`, `SearchField`, `Dialog`, `Menu`, `Row`, `Switch`. Use these before writing a `<button>`.
   Dialogs, menus and switches sit on Radix, which handles keyboard, focus and screen readers.

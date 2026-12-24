@@ -1,4 +1,4 @@
-import { test as base, expect, type Page, type Route } from "@playwright/test";
+import { test as base, expect, type Page, type Route, type WebSocketRoute } from "@playwright/test";
 import { fromJSON, type SerovalJSON } from "seroval";
 
 /**
@@ -35,6 +35,8 @@ export class FakeBackend {
   calls: { name: string; data: any }[] = [];
   /** Server functions that should fail as if the connection dropped. */
   offline = new Set<string>();
+  /** Leo has left the group. */
+  leftGroup = false;
   private count = 0;
 
   constructor() {
@@ -70,7 +72,7 @@ export class FakeBackend {
     const id = chat(n);
     const group = n === 3;
     const other = n === 1 ? this.asha : this.leo;
-    const members = group ? [this.me, this.asha, this.leo] : [this.me, other];
+    const members = group ? [this.me, this.asha, ...(this.leftGroup ? [] : [this.leo])] : [this.me, other];
     const last = this.messages[id].at(-1) ?? null;
     return {
       id,
@@ -113,6 +115,27 @@ export class FakeBackend {
       this.messages[d.conversation_id].push(m);
       return m;
     },
+    editMessage: (d) => {
+      const m = Object.values(this.messages).flat().find((x) => x.id === d.message_id)!;
+      Object.assign(m, { body: d.body, edited_at: minutesAgo(0) });
+      return m;
+    },
+    startAttachmentUpload: (d) => {
+      const id = `30000000-0000-4000-8000-${pad(this.uploads.size + 1, 12)}`;
+      this.uploads.set(id, d);
+      return { attachment: { id }, upload_url: "neon" };
+    },
+    sendAttachmentMessage: (d) => {
+      const attachments = d.attachment_ids.map((id: string) => {
+        const u = this.uploads.get(id);
+        return { id, original_filename: u.filename, mime_type: u.mime_type, file_size: u.file_size };
+      });
+      const m = this.message(d.conversation_id, 1, d.body, 0, { attachments });
+      this.messages[d.conversation_id].push(m);
+      return m;
+    },
+    searchMessagesInConversation: (d) =>
+      this.messages[d.conversation_id].filter((m) => m.body.toLowerCase().includes(d.q.toLowerCase())).reverse(),
     listMyMessageReceipts: () => this.receipts,
     listPins: () => ({ pins: [], messages: [] }),
     listFriendships: () => ({
@@ -172,8 +195,70 @@ export class FakeBackend {
     return route.fulfill({ json: {}, headers: CORS });
   }
 
+  // ---- realtime: just enough of Supabase's protocol to join channels and push events
+  private channels: { topic: string; send: (event: string, payload: object) => void; changes: any[] }[] = [];
+  /** How many times the open chat has connected. */
+  joins = 0;
+
+  private realtime(ws: WebSocketRoute) {
+    ws.onMessage((raw) => {
+      if (typeof raw !== "string") return;
+      const parsed = JSON.parse(raw);
+      const array = Array.isArray(parsed);
+      const [join_ref, ref, topic, event, payload] = array
+        ? parsed
+        : [parsed.join_ref, parsed.ref, parsed.topic, parsed.event, parsed.payload];
+      const send = (ev: string, body: object, r: string | null = null) =>
+        ws.send(JSON.stringify(array ? [join_ref, r, topic, ev, body] : { join_ref, ref: r, topic, event: ev, payload: body }));
+      let response = {};
+      if (event === "phx_join") {
+        const changes = (payload?.config?.postgres_changes ?? []).map((c: object, i: number) => ({ ...c, id: i + 1 }));
+        response = { postgres_changes: changes };
+        this.channels = this.channels.filter((c) => c.topic !== topic);
+        this.channels.push({ topic, send, changes });
+        if (topic.includes("chat:conv:")) this.joins++;
+      }
+      if (event === "phx_leave") this.channels = this.channels.filter((c) => c.topic !== topic);
+      send("phx_reply", { status: "ok", response }, ref);
+    });
+  }
+
+  private open(n: number) {
+    return this.channels.find((c) => c.topic.endsWith(`chat:conv:${chat(n)}`));
+  }
+
+  /** Resolves once the page is listening to a chat. */
+  async listening(n: number) {
+    await expect.poll(() => !!this.open(n)).toBe(true);
+  }
+
+  /** A database change, as other people's devices would cause. */
+  change(n: number, type: "INSERT" | "UPDATE" | "DELETE", table: string, row: object = {}) {
+    const channel = this.open(n)!;
+    const ids = channel.changes.filter((c) => c.table === table && (c.event === "*" || c.event === type)).map((c) => c.id);
+    channel.send("postgres_changes", {
+      ids,
+      data: { type, schema: "public", table, commit_timestamp: new Date().toISOString(), columns: [], errors: null, record: type === "DELETE" ? {} : row, old_record: type === "INSERT" ? {} : row },
+    });
+  }
+
+  /** A message sent straight between devices. */
+  broadcast(n: number, event: string, payload: object) {
+    this.open(n)!.send("broadcast", { type: "broadcast", event, payload });
+  }
+
+  /** File names whose upload should fail. */
+  brokenUploads = new Set<string>();
+  private uploads = new Map<string, any>();
+
+  private upload(route: Route) {
+    const file = this.uploads.get(new URL(route.request().url()).pathname.split("/").pop()!);
+    return route.fulfill({ status: file && this.brokenUploads.has(file.filename) ? 500 : 200, body: "" });
+  }
+
   async attach(page: Page) {
-    await page.routeWebSocket(/supabase/, () => {}); // realtime: connected but silent
+    await page.routeWebSocket(/supabase/, (ws) => this.realtime(ws));
+    await page.route(/\/api\/attachments\//, (r) => this.upload(r));
     await page.route(/test\.supabase\.invalid/, (r) => this.supabase(r));
     await page.route(/\/_serverFn\//, (r) => this.serverFunction(r));
   }

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Link,type LinkProps } from "@tanstack/react-router";
-import { ChevronRight,type LucideIcon } from "lucide-react";
+import { Link, type LinkProps } from "@tanstack/react-router";
+import { ChevronRight, type LucideIcon } from "lucide-react";
 
 /** Icon, label and hint: the inside of every settings-style row. */
 export function RowBody({

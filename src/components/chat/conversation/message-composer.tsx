@@ -1,79 +1,36 @@
-import { Button,IconButton } from "@/components/ui/button";
-import { useEffect,useState,type Dispatch,type RefObject,type SetStateAction } from "react";
-import { Loader2,Mic,Moon,Pencil,Plus,Reply,Send,Smile,X } from "lucide-react";
+import type { MessageBox } from "@/components/chat/conversation/use-message-box";
+import type { Say } from "@/components/chat/conversation/use-notice";
+import type { Uploads } from "@/components/chat/conversation/use-uploads";
+import { Button, IconButton } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { Loader2, Mic, Moon, Pencil, Plus, Reply, Send, Smile, X } from "lucide-react";
 import { AttachmentActionMenu } from "@/components/chat/attachment-action-menu";
 import { EmojiPickerPopover } from "@/components/chat/emoji-picker-popover";
-import { MediaPreviewBar,type StagedFile } from "@/components/chat/media-preview-bar";
+import { MediaPreviewBar } from "@/components/chat/media-preview-bar";
 import { VoiceRecorder } from "@/components/chat/voice-recorder";
 import { formatGifPayload } from "@/components/chat/gif-picker";
 import { formatStickerPayload } from "@/lib/stickers";
-import type { MessageRow } from "@/lib/chat.functions";
 
-type Setter<T> = Dispatch<SetStateAction<T>>;
-
-/**
- * Message composer: reply/edit strip, staged media, voice recorder, attach + emoji menus.
- * State other parts of the room read (text, reply/edit, staged files) stays in the route;
- * the purely local menus live here.
- */
+/** The box at the bottom: writing, attaching, recording. State lives in useMessageBox and useUploads. */
 export function MessageComposer({
-  text,
-  setText,
+  box,
+  uploads,
   vanishActive,
-  notifyTyping,
-  replyTo,
-  setReplyTo,
-  editing,
-  setEditing,
-  stagedFiles,
-  setStagedFiles,
-  attachCaption,
-  setAttachCaption,
-  stageFiles,
-  uploadAndSendAttachments,
-  isSendingAttachment,
-  isBusy,
-  showVoiceRecorder,
-  setShowVoiceRecorder,
-  setShowCamera,
-  setShowContactPicker,
-  setShowLocationPicker,
-  setShowAppearanceModal,
-  composerRef,
-  scrollerRef,
-  submit,
-  showToast,
-  onSendRaw,
+  say,
+  onTyping,
+  onFocus,
+  onOpen,
 }: {
-  text: string;
-  setText: Setter<string>;
+  box: MessageBox;
+  uploads: Uploads;
   vanishActive: boolean;
-  notifyTyping: () => void;
-  replyTo: MessageRow | null;
-  setReplyTo: Setter<MessageRow | null>;
-  editing: MessageRow | null;
-  setEditing: Setter<MessageRow | null>;
-  stagedFiles: StagedFile[];
-  setStagedFiles: Setter<StagedFile[]>;
-  attachCaption: string;
-  setAttachCaption: Setter<string>;
-  stageFiles: (files: File[]) => void | Promise<void>;
-  uploadAndSendAttachments: () => void | Promise<void>;
-  isSendingAttachment: boolean;
-  isBusy: boolean;
-  showVoiceRecorder: boolean;
-  setShowVoiceRecorder: Setter<boolean>;
-  setShowCamera: Setter<boolean>;
-  setShowContactPicker: Setter<boolean>;
-  setShowLocationPicker: Setter<boolean>;
-  setShowAppearanceModal: Setter<boolean>;
-  composerRef: RefObject<HTMLTextAreaElement | null>;
-  scrollerRef: RefObject<HTMLDivElement | null>;
-  submit: () => void;
-  showToast: (msg: string) => void;
-  /** Sends a pre-formatted body (sticker / GIF payloads). */
-  onSendRaw: (body: string) => Promise<void>;
+  say: Say;
+  onTyping: () => void;
+  onFocus: () => void;
+  onOpen: (panel: "camera" | "contact-picker" | "location-picker" | "theme") => void;
 }) {
+  const { text, setText, replyTo, editing } = box;
+  const [recording, setRecording] = useState(false);
   const [showAttachMenu, setShowAttachMenu] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
@@ -91,7 +48,7 @@ export function MessageComposer({
 
   return (
     <form
-      onSubmit={(e) => { e.preventDefault(); stagedFiles.length > 0 ? uploadAndSendAttachments() : submit(); }}
+      onSubmit={(e) => { e.preventDefault(); if (uploads.files.length > 0) void uploads.send(); else box.submit(); }}
       onDragOver={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -108,8 +65,8 @@ export function MessageComposer({
         setIsDraggingOver(false);
         const files = Array.from(e.dataTransfer.files);
         if (files.length > 0) {
-          stageFiles(files);
-          showToast(`${files.length} file${files.length > 1 ? "s" : ""} added`);
+          void uploads.add(files);
+          say(`${files.length} file${files.length > 1 ? "s" : ""} added`);
         }
       }}
       className="sticky bottom-0 z-20 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 sm:px-4"
@@ -130,7 +87,7 @@ export function MessageComposer({
               <p className="truncate text-sm text-muted-foreground">{(editing ?? replyTo)?.body}</p>
             </div>
             <IconButton size="sm"
-              onClick={() => { setReplyTo(null); setEditing(null); setText(""); }}
+              onClick={() => { box.setReplyTo(null); if (editing) box.stopEditing(); }}
               label="Cancel"
             >
               <X className="h-3.5 w-3.5" />
@@ -138,32 +95,29 @@ export function MessageComposer({
           </div>
         )}
         {/* Staged media preview bar */}
-        {stagedFiles.length > 0 && (
+        {uploads.files.length > 0 && (
           <MediaPreviewBar
-            stagedFiles={stagedFiles}
-            caption={attachCaption}
-            onCaptionChange={setAttachCaption}
-            onRemove={(id) => setStagedFiles((prev) => prev.filter((s) => s.id !== id))}
-            onCancel={() => {
-              setStagedFiles([]);
-              setAttachCaption("");
-            }}
-            onSend={uploadAndSendAttachments}
-            onAddFiles={(files) => stageFiles(files)}
-            isSending={isSendingAttachment}
+            stagedFiles={uploads.files}
+            caption={uploads.caption}
+            onCaptionChange={uploads.setCaption}
+            onRemove={uploads.remove}
+            onCancel={uploads.clear}
+            onSend={uploads.send}
+            onAddFiles={(files) => void uploads.add(files)}
+            isSending={uploads.sending}
           />
         )}
 
         {/* Voice recorder mode */}
-        {showVoiceRecorder ? (
+        {recording ? (
           <VoiceRecorder
             onSend={async (blob, mimeType) => {
               const ext = mimeType.split(";")[0].split("/")[1] ?? "webm";
               const file = new File([blob], `voice_${Date.now()}.${ext}`, { type: mimeType.split(";")[0] });
-              setStagedFiles([{ id: crypto.randomUUID(), file, progress: 0 }]);
-              setShowVoiceRecorder(false);
+              uploads.addVoice(file);
+              setRecording(false);
             }}
-            onCancel={() => setShowVoiceRecorder(false)}
+            onCancel={() => setRecording(false)}
           />
         ) : (
           <div className="relative flex items-end gap-2">
@@ -179,23 +133,23 @@ export function MessageComposer({
                 {showAttachMenu && (
                   <AttachmentActionMenu
                     onClose={() => setShowAttachMenu(false)}
-                    onSelectImages={(files) => { stageFiles(files); setShowAttachMenu(false); }}
-                    onSelectFile={(file) => { stageFiles([file]); setShowAttachMenu(false); }}
-                    onOpenCamera={() => { setShowCamera(true); setShowAttachMenu(false); }}
-                    onStartVoice={() => { setShowVoiceRecorder(true); setShowAttachMenu(false); }}
-                    onShareContact={() => setShowContactPicker(true)}
-                    onShareLocation={() => setShowLocationPicker(true)}
-                    onOpenAppearance={() => setShowAppearanceModal(true)}
+                    onSelectImages={(files) => { void uploads.add(files); setShowAttachMenu(false); }}
+                    onSelectFile={(file) => { void uploads.add([file]); setShowAttachMenu(false); }}
+                    onOpenCamera={() => { onOpen("camera"); setShowAttachMenu(false); }}
+                    onStartVoice={() => { setRecording(true); setShowAttachMenu(false); }}
+                    onShareContact={() => onOpen("contact-picker")}
+                    onShareLocation={() => onOpen("location-picker")}
+                    onOpenAppearance={() => onOpen("theme")}
                   />
                 )}
               </div>
             )}
               <textarea
-                ref={composerRef}
+                ref={box.inputRef}
                 value={text}
                 onChange={(e) => {
                   setText(e.target.value);
-                  if (!vanishActive) notifyTyping();
+                  if (!vanishActive) onTyping();
                   const el = e.currentTarget;
                   el.style.height = "auto";
                   el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
@@ -213,19 +167,18 @@ export function MessageComposer({
                   }
                   if (files.length > 0) {
                     e.preventDefault();
-                    stageFiles(files);
-                    showToast(`${files.length} item${files.length > 1 ? "s" : ""} pasted from clipboard`);
+                    void uploads.add(files);
+                    say(`${files.length} item${files.length > 1 ? "s" : ""} pasted from clipboard`);
                   }
                 }}
                 onFocus={() => {
                   setShowAttachMenu(false);
                   setShowEmojiPicker(false);
-                  setTimeout(() => {
-                    scrollerRef.current?.scrollTo({ top: scrollerRef.current.scrollHeight });
-                  }, 250);
+                  // After the phone keyboard has finished opening.
+                  setTimeout(onFocus, 250);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
+                  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); box.submit(); }
                 }}
                 rows={1}
                 placeholder={vanishActive ? "Vanish message..." : editing ? "Edit message" : "Message"}
@@ -244,13 +197,13 @@ export function MessageComposer({
                     <EmojiPickerPopover
                       onSelectEmoji={(emoji) => {
                         setText((prev) => prev + emoji);
-                        composerRef.current?.focus();
+                        box.inputRef.current?.focus();
                       }}
                       onSelectSticker={async (sticker) => {
-                        await onSendRaw(formatStickerPayload(sticker));
+                        await box.sendReady(formatStickerPayload(sticker), "Couldn't send that");
                       }}
                       onSelectGif={async (gif) => {
-                        await onSendRaw(formatGifPayload(gif));
+                        await box.sendReady(formatGifPayload(gif), "Couldn't send that");
                       }}
                       onClose={() => setShowEmojiPicker(false)}
                     />
@@ -258,17 +211,17 @@ export function MessageComposer({
                 </div>
               )}
             </div>
-            {(text.trim() || stagedFiles.length > 0 || editing) ? (
+            {(text.trim() || uploads.files.length > 0 || editing) ? (
               <Button size="lg"
                 type="submit"
-                disabled={isSendingAttachment || (!text.trim() && stagedFiles.length === 0 && !editing) || (!vanishActive && isBusy)}
+                disabled={uploads.sending || (!text.trim() && uploads.files.length === 0 && !editing) || (!vanishActive && box.busy)}
                 aria-label={editing ? "Save" : vanishActive ? "Send vanish message" : "Send"}
               >
-                {isSendingAttachment ? <Loader2 className="h-4 w-4 animate-spin" /> : vanishActive ? <Moon className="h-4 w-4" /> : <Send className="h-5 w-5" />}
+                {uploads.sending ? <Loader2 className="h-4 w-4 animate-spin" /> : vanishActive ? <Moon className="h-4 w-4" /> : <Send className="h-5 w-5" />}
               </Button>
             ) : (
               <IconButton size="lg"
-                onClick={() => { setShowVoiceRecorder(true); setShowAttachMenu(false); setShowEmojiPicker(false); }}
+                onClick={() => { setRecording(true); setShowAttachMenu(false); setShowEmojiPicker(false); }}
                 label="Voice message"
               >
                 <Mic className="h-5 w-5" />

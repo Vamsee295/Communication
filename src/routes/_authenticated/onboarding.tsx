@@ -1,12 +1,12 @@
 import { Button } from "@/components/ui/button";
-import { createFileRoute,useNavigate,useRouter } from "@tanstack/react-router";
-import { useEffect,useState } from "react";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2,CheckCircle2,XCircle } from "lucide-react";
+import { Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { GhostMark } from "@/components/app-shell";
 import { toast } from "sonner";
 import { z } from "zod";
-import { updateProfile,checkUsernameAvailability } from "@/lib/profile.functions";
+import { updateProfile, checkUsernameAvailability } from "@/lib/profile.functions";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({ meta: [{ title: "Welcome · Ghostline" }] }),

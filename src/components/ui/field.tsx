@@ -1,5 +1,5 @@
-import { useState,type InputHTMLAttributes,type Ref } from "react";
-import { Eye,EyeOff,Search,X } from "lucide-react";
+import { useState, type InputHTMLAttributes, type Ref } from "react";
+import { Eye, EyeOff, Search, X } from "lucide-react";
 import { IconButton } from "@/components/ui/button";
 
 export const INPUT =

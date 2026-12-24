@@ -1,7 +1,7 @@
 import { IconButton } from "@/components/ui/button";
-import React,{ useEffect,useState,useRef } from "react";
+import React,{ useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
-import { X,Trash2,Plus,Smile,Send,Loader2,FileText,Music } from "lucide-react";
+import { X, Trash2, Plus, Smile, Send, Loader2, FileText, Music } from "lucide-react";
 import { EmojiPickerPopover } from "./emoji-picker-popover";
 
 export interface StagedFile {

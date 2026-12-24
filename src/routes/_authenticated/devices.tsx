@@ -1,33 +1,33 @@
-import { Button,IconButton,LinkButton } from "@/components/ui/button";
-import { createFileRoute,Link } from "@tanstack/react-router";
+import { Button, IconButton, LinkButton } from "@/components/ui/button";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-ChevronDown,
-ArrowLeft,
-Smartphone,
-Laptop,
-Tablet,
-Monitor,
-Trash2,
-CheckCircle2,
-Circle,
-X,
-ShieldCheck,
+  ChevronDown,
+  ArrowLeft,
+  Smartphone,
+  Laptop,
+  Tablet,
+  Monitor,
+  Trash2,
+  CheckCircle2,
+  Circle,
+  X,
+  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
 import { LoadState } from "@/components/load-state";
 import {
-listDevices,
-revokeDevice,
-deleteDevice,
-deleteDevices,
-clearRevokedDevices,
+  listDevices,
+  revokeDevice,
+  deleteDevice,
+  deleteDevices,
+  clearRevokedDevices,
 } from "@/lib/devices.functions";
 import { getDeviceKey } from "@/lib/device-key";
-import { useEffect,useMemo,useRef,useState,useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import type { Device } from "@/lib/domain/types";
 
 export const Route = createFileRoute("/_authenticated/devices")({

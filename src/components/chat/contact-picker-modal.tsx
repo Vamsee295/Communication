@@ -5,7 +5,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { User,Loader2 } from "lucide-react";
+import { User, Loader2 } from "lucide-react";
 import { listFriendships } from "@/lib/friendships.functions";
 import { getMyProfile } from "@/lib/profile.functions";
 

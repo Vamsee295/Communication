@@ -1,26 +1,26 @@
-import { Button,IconButton } from "@/components/ui/button";
-import { Dialog,DialogTitle } from "@/components/ui/dialog";
-import { useEffect,useState } from "react";
+import { Button, IconButton } from "@/components/ui/button";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-Check,
-CheckSquare,
-Copy,
-Download,
-Forward,
-Info,
-Pencil,
-Pin,
-PinOff,
-Reply,
-Star,
-Trash2,
-UsersRound,
-X,
+  Check,
+  CheckSquare,
+  Copy,
+  Download,
+  Forward,
+  Info,
+  Pencil,
+  Pin,
+  PinOff,
+  Reply,
+  Star,
+  Trash2,
+  UsersRound,
+  X,
 } from "lucide-react";
 import { UserAvatar } from "@/components/user-avatar";
-import { copyImageToClipboard,downloadAuthenticatedAttachment } from "@/lib/authenticated-media";
-import type { ChatProfile,ConversationSummary,MessageRow } from "@/lib/chat.functions";
+import { copyImageToClipboard, downloadAuthenticatedAttachment } from "@/lib/authenticated-media";
+import type { ConversationSummary, MessageRow } from "@/lib/chat.functions";
 
 export type MenuState = { id: string; mine: boolean; x: number; y: number; msg: MessageRow } | null;
 
@@ -289,21 +289,15 @@ export function ForwardSheet({
   messageIds,
   onClose,
   onSend,
-  me,
-  selfProfile,
 }: {
   fetchConversations: () => Promise<ConversationSummary[]>;
   currentConversationId: string;
   messageIds: string[];
   onClose: () => void;
   onSend: (convIds: string[]) => void;
-  me: { id: string } | undefined;
-  selfProfile: ChatProfile | null;
 }) {
   const list = useQuery({ queryKey: ["conversations"], queryFn: () => fetchConversations() });
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  void me;
-  void selfProfile;
 
   return (
     <Dialog onClose={onClose} layout="sheet" className="max-h-[80vh] p-4">

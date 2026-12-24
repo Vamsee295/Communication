@@ -1,6 +1,6 @@
 import { LinkButton } from "@/components/ui/button";
 import React,{ useRef } from "react";
-import { Camera,Image,Paperclip,Mic,UserPlus,MapPin,Palette } from "lucide-react";
+import { Camera, Image, Paperclip, Mic, UserPlus, MapPin, Palette } from "lucide-react";
 
 interface AttachmentActionMenuProps {
   onClose: () => void;

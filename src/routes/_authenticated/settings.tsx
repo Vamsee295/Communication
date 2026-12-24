@@ -1,29 +1,30 @@
-import { Row,RowBody } from "@/components/ui/row";
-import { createFileRoute,Link,useNavigate } from "@tanstack/react-router";
-import { useQuery,useQueryClient } from "@tanstack/react-query";
-import { useEffect,useState } from "react";
+import { Row, RowBody } from "@/components/ui/row";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
-BellOff,
-BellRing,KeyRound,
-Loader2,
-Lock,
-LogOut,
-ShieldBan,
-Smartphone,
-Star,
-type LucideIcon
+  BellOff,
+  BellRing,
+  KeyRound,
+  Loader2,
+  Lock,
+  LogOut,
+  ShieldBan,
+  Smartphone,
+  Star,
+  type LucideIcon,
 } from "lucide-react";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
 import { UserAvatar } from "@/components/user-avatar";
 import { getMyProfile } from "@/lib/profile.functions";
-import { AppShell,PageFrame } from "@/components/app-shell";
+import { AppShell, PageFrame } from "@/components/app-shell";
 import { authService } from "@/lib/auth/session";
 import { rotateDeviceKey } from "@/lib/device-key";
 import { clearMediaCache } from "@/lib/authenticated-media";
-import { getVapidPublicKey,savePushSubscription,removePushSubscription } from "@/lib/chat.functions";
-import { useTheme,type ThemeMode } from "@/hooks/use-theme";
+import { getVapidPublicKey, savePushSubscription, removePushSubscription } from "@/lib/chat.functions";
+import { useTheme, type ThemeMode } from "@/hooks/use-theme";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({

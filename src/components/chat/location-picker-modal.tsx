@@ -1,8 +1,8 @@
 import { DialogHeader } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { useState,useEffect } from "react";
-import { MapPin,Send,Loader2,Navigation,AlertCircle } from "lucide-react";
+import { useState, useEffect } from "react";
+import { MapPin, Send, Loader2, Navigation, AlertCircle } from "lucide-react";
 
 interface LocationPickerModalProps {
   onClose: () => void;

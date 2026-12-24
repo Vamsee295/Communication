@@ -1,21 +1,21 @@
-import { Button,IconButton } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/field";
-import { createFileRoute,useNavigate } from "@tanstack/react-router";
-import { useEffect,useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { LoadState } from "@/components/load-state";
-import { AppShell,PageFrame } from "@/components/app-shell";
+import { AppShell, PageFrame } from "@/components/app-shell";
 import { UserAvatar } from "@/components/user-avatar";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
-import { getMyProfile,searchUsers } from "@/lib/profile.functions";
+import { getMyProfile, searchUsers } from "@/lib/profile.functions";
 import {
-listFriendships,
-respondToFriendRequest,
-sendFriendRequest,
-removeFriendship,
+  listFriendships,
+  respondToFriendRequest,
+  sendFriendRequest,
+  removeFriendship,
 } from "@/lib/friendships.functions";
 import { openDirectConversation } from "@/lib/chat.functions";
 

@@ -1,6 +1,6 @@
 import { IconButton } from "@/components/ui/button";
-import { useCallback,useEffect,useRef,useState } from "react";
-import { Trash2,Send,Mic,ChevronDown,Check } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Trash2, Send, Mic, ChevronDown, Check } from "lucide-react";
 
 interface VoiceRecorderProps {
   onSend: (blob: Blob, mimeType: string, durationMs: number) => void;

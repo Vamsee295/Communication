@@ -1,4 +1,4 @@
-import { useState,type CSSProperties,type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import * as Radix from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { IconButton } from "@/components/ui/button";
@@ -45,7 +45,8 @@ export function Dialog({
           aria-describedby={undefined}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
-            if (opener?.isConnected) opener.focus({ preventScroll: true });
+            // Unless what was chosen has already moved focus on, e.g. to a text box.
+            if (document.activeElement === document.body && opener?.isConnected) opener.focus({ preventScroll: true });
           }}
           style={style}
           className={`glass fixed z-[80] flex max-h-dvh flex-col overflow-hidden border-foreground/10 text-foreground shadow-lg outline-none ${LAYOUT[layout]} ${className}`}

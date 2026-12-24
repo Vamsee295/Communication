@@ -1,30 +1,18 @@
 import { Field } from "@/components/ui/field";
-import { Button,IconButton } from "@/components/ui/button";
-import { createFileRoute,useNavigate } from "@tanstack/react-router";
-import { useEffect,useState,useRef } from "react";
+import { Button, IconButton } from "@/components/ui/button";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
-import {
-Check,
-CheckCircle2,
-Loader2,
-LogOut,
-Save,
-XCircle,
-} from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, CheckCircle2, Loader2, LogOut, Save, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { PhotoPicker } from "@/components/photo-picker";
-import { AppShell,PageFrame } from "@/components/app-shell";
-import {
-getMyProfile,
-updateProfile,
-checkUsernameAvailability,
-setMyPhoto,
-} from "@/lib/profile.functions";
+import { AppShell, PageFrame } from "@/components/app-shell";
+import { getMyProfile, updateProfile, checkUsernameAvailability, setMyPhoto } from "@/lib/profile.functions";
 import { authService } from "@/lib/auth/session";
 import { rotateDeviceKey } from "@/lib/device-key";
 import { clearMediaCache } from "@/lib/authenticated-media";
-import { normalizeUsername,validateUsername } from "@/lib/username";
+import { normalizeUsername, validateUsername } from "@/lib/username";
 import type { UsernameAvailabilityResult } from "@/lib/repositories/ports";
 
 export const Route = createFileRoute("/_authenticated/profile")({

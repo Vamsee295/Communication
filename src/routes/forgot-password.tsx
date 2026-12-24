@@ -1,7 +1,7 @@
 import { LinkButton } from "@/components/ui/button";
-import { createFileRoute,Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { AuthCard,AuthField,AuthSubmit } from "@/components/auth-card";
+import { AuthCard, AuthField, AuthSubmit } from "@/components/auth-card";
 import { authService } from "@/lib/auth/session";
 
 export const Route = createFileRoute("/forgot-password")({

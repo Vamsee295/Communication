@@ -1,15 +1,15 @@
 import { Button } from "@/components/ui/button";
-import { QueryClient,QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-Outlet,
-Link,
-createRootRouteWithContext,
-useRouter,
-HeadContent,
-Scripts,
+  Outlet,
+  Link,
+  createRootRouteWithContext,
+  useRouter,
+  HeadContent,
+  Scripts,
 } from "@tanstack/react-router";
-import { useEffect,type ReactNode } from "react";
-import { useTheme,THEME_BOOT_SCRIPT } from "@/hooks/use-theme";
+import { useEffect, type ReactNode } from "react";
+import { useTheme, THEME_BOOT_SCRIPT } from "@/hooks/use-theme";
 import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";

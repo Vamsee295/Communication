@@ -1,6 +1,6 @@
 import { IconButton } from "@/components/ui/button";
 import { useState } from "react";
-import { GHOSTLINE_STICKER_PACKS,type Sticker } from "@/lib/stickers";
+import { GHOSTLINE_STICKER_PACKS, type Sticker } from "@/lib/stickers";
 
 interface StickerPickerProps {
   onSelectSticker: (sticker: Sticker) => void;

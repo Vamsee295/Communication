@@ -1,13 +1,13 @@
-import { Button,IconButton } from "@/components/ui/button";
-import { Dialog,DialogTitle } from "@/components/ui/dialog";
+import { Button, IconButton } from "@/components/ui/button";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { useState } from "react";
-import { X,Palette,Check,Image as ImageIcon } from "lucide-react";
+import { X, Palette, Check, Image as ImageIcon } from "lucide-react";
 import {
-CHAT_THEMES,
-CHAT_WALLPAPERS,
-type ChatThemeId,
-type ChatWallpaperId,
-type ChatAppearanceSettings,
+  CHAT_THEMES,
+  CHAT_WALLPAPERS,
+  type ChatThemeId,
+  type ChatWallpaperId,
+  type ChatAppearanceSettings,
 } from "@/lib/chat-themes";
 
 interface ChatAppearanceModalProps {

@@ -1,22 +1,10 @@
 import { Row } from "@/components/ui/row";
 import { IconButton } from "@/components/ui/button";
-import { Dialog,DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { useState } from "react";
-import {
-X,
-Phone,
-Video,
-Search,
-Bell,
-BellOff,
-ShieldBan,
-Trash2,
-Lock,
-Copy,
-Check,
-} from "lucide-react";
+import { X, Phone, Video, Search, Bell, BellOff, ShieldBan, Trash2, Lock, Copy, Check } from "lucide-react";
 import { UserAvatar } from "@/components/user-avatar";
-import type { ChatProfile,Attachment } from "@/lib/domain/types";
+import type { ChatProfile, Attachment } from "@/lib/domain/types";
 import { toast } from "sonner";
 import { SharedMediaGallery } from "./shared-media-gallery";
 

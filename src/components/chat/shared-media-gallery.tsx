@@ -1,21 +1,13 @@
 import { IconButton } from "@/components/ui/button";
-import { useState,useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { listMessages,type MessageRow } from "@/lib/chat.functions";
+import { listMessages, type MessageRow } from "@/lib/chat.functions";
 import type { Attachment } from "@/lib/domain/types";
 import { useAuthenticatedMedia } from "@/hooks/use-authenticated-media";
 import { downloadAuthenticatedAttachment } from "@/lib/authenticated-media";
-import {
-ImageIcon,
-FileText,
-Link as LinkIcon,
-Download,
-Loader2,
-Film,
-ExternalLink,
-} from "lucide-react";
-import { formatBytes,getFileIcon } from "./attachment-renderer";
+import { ImageIcon, FileText, Link as LinkIcon, Download, Loader2, Film, ExternalLink } from "lucide-react";
+import { formatBytes, getFileIcon } from "./attachment-renderer";
 
 interface SharedMediaGalleryProps {
   conversationId: string;

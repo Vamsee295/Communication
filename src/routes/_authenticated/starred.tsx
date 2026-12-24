@@ -1,12 +1,12 @@
 import { Button } from "@/components/ui/button";
-import { createFileRoute,useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery,useQueryClient,useMutation } from "@tanstack/react-query";
-import { Star,StarOff } from "lucide-react";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { Star, StarOff } from "lucide-react";
 import { toast } from "sonner";
 import { LoadState } from "@/components/load-state";
-import { AppShell,PageFrame } from "@/components/app-shell";
-import { listMyStarred,toggleStar } from "@/lib/chat.functions";
+import { AppShell, PageFrame } from "@/components/app-shell";
+import { listMyStarred, toggleStar } from "@/lib/chat.functions";
 
 export const Route = createFileRoute("/_authenticated/starred")({
   head: () => ({ meta: [{ title: "Starred · Ghostline" }] }),

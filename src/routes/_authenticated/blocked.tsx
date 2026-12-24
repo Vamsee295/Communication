@@ -1,13 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShieldBan } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/user-avatar";
 import { LoadState } from "@/components/load-state";
-import { AppShell,PageFrame } from "@/components/app-shell";
-import { listBlockedContacts,unblockContact } from "@/lib/chat.functions";
+import { AppShell, PageFrame } from "@/components/app-shell";
+import { listBlockedContacts, unblockContact } from "@/lib/chat.functions";
 
 export const Route = createFileRoute("/_authenticated/blocked")({
   head: () => ({

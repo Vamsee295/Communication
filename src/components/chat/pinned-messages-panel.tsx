@@ -1,8 +1,8 @@
-import { Dialog,DialogHeader } from "@/components/ui/dialog";
+import { Dialog, DialogHeader } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/button";
 import React,{ useCallback } from "react";
-import { X,Pin,PinOff,ChevronUp,ChevronDown } from "lucide-react";
-import type { MessageRow,PinRow } from "@/lib/chat.functions";
+import { X, Pin, PinOff, ChevronUp, ChevronDown } from "lucide-react";
+import type { MessageRow, PinRow } from "@/lib/chat.functions";
 
 interface PinnedMessagesPanelProps {
   pins: PinRow[];

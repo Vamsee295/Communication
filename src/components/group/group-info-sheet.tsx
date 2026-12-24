@@ -1,61 +1,62 @@
 import { SearchField } from "@/components/ui/field";
 import { Row } from "@/components/ui/row";
 import { Switch } from "@/components/ui/switch";
-import { Button,IconButton,LinkButton } from "@/components/ui/button";
-import { Dialog,DialogTitle } from "@/components/ui/dialog";
+import { Button, IconButton, LinkButton } from "@/components/ui/button";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { PhotoPicker } from "@/components/photo-picker";
 import { UserAvatar } from "@/components/user-avatar";
 import { useState } from "react";
-import { useQuery,useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
-addGroupMember,
-removeGroupMember,
-updateGroupMemberRole,
-updateGroupTitle,
-updateGroupDescription,
-updateGroupAvatar,
-getGroupPermissions,
-setGroupPermissions,
-listMemberRestrictions,
-setMemberRestriction,
-removeMemberRestriction,
-createGroupInviteLink,
-revokeGroupInviteLink,
-listGroupInviteLinks,
-listGroupAdminActions,
-leaveConversation,
-type ChatProfile,
-type GroupAction,
-type GroupAdminAction,
-type GroupInviteLink,
-type GroupMemberRole,
-type GroupPermissions,
-type MemberRestriction,
+  addGroupMember,
+  removeGroupMember,
+  updateGroupMemberRole,
+  updateGroupTitle,
+  updateGroupDescription,
+  updateGroupAvatar,
+  getGroupPermissions,
+  setGroupPermissions,
+  listMemberRestrictions,
+  setMemberRestriction,
+  removeMemberRestriction,
+  createGroupInviteLink,
+  revokeGroupInviteLink,
+  listGroupInviteLinks,
+  listGroupAdminActions,
+  leaveConversation,
+  type ChatProfile,
+  type GroupAction,
+  type GroupAdminAction,
+  type GroupInviteLink,
+  type GroupMemberRole,
+  type GroupPermissions,
+  type MemberRestriction,
 } from "@/lib/chat.functions";
 import type { Attachment } from "@/lib/domain/types";
 import { listFriendships } from "@/lib/friendships.functions";
 import { toast } from "sonner";
 import {
-X,
-Pencil,
-Check,
-Loader2,
-UserPlus,
-UsersRound,
-Trash2,
-LogOut,
-Shield,
-Crown,
-Lock,
-Link as LinkIcon,
-Copy,
-History,
-ArrowLeft,UserMinus,
-Ban,
-Clock,
-Sparkles
+  X,
+  Pencil,
+  Check,
+  Loader2,
+  UserPlus,
+  UsersRound,
+  Trash2,
+  LogOut,
+  Shield,
+  Crown,
+  Lock,
+  Link as LinkIcon,
+  Copy,
+  History,
+  ArrowLeft,
+  UserMinus,
+  Ban,
+  Clock,
+  Sparkles,
 } from "lucide-react";
 import { canPerformGroupAction } from "@/lib/auth/group-permissions";
 import { SharedMediaGallery } from "@/components/chat/shared-media-gallery";

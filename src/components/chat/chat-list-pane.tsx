@@ -1,26 +1,27 @@
-import { Menu,type MenuItem } from "@/components/ui/menu";
+import { Menu, type MenuItem } from "@/components/ui/menu";
 import { SearchField } from "@/components/ui/field";
-import { Button,IconButton,LinkButton } from "@/components/ui/button";
-import { Dialog,DialogTitle } from "@/components/ui/dialog";
-import { Link,useNavigate,useRouterState } from "@tanstack/react-router";
-import { useEffect,useMemo,useRef,useState } from "react";
+import { Button, IconButton, LinkButton } from "@/components/ui/button";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-UserPlus,
-UsersRound,X,
-MoreVertical,
-Pin,
-PinOff,
-Bell,
-BellOff,
-Archive,
-ArchiveRestore,
-Trash2,
-ShieldBan,
-MailOpen,
-ArrowLeft,
-Check
+  UserPlus,
+  UsersRound,
+  X,
+  MoreVertical,
+  Pin,
+  PinOff,
+  Bell,
+  BellOff,
+  Archive,
+  ArchiveRestore,
+  Trash2,
+  ShieldBan,
+  MailOpen,
+  ArrowLeft,
+  Check,
 } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/user-avatar";
@@ -28,19 +29,19 @@ import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialo
 import { registerDevice } from "@/lib/devices.functions";
 import { getMyProfile } from "@/lib/profile.functions";
 import {
-listConversations,
-createGroupConversation,
-searchMessagesGlobal,
-setConversationFlags,
-markConversationUnread,
-leaveConversation,
-deleteConversation,
-blockContact,
-markRead,
-type ConversationSummary,
+  listConversations,
+  createGroupConversation,
+  searchMessagesGlobal,
+  setConversationFlags,
+  markConversationUnread,
+  leaveConversation,
+  deleteConversation,
+  blockContact,
+  markRead,
+  type ConversationSummary,
 } from "@/lib/chat.functions";
-import { listFriendships,type FriendshipRow } from "@/lib/friendships.functions";
-import { getDeviceKey,guessDeviceName } from "@/lib/device-key";
+import { listFriendships, type FriendshipRow } from "@/lib/friendships.functions";
+import { getDeviceKey, guessDeviceName } from "@/lib/device-key";
 import { listTime } from "@/lib/chat-dates";
 import { usePresence } from "@/components/presence-provider";
 import { realtimeService } from "@/lib/realtime/create-realtime";

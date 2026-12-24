@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes,ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 
 type Native = ButtonHTMLAttributes<HTMLButtonElement>;

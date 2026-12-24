@@ -1,6 +1,6 @@
-import { Button,IconButton } from "@/components/ui/button";
-import React,{ useCallback,useEffect,useState,useRef } from "react";
-import { X,ChevronLeft,ChevronRight,Download,ZoomIn,ZoomOut,Loader2 } from "lucide-react";
+import { Button, IconButton } from "@/components/ui/button";
+import React,{ useCallback, useEffect, useState, useRef } from "react";
+import { X, ChevronLeft, ChevronRight, Download, ZoomIn, ZoomOut, Loader2 } from "lucide-react";
 import type { Attachment } from "@/lib/domain/types";
 import { downloadAuthenticatedAttachment } from "@/lib/authenticated-media";
 
