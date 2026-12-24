@@ -1,38 +1,20 @@
-import fs from "fs";
 import { describe, it, expect, afterAll, beforeAll } from "vitest";
-
-if (fs.existsSync(".env")) {
-  const lines = fs.readFileSync(".env", "utf8").split("\n");
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (trimmed && !trimmed.startsWith("#") && trimmed.includes("=")) {
-      const [k, ...v] = trimmed.split("=");
-      process.env[k.trim()] = v.join("=").trim().replace(/^["']|["']$/g, "");
-    }
-  }
-}
-
-import { getPostgresClient } from "@/lib/infra/postgres/client";
 import { AttachmentService } from "@/lib/attachments";
-
 import { handleAttachmentApiRequest } from "@/lib/attachments.api";
+import type { DbClient } from "@/lib/infra/postgres/client";
+import { createTestDatabase } from "../mocks/test-database";
 
 describe("Ghostline Neon Media Attachments Lifecycle", () => {
-  const sql = getPostgresClient();
+  let sql: DbClient;
+  let close: () => Promise<void>;
   let testConversationId: string;
   let testUserId: string;
-  const createdMessageIds: string[] = [];
 
-  it("should find an existing conversation and member for testing", async () => {
-    const members = await sql`
-      SELECT cm.conversation_id, cm.user_id
-      FROM public.conversation_members cm
-      LIMIT 1;
-    `;
-    expect(members.length).toBeGreaterThan(0);
-    testConversationId = members[0].conversation_id;
-    testUserId = members[0].user_id;
-  });
+  beforeAll(async () => {
+    const db = await createTestDatabase();
+    ({ sql, close, conversationId: testConversationId, userId: testUserId } = db);
+  }, 30_000);
+  afterAll(() => close());
 
   it("should execute START -> PUT BYTEA -> CONFIRM -> SEND -> ACCESS for image", async () => {
     const service = new AttachmentService(sql, testUserId);
@@ -82,7 +64,6 @@ describe("Ghostline Neon Media Attachments Lifecycle", () => {
     expect(message.id).toBeDefined();
     expect(message.attachments).toHaveLength(1);
     expect(message.attachments[0].status).toBe("attached");
-    createdMessageIds.push(message.id);
 
     // 5. ACCESS url
     const access = await service.access(attachmentId);
@@ -127,7 +108,6 @@ describe("Ghostline Neon Media Attachments Lifecycle", () => {
       attachment_ids: [attachmentId],
     });
     expect(message.attachments[0].mime_type).toBe("audio/webm");
-    createdMessageIds.push(message.id);
   });
 
   it("should reject confirm if file_data was not uploaded in Neon mode", async () => {
@@ -140,10 +120,7 @@ describe("Ghostline Neon Media Attachments Lifecycle", () => {
     });
 
     // Attempt confirm without putting BYTEA data
-    await expect(service.confirm(startResult.attachment.id)).rejects.toThrow();
-
-    // Clean up
-    await sql`DELETE FROM public.attachments WHERE id = ${startResult.attachment.id}`;
+    await expect(service.confirm(startResult.attachment.id)).rejects.toThrow(/did not receive binary payload/);
   });
 
   it("should return 401 Unauthorized for unauthenticated requests to API route", async () => {
@@ -170,11 +147,5 @@ describe("Ghostline Neon Media Attachments Lifecycle", () => {
     });
     const res = await handleAttachmentApiRequest(req);
     expect(res.status).toBe(401); // Auth runs first, returns 401 if unauthenticated
-  });
-
-  afterAll(async () => {
-    if (createdMessageIds.length > 0) {
-      await sql`DELETE FROM public.messages WHERE id = ANY(${createdMessageIds})`;
-    }
   });
 });
