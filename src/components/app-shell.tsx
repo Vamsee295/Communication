@@ -91,6 +91,7 @@ function MobileTabBar() {
   return (
     <nav
       aria-label="Main"
+      data-tab-bar
       className="fixed inset-x-0 bottom-0 z-40 fade-bottom pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <div className="mx-auto flex h-16 max-w-md items-center justify-around">
@@ -129,7 +130,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const showTabBar = TAB_ROOTS.includes(pathname);
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-dvh">
       <CommandPalette />
       <DesktopRail />
       <div
@@ -218,7 +219,7 @@ export function PageFrame({
           <Link
             to={back}
             aria-label="Back"
-            className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-surface-2 lg:hidden"
+            className="tap -ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-surface-2 lg:hidden"
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>

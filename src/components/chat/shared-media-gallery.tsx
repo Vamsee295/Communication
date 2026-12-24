@@ -84,10 +84,10 @@ function FileRow({ attachment }: { attachment: Attachment }) {
           <Icon className="h-4 w-4" />
         </div>
         <div className="flex flex-col min-w-0 flex-1">
-          <p className="truncate text-xs font-semibold text-foreground">
+          <p className="truncate text-sm font-semibold text-foreground">
             {attachment.original_filename}
           </p>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             {formatBytes(attachment.file_size)}
           </span>
         </div>
@@ -149,11 +149,11 @@ export function SharedMediaGallery({
   return (
     <div className="flex flex-col gap-3">
       {/* Tabs bar */}
-      <div className="flex rounded-xl bg-surface-2 p-1 text-xs font-semibold">
+      <div className="flex rounded-xl bg-surface-2 p-1 text-sm font-semibold">
         <button
           type="button"
           onClick={() => setActiveTab("media")}
-          className={`flex-1 rounded-lg py-1.5 transition text-center ${
+          className={`flex-1 rounded-lg py-1.5 text-center transition pointer-coarse:h-11 ${
             activeTab === "media"
               ? "bg-card text-foreground shadow-xs border border-border"
               : "text-muted-foreground hover:text-foreground"
@@ -164,7 +164,7 @@ export function SharedMediaGallery({
         <button
           type="button"
           onClick={() => setActiveTab("files")}
-          className={`flex-1 rounded-lg py-1.5 transition text-center ${
+          className={`flex-1 rounded-lg py-1.5 text-center transition pointer-coarse:h-11 ${
             activeTab === "files"
               ? "bg-card text-foreground shadow-xs border border-border"
               : "text-muted-foreground hover:text-foreground"
@@ -175,7 +175,7 @@ export function SharedMediaGallery({
         <button
           type="button"
           onClick={() => setActiveTab("links")}
-          className={`flex-1 rounded-lg py-1.5 transition text-center ${
+          className={`flex-1 rounded-lg py-1.5 text-center transition pointer-coarse:h-11 ${
             activeTab === "links"
               ? "bg-card text-foreground shadow-xs border border-border"
               : "text-muted-foreground hover:text-foreground"
@@ -231,10 +231,10 @@ export function SharedMediaGallery({
                       <LinkIcon className="h-4 w-4" />
                     </div>
                     <div className="flex flex-col min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-primary group-hover:underline">
+                      <p className="truncate text-sm font-semibold text-primary group-hover:underline">
                         {l.url}
                       </p>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-sm text-muted-foreground">
                         {new Date(l.date).toLocaleDateString()}
                       </span>
                     </div>

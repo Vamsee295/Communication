@@ -130,7 +130,37 @@
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
   }
+  html {
+    -webkit-text-size-adjust: 100%; /* no text growing by itself in landscape */
+    overscroll-behavior: none; /* pulling down moves the list, not the whole app */
+    touch-action: manipulation; /* a double tap is two taps; pinching still zooms */
+  }
   button:not(:disabled), [role="button"] { cursor: pointer; }
+  /* Controls answer the moment they're touched, and holding one doesn't select its label. */
+  :where(button, [role="button"], [role="menuitem"], nav a) {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  :where(a, button, [role="button"]):active { opacity: 0.65; }
+  /* A finger needs 44px, however small the control looks. */
+  .tap { position: relative; }
+  @media (pointer: coarse) {
+    .tap::after {
+      content: "";
+      position: absolute;
+      inset: 50% 0 auto;
+      height: max(100%, 44px);
+      transform: translateY(-50%);
+    }
+    /* Anything smaller makes iPhones zoom in on the field and stay there. */
+    input, textarea, select { font-size: 1rem !important; }
+    /* The message under your finger gives a little, before its menu opens. */
+    [data-bubble] > :first-child { transition: scale 0.2s ease, background-color 0.5s ease; }
+    [data-bubble] > :first-child:active { scale: 0.98; }
+    /* While typing, the tab bar would ride up on top of the keyboard. */
+    body:has(:is(input, textarea):focus) [data-tab-bar] { display: none; }
+  }
   :where(a, button, [role="button"], [tabindex]):focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
@@ -214,7 +244,7 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--out, var(--bubble-out)) 85%, var(--foreground));
   color: var(--foreground);
   border-radius: 18px;
-  transition: background-color 0.5s ease;
+  transition: background-color 0.5s ease, scale 0.2s ease;
 }
 @utility bubble-in {
   --primary: var(--bubble-primary);

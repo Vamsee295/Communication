@@ -250,7 +250,7 @@ export const VideoAttachment = memo(function VideoAttachment({
           <button
             type="button"
             onClick={toggleMute}
-            className="grid h-7 w-7 place-items-center rounded-full bg-black/60 text-white/90 hover:text-white backdrop-blur-sm transition-colors"
+            className="tap grid h-7 w-7 place-items-center rounded-full bg-black/60 text-white/90 hover:text-white backdrop-blur-sm transition-colors"
             aria-label={isMuted ? "Unmute video" : "Mute video"}
           >
             {isMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
@@ -261,7 +261,7 @@ export const VideoAttachment = memo(function VideoAttachment({
               e.stopPropagation();
               onVideoClick?.(attachment.id);
             }}
-            className="grid h-7 w-7 place-items-center rounded-full bg-black/60 text-white/90 hover:text-white backdrop-blur-sm transition-colors"
+            className="tap grid h-7 w-7 place-items-center rounded-full bg-black/60 text-white/90 hover:text-white backdrop-blur-sm transition-colors"
             aria-label="Expand video"
           >
             <Maximize2 className="h-3.5 w-3.5" />

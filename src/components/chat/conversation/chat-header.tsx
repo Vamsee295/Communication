@@ -88,7 +88,7 @@ export function ChatHeader({
   ];
 
   const iconBtn =
-    "grid h-10 w-10 shrink-0 place-items-center rounded-full text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-35";
+    "tap grid h-10 w-10 shrink-0 place-items-center rounded-full text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-35";
 
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-0.5 fade-top px-2 sm:px-3">

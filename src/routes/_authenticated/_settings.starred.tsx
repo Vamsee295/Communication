@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
@@ -48,7 +48,7 @@ function StarredPage() {
                         {messagePreview(item.message.body)}
                       </p>
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-1">
                       <Button variant="secondary" size="sm"
                         onClick={() =>
                           navigate({
@@ -60,13 +60,9 @@ function StarredPage() {
                       >
                         Open
                       </Button>
-                      <button
-                        onClick={() => unstar.mutate(item.message.id)}
-                        className="grid h-7 w-full place-items-center rounded-full text-muted-foreground hover:text-destructive"
-                        aria-label="Unstar"
-                      >
-                        <StarOff className="h-3.5 w-3.5" />
-                      </button>
+                      <IconButton label="Unstar" tone="danger" onClick={() => unstar.mutate(item.message.id)}>
+                        <StarOff className="h-[18px] w-[18px]" />
+                      </IconButton>
                     </div>
                   </div>
                 </li>

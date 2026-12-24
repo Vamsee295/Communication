@@ -516,7 +516,7 @@ export function GroupInfoSheet({
                     <button
                       onClick={saveTitle}
                       disabled={loading === "title"}
-                      className="grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground shadow"
+                      className="tap grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground shadow"
                     >
                       {loading === "title" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                     </button>
@@ -545,7 +545,7 @@ export function GroupInfoSheet({
                       maxLength={500}
                       rows={3}
                       placeholder="Add a group description or bio..."
-                      className="w-full rounded-xl border border-border bg-surface-2 p-2.5 text-xs outline-none focus:ring-2 focus:ring-primary/40 resize-none"
+                      className="w-full rounded-xl border border-border bg-surface-2 p-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/40 resize-none"
                     />
                     <div className="flex justify-end gap-2">
                       <Button variant="secondary" size="sm" onClick={() => setEditBio(false)}>Cancel</Button>
@@ -597,7 +597,7 @@ export function GroupInfoSheet({
                   {canPerformGroupAction(myRole, "add_members", groupPermissions) && !addMode && (
                     <LinkButton
                       onClick={() => setAddMode(true)}
-                      className="text-xs"
+                      className="text-sm"
                     >
                       <UserPlus className="h-3.5 w-3.5" /> Add member
                     </LinkButton>
@@ -607,9 +607,9 @@ export function GroupInfoSheet({
                 {/* Add member Panel */}
                 {addMode && (
                   <div className="p-3.5 rounded-2xl bg-surface-2/60 border border-border space-y-3">
-                    <p className="text-xs font-semibold text-foreground">Select a friend to add:</p>
+                    <p className="text-sm font-semibold text-foreground">Select a friend to add:</p>
                     {addableFriends.length === 0 ? (
-                      <p className="py-2 text-center text-xs text-muted-foreground">All your friends are already in this group</p>
+                      <p className="py-2 text-center text-sm text-muted-foreground">All your friends are already in this group</p>
                     ) : (
                       <ul className="max-h-36 overflow-y-auto space-y-1 pr-1">
                         {addableFriends.map((f) => {
@@ -686,20 +686,20 @@ export function GroupInfoSheet({
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               <p className="truncate text-sm font-semibold text-foreground">
-                                {name} {isMe && <span className="text-xs text-muted-foreground font-normal">(you)</span>}
+                                {name} {isMe && <span className="text-sm text-muted-foreground font-normal">(you)</span>}
                               </p>
                               {memberRole === "owner" && (
-                                <span className="text-xs text-muted-foreground">
+                                <span className="text-sm text-muted-foreground">
                                   Owner
                                 </span>
                               )}
                               {memberRole === "admin" && (
-                                <span className="text-xs text-muted-foreground">
+                                <span className="text-sm text-muted-foreground">
                                   Admin
                                 </span>
                               )}
                             </div>
-                            {m.username && <p className="truncate text-xs text-muted-foreground">@{m.username}</p>}
+                            {m.username && <p className="truncate text-sm text-muted-foreground">@{m.username}</p>}
                           </div>
                         </div>
 
@@ -755,7 +755,7 @@ export function GroupInfoSheet({
                 {/* Confirm Remove Member Dialog */}
                 {confirmRemove && (
                   <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 space-y-2">
-                    <p className="text-xs font-semibold text-destructive">Remove this member from the group?</p>
+                    <p className="text-sm font-semibold text-destructive">Remove this member from the group?</p>
                     <div className="flex gap-2">
                       <Button variant="secondary" size="sm"
                         onClick={() => setConfirmRemove(null)}
@@ -794,13 +794,13 @@ export function GroupInfoSheet({
                 {!confirmLeave ? (
                   <button
                     onClick={() => setConfirmLeave(true)}
-                    className="flex w-full items-center justify-center gap-2 h-10 rounded-xl border border-destructive/30 text-destructive text-xs font-semibold hover:bg-destructive/10 transition"
+                    className="flex w-full items-center justify-center gap-2 h-10 rounded-xl border border-destructive/30 text-destructive text-sm font-semibold hover:bg-destructive/10 transition"
                   >
                     <LogOut className="h-3.5 w-3.5" /> Leave group
                   </button>
                 ) : (
                   <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 space-y-2">
-                    <p className="text-xs font-semibold text-destructive">
+                    <p className="text-sm font-semibold text-destructive">
                       {isOwner && members.length > 1
                         ? "Leaving will transfer group ownership to another admin or member."
                         : "Are you sure you want to leave this group?"}
@@ -829,7 +829,7 @@ export function GroupInfoSheet({
           {/* VIEW: PERMISSIONS */}
           {currentView === "permissions" && (
             <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Choose what members can do. Admins can always do everything.
               </p>
 
@@ -843,7 +843,7 @@ export function GroupInfoSheet({
                     <div key={action} className="flex items-center justify-between p-3.5">
                       <div className="min-w-0 pr-3">
                         <p className="text-sm font-semibold text-foreground">{info.label}</p>
-                        <p className="text-xs text-muted-foreground">{info.description}</p>
+                        <p className="text-sm text-muted-foreground">{info.description}</p>
                       </div>
                       <Switch
                         label={info.label}
@@ -862,7 +862,7 @@ export function GroupInfoSheet({
           {currentView === "restrictions" && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Individual member restrictions subtract capabilities from specific users.
                 </p>
               </div>
@@ -871,7 +871,7 @@ export function GroupInfoSheet({
                 <div className="text-center py-8 px-4 rounded-2xl bg-surface-2/20 border border-dashed border-border/60">
                   <Ban className="h-8 w-8 mx-auto text-muted-foreground/50 mb-2" />
                   <p className="text-sm font-semibold text-foreground">No member exceptions</p>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-sm text-muted-foreground mt-1">
                     All members have standard group permissions.
                   </p>
                 </div>
@@ -895,7 +895,7 @@ export function GroupInfoSheet({
                             </div>
                             <div>
                               <p className="text-sm font-semibold text-foreground">{name}</p>
-                              <p className="text-xs text-muted-foreground">
+                              <p className="text-sm text-muted-foreground">
                                 {res.restricted_until
                                   ? isExpired
                                     ? "Expired"
@@ -927,7 +927,7 @@ export function GroupInfoSheet({
                             {restrictedActions.map((act) => (
                               <span
                                 key={act}
-                                className="px-2 py-0.5 rounded-full bg-destructive/10 text-destructive text-xs font-medium"
+                                className="px-2 py-0.5 rounded-full bg-destructive/10 text-destructive text-sm font-medium"
                               >
                                 No {ACTION_LABELS[act].label}
                               </span>
@@ -953,7 +953,7 @@ export function GroupInfoSheet({
                   <p className="text-sm font-semibold text-foreground">
                     {selectedRestrictedMember.display_name ?? selectedRestrictedMember.username}
                   </p>
-                  <p className="text-xs text-muted-foreground">Customize restrictions for this member</p>
+                  <p className="text-sm text-muted-foreground">Customize restrictions for this member</p>
                 </div>
               </div>
 
@@ -968,7 +968,7 @@ export function GroupInfoSheet({
                       key={dur}
                       onClick={() => setRestrictionDuration(dur)}
                       className={[
-                        "h-8 rounded-xl text-xs font-semibold transition border",
+                        "h-8 rounded-xl text-sm font-semibold transition border",
                         restrictionDuration === dur
                           ? "bg-primary text-primary-foreground border-primary"
                           : "bg-surface-2/40 border-border hover:bg-muted text-muted-foreground",
@@ -992,7 +992,7 @@ export function GroupInfoSheet({
                   return (
                     <div key={action} className="flex items-center justify-between p-3">
                       <div className="min-w-0 pr-3">
-                        <p className="text-xs font-semibold text-foreground">{info.label}</p>
+                        <p className="text-sm font-semibold text-foreground">{info.label}</p>
                       </div>
                       <Switch
                         label={info.label}
@@ -1026,12 +1026,12 @@ export function GroupInfoSheet({
           {currentView === "links" && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <p className="text-xs text-muted-foreground">Anyone with an active link can join this group.</p>
+                <p className="text-sm text-muted-foreground">Anyone with an active link can join this group.</p>
                 {canManage && (
                   <LinkButton
                     onClick={createInviteLink}
                     disabled={loading === "create-link"}
-                    className="text-xs"
+                    className="text-sm"
                   >
                     <Sparkles className="h-3 w-3" /> Create link
                   </LinkButton>
@@ -1061,7 +1061,7 @@ export function GroupInfoSheet({
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2 min-w-0">
                             <LinkIcon className="h-4 w-4 text-primary shrink-0" />
-                            <p className="text-xs font-mono font-semibold truncate text-foreground">
+                            <p className="text-sm font-mono font-semibold truncate text-foreground">
                               {link.token}
                             </p>
                           </div>
@@ -1069,7 +1069,7 @@ export function GroupInfoSheet({
                             <div className="flex items-center gap-1.5">
                               <button
                                 onClick={() => copyToClipboard(fullUrl, "Invite Link")}
-                                className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 text-xs font-semibold flex items-center gap-1"
+                                className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 text-sm font-semibold flex items-center gap-1"
                               >
                                 <Copy className="h-3 w-3" /> Copy
                               </button>
@@ -1083,7 +1083,7 @@ export function GroupInfoSheet({
                           )}
                         </div>
 
-                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <div className="flex items-center gap-3 text-sm text-muted-foreground">
                           <span>Uses: <strong>{link.use_count}</strong> {link.max_uses ? `/ ${link.max_uses}` : ""}</span>
                           {isRevoked && <span className="text-destructive font-semibold">Revoked</span>}
                           {isExpired && !isRevoked && <span className="text-amber-600 font-semibold">Expired</span>}
@@ -1100,7 +1100,7 @@ export function GroupInfoSheet({
           {/* VIEW: ACTIONS LOG */}
           {currentView === "actions" && (
             <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">Recent administrative events in this group.</p>
+              <p className="text-sm text-muted-foreground">Recent administrative events in this group.</p>
 
               {adminActions.length === 0 ? (
                 <Empty title="Nothing has changed yet" />
@@ -1128,13 +1128,13 @@ export function GroupInfoSheet({
                     else if (act.action === "member_joined_via_link") actionText = "joined via invite link";
 
                     return (
-                      <li key={act.id} className="p-3 rounded-xl bg-surface-2/30 border border-border/40 text-xs flex items-start gap-2.5">
+                      <li key={act.id} className="p-3 rounded-xl bg-surface-2/30 border border-border/40 text-sm flex items-start gap-2.5">
                         <Clock className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                         <div className="min-w-0 flex-1">
                           <p className="text-foreground">
                             <strong className="font-semibold">{actorName}</strong> {actionText}
                           </p>
-                          <p className="text-xs text-muted-foreground mt-0.5">
+                          <p className="text-sm text-muted-foreground mt-0.5">
                             {new Date(act.created_at).toLocaleString()}
                           </p>
                         </div>

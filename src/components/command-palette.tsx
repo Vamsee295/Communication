@@ -131,7 +131,7 @@ export function CommandPalette() {
             Esc
           </kbd>
         </div>
-        <ul className="max-h-[50vh] overflow-y-auto p-1.5">
+        <ul className="max-h-[50dvh] overflow-y-auto p-1.5">
           {commands.length === 0 && (
             <li className="px-3 py-6 text-center text-sm text-muted-foreground">No results</li>
           )}

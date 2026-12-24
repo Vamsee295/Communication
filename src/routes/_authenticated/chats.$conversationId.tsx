@@ -306,7 +306,13 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
   return (
     <div
       className="relative flex min-w-0 flex-1 flex-col overscroll-none bg-chat"
-      style={{ height: `calc(100dvh - ${keyboardInset}px)` }}
+      style={
+        {
+          height: `calc(100dvh - ${keyboardInset}px)`,
+          // The home bar is behind the keyboard, so there's nothing to clear.
+          "--safe-bottom": keyboardInset > 0 ? "0px" : "env(safe-area-inset-bottom)",
+        } as React.CSSProperties
+      }
       {...live.vanishGesture}
     >
       {theme.wallpaperId !== "plain" && (
@@ -427,7 +433,6 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
         vanishActive={live.vanishActive}
         say={say}
         onTyping={live.tellTyping}
-        onFocus={() => listRef.current?.toBottom()}
         onOpen={(is) => setPanel({ is })}
       />
 

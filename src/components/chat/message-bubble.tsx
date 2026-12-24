@@ -363,7 +363,7 @@ export const MessageBubble = memo(function MessageBubble({
       {avatar !== undefined && (
         <div className={["mr-2 w-7 shrink-0 self-end", reactions.length > 0 ? "mb-6" : ""].join(" ")}>
           {avatar && (
-            <button type="button" aria-label={`View ${avatar.name}`} onClick={() => onViewContact?.(avatar.userId)} className="press block rounded-full">
+            <button type="button" aria-label={`View ${avatar.name}`} onClick={() => onViewContact?.(avatar.userId)} className="press tap block rounded-full">
               <UserAvatar name={avatar.name} avatarUrl={avatar.url} size="h-7 w-7 text-xs" />
             </button>
           )}

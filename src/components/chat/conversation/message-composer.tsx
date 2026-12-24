@@ -19,7 +19,6 @@ export function MessageComposer({
   vanishActive,
   say,
   onTyping,
-  onFocus,
   onOpen,
 }: {
   box: MessageBox;
@@ -27,7 +26,6 @@ export function MessageComposer({
   vanishActive: boolean;
   say: Say;
   onTyping: () => void;
-  onFocus: () => void;
   onOpen: (panel: "camera" | "contact-picker" | "location-picker" | "theme") => void;
 }) {
   const { text, setText, replyTo, editing } = box;
@@ -70,7 +68,7 @@ export function MessageComposer({
           say(`${files.length} file${files.length > 1 ? "s" : ""} added`);
         }
       }}
-      className="sticky bottom-0 z-20 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 sm:px-4"
+      className="sticky bottom-0 z-20 px-2 pb-[max(0.5rem,var(--safe-bottom,0px))] pt-1 sm:px-4"
     >
       {isDraggingOver && (
         <div className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] top-2 z-30 flex items-center justify-center rounded-2xl bg-accent/90 backdrop-blur-sm border-2 border-dashed border-primary animate-fade-in">
@@ -122,7 +120,8 @@ export function MessageComposer({
           />
         ) : (
           <div className="relative flex items-end gap-2">
-            <div className="flex min-w-0 flex-1 items-end rounded-3xl glass relative border border-foreground/10">
+            {/* z-10: the sheets opened from in here must cover the button beside it. */}
+            <div className="flex min-w-0 flex-1 items-end rounded-3xl glass relative z-10 border border-foreground/10">
             {!editing && (
               <div className="relative shrink-0 self-end pb-1 pl-1">
                 <IconButton
@@ -175,13 +174,12 @@ export function MessageComposer({
                 onFocus={() => {
                   setShowAttachMenu(false);
                   setShowEmojiPicker(false);
-                  // After the phone keyboard has finished opening.
-                  setTimeout(onFocus, 250);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); box.submit(); }
                 }}
                 rows={1}
+                enterKeyHint={editing ? "done" : "send"}
                 placeholder={vanishActive ? "Vanish message..." : editing ? "Edit message" : "Message"}
                 className="max-h-32 min-h-12 min-w-0 flex-1 resize-none bg-transparent px-2 py-3 text-base leading-6 outline-none placeholder:text-muted-foreground"
                 aria-label={vanishActive ? "Type a vanish message" : "Type a message"}

@@ -40,7 +40,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
             </div>
             <div>
               <DialogTitle>Chat theme</DialogTitle>
-              <p className="text-xs text-muted-foreground">Only you see this</p>
+              <p className="text-sm text-muted-foreground">Only you see this</p>
             </div>
           </div>
           <IconButton label="Close" size="sm"
@@ -50,10 +50,10 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
           </IconButton>
         </div>
 
-        <div className="max-h-[70vh] overflow-y-auto p-5 flex flex-col gap-5">
+        <div className="max-h-[70dvh] overflow-y-auto p-5 flex flex-col gap-5">
           {/* Themes list */}
           <div>
-            <label className="text-xs font-semibold text-muted-foreground">
+            <label className="text-sm font-semibold text-muted-foreground">
               Colour
             </label>
             <div className="mt-2 grid grid-cols-2 gap-2">
@@ -75,7 +75,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
                       className="h-4 w-4 rounded-full shadow shrink-0"
                       style={{ backgroundColor: theme.accentColor }}
                     />
-                    <span className="text-xs truncate flex-1">{theme.name}</span>
+                    <span className="text-sm truncate flex-1">{theme.name}</span>
                     {isSelected && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
                   </button>
                 );
@@ -85,7 +85,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
 
           {/* Wallpapers */}
           <div>
-            <label className="text-xs font-semibold text-muted-foreground">
+            <label className="text-sm font-semibold text-muted-foreground">
               Wallpaper
             </label>
             <div className="mt-2 grid grid-cols-3 gap-2">
@@ -104,7 +104,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
                     ].join(" ")}
                   >
                     <ImageIcon className="h-4 w-4" />
-                    <span className="text-xs truncate w-full">{wp.name}</span>
+                    <span className="text-sm truncate w-full">{wp.name}</span>
                   </button>
                 );
               })}
@@ -114,7 +114,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
           {/* Wallpaper Opacity */}
           {selectedWallpaper !== "plain" && (
             <div>
-              <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
+              <div className="flex items-center justify-between text-sm font-semibold text-muted-foreground">
                 <span>Strength</span>
                 <span className="font-mono">{Math.round(opacity * 100)}%</span>
               </div>
@@ -132,7 +132,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
 
           {/* Live Preview Card */}
           <div>
-            <label className="text-xs font-semibold text-muted-foreground">
+            <label className="text-sm font-semibold text-muted-foreground">
               Preview
             </label>
             <div className="mt-2 flex flex-col gap-2 rounded-2xl bg-chat p-4">

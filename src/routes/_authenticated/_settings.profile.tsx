@@ -279,21 +279,21 @@ function ProfilePage() {
             {/* Live Availability Status */}
             <div className="min-h-[20px] px-1">
               {checking && (
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                   <Loader2 className="h-3 w-3 animate-spin text-primary" />
                   Checking availability…
                 </p>
               )}
 
               {!checking && availability?.isCurrent && (
-                <p className="flex items-center gap-1 text-xs text-primary font-medium">
+                <p className="flex items-center gap-1 text-sm text-primary font-medium">
                   <Check className="h-3 w-3" />
                   Current username
                 </p>
               )}
 
               {!checking && availability?.available && !availability.isCurrent && (
-                <p className="flex items-center gap-1 text-xs text-primary font-medium">
+                <p className="flex items-center gap-1 text-sm text-primary font-medium">
                   <CheckCircle2 className="h-3 w-3" />
                   @{availability.username} is available
                 </p>
@@ -301,7 +301,7 @@ function ProfilePage() {
 
               {!checking && availability && !availability.available && (
                 <div className="space-y-2">
-                  <p className="flex items-center gap-1 text-xs text-destructive font-medium">
+                  <p className="flex items-center gap-1 text-sm text-destructive font-medium">
                     <XCircle className="h-3 w-3 shrink-0" />
                     {availability.error ?? "Username is already taken"}
                   </p>
@@ -310,7 +310,7 @@ function ProfilePage() {
                   {availability.suggestions &&
                     availability.suggestions.length > 0 && (
                       <div className="pt-1">
-                        <p className="text-xs font-semibold text-muted-foreground mb-1.5">
+                        <p className="text-sm font-semibold text-muted-foreground mb-1.5">
                           Available suggestions
                         </p>
                         <div className="flex flex-wrap gap-1.5">
@@ -319,7 +319,7 @@ function ProfilePage() {
                               key={sug}
                               type="button"
                               onClick={() => handleUsernameChange(sug)}
-                              className="rounded-full border border-primary/25 bg-primary/5 hover:bg-primary/15 px-3 py-1 text-xs font-semibold text-primary transition active:scale-95"
+                              className="rounded-full border border-primary/25 bg-primary/5 hover:bg-primary/15 px-3 py-1 text-sm font-semibold text-primary transition active:scale-95"
                             >
                               @{sug}
                             </button>

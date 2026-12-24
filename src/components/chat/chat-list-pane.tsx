@@ -402,7 +402,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
                     onClick={() => setFilter(f.id)}
                     aria-pressed={filter === f.id}
                     className={[
-                      "h-8 text-base transition-colors",
+                      "tap h-8 text-base transition-colors",
                       filter === f.id ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
                     ].join(" ")}
                   >

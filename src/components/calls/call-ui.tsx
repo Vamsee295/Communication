@@ -41,7 +41,7 @@ export function IncomingCallDialog({
       aria-labelledby="incoming-call-title"
     >
       <div className="animate-rise-in w-full max-w-sm rounded-3xl glass relative p-7 text-center shadow-lg border border-border">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1 text-xs font-semibold text-primary">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1 text-sm font-semibold text-primary">
           <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
           Incoming {type} call
         </div>
@@ -74,7 +74,7 @@ export function IncomingCallDialog({
             <div className="press grid h-16 w-16 place-items-center rounded-full bg-[#d93045] text-white shadow-sm transition-all group-hover:bg-[#b92539] group-hover:scale-105 active:scale-95">
               <PhoneOff className="h-6 w-6" />
             </div>
-            <span className="text-xs font-semibold text-muted-foreground transition-colors">
+            <span className="text-sm font-semibold text-muted-foreground transition-colors">
               Decline
             </span>
           </button>
@@ -87,7 +87,7 @@ export function IncomingCallDialog({
             <div className="press grid h-16 w-16 place-items-center rounded-full bg-[#008069] text-white shadow-sm transition-all group-hover:bg-[#006b58] group-hover:scale-105 active:scale-95">
               {type === "video" ? <Video className="h-6 w-6" /> : <Phone className="h-6 w-6" />}
             </div>
-            <span className="text-xs font-semibold text-muted-foreground transition-colors">
+            <span className="text-sm font-semibold text-muted-foreground transition-colors">
               Accept
             </span>
           </button>
@@ -211,7 +211,7 @@ export function CallOverlay({
           <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/80 via-black/40 to-transparent px-5 pb-10 pt-[max(1.5rem,env(safe-area-inset-top))] text-center">
             <p className="text-xl font-semibold text-white">{name}</p>
             {call.peer?.username && (
-              <p className="text-xs text-slate-300">@{call.peer.username}</p>
+              <p className="text-sm text-slate-300">@{call.peer.username}</p>
             )}
             <p className="mt-1 text-sm tabular-nums text-white/80">
               {stateLabel(state, seconds, name, error)}
@@ -314,7 +314,7 @@ export function CallOverlay({
           >
             {muted ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
           </button>
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-sm font-semibold text-muted-foreground">
             {muted ? "Unmute" : "Mute"}
           </span>
         </div>
@@ -327,7 +327,7 @@ export function CallOverlay({
           >
             <PhoneOff className="h-8 w-8" />
           </button>
-          <span className="text-xs font-semibold text-muted-foreground">End</span>
+          <span className="text-sm font-semibold text-muted-foreground">End</span>
         </div>
       </div>
     </div>

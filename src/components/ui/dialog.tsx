@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import * as Radix from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { IconButton } from "@/components/ui/button";
 
 const LAYOUT = {
@@ -40,6 +41,12 @@ export function Dialog({
 }) {
   // Radix only returns focus to its own trigger, and these open from anywhere.
   const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
+  // Sheets sit on top of the keyboard, not behind it.
+  const keyboard = useKeyboardInset();
+  const raised =
+    layout === "sheet" && keyboard > 0 && window.innerWidth < 640
+      ? { bottom: keyboard, maxHeight: `calc(100dvh - ${keyboard}px)` }
+      : undefined;
   return (
     <Radix.Root open onOpenChange={(open) => !open && onClose()}>
       <Radix.Portal>
@@ -57,7 +64,7 @@ export function Dialog({
             // Unless what was chosen has already moved focus on, e.g. to a text box.
             if (document.activeElement === document.body && opener?.isConnected) opener.focus({ preventScroll: true });
           }}
-          style={style}
+          style={{ ...style, ...raised }}
           className={`glass fixed z-[80] flex max-h-dvh flex-col overflow-hidden border-foreground/10 text-foreground shadow-lg outline-none ${LAYOUT[layout]} ${className}`}
         >
           {label && <Radix.Title className="sr-only">{label}</Radix.Title>}

@@ -31,7 +31,7 @@ export function Button({
       type="button"
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`press inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold disabled:pointer-events-none disabled:opacity-50 ${SIZE[size]} ${VARIANT[variant]} ${className}`}
+      className={`press tap inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold disabled:pointer-events-none disabled:opacity-50 ${SIZE[size]} ${VARIANT[variant]} ${className}`}
       {...props}
     >
       {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
@@ -45,13 +45,13 @@ export function LinkButton({ className = "", ...props }: Native) {
   return (
     <button
       type="button"
-      className={`inline-flex items-center gap-1.5 font-semibold text-primary hover:underline disabled:opacity-50 ${className}`}
+      className={`tap inline-flex items-center gap-1.5 font-semibold text-primary hover:underline disabled:opacity-50 ${className}`}
       {...props}
     />
   );
 }
 
-const ICON_SIZE = { sm: "h-8 w-8", md: "h-10 w-10", lg: "h-12 w-12" };
+const ICON_SIZE = { sm: "h-8 w-8 pointer-coarse:h-10 pointer-coarse:w-10", md: "h-10 w-10", lg: "h-12 w-12" };
 const ICON_TONE = {
   default: "text-foreground/80 hover:bg-foreground/10 hover:text-foreground",
   danger: "text-muted-foreground hover:bg-destructive/10 hover:text-destructive",
@@ -76,7 +76,7 @@ export function IconButton({
       type="button"
       aria-label={label}
       title={label}
-      className={`${display} shrink-0 place-items-center rounded-full transition-colors disabled:pointer-events-none disabled:opacity-35 ${ICON_SIZE[size]} ${ICON_TONE[tone]} ${className}`}
+      className={`tap ${display} shrink-0 place-items-center rounded-full transition-colors disabled:pointer-events-none disabled:opacity-35 ${ICON_SIZE[size]} ${ICON_TONE[tone]} ${className}`}
       {...props}
     >
       {children}

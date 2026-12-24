@@ -118,7 +118,7 @@ function Onboarding() {
 
           <form onSubmit={submit} className="mt-7 grid gap-3">
             <div className="grid gap-2">
-              <label className="text-xs text-muted-foreground font-semibold">
+              <label className="text-sm text-muted-foreground font-semibold">
                 Choose your username
               </label>
               <div className="flex items-center rounded-2xl border border-input bg-card px-4 focus-within:border-primary focus-within:ring-2 focus-within:ring-border transition-all">
@@ -139,7 +139,7 @@ function Onboarding() {
                 {validationState === "taken" && <XCircle className="h-3.5 w-3.5 text-destructive" />}
                 <span
                   className={[
-                    "text-xs font-medium transition-colors",
+                    "text-sm font-medium transition-colors",
                     validationState === "empty" ? "text-muted-foreground" : "",
                     validationState === "checking" ? "text-muted-foreground" : "",
                     validationState === "available" ? "text-primary" : "",
@@ -153,7 +153,7 @@ function Onboarding() {
             </div>
 
             <div className="grid gap-2 mt-4">
-              <label className="text-xs text-muted-foreground font-semibold">
+              <label className="text-sm text-muted-foreground font-semibold">
                 Display name
               </label>
               <input

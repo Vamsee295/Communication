@@ -196,6 +196,7 @@ export const MessageList = memo(function MessageList({
   useEffect(() => {
     const watch = new ResizeObserver(keepPlace);
     watch.observe(content.current!);
+    watch.observe(scroller.current!); // the keyboard opening or closing
     return () => watch.disconnect();
   }, [keepPlace]);
 
@@ -219,7 +220,11 @@ export const MessageList = memo(function MessageList({
       const added = list.slice(seenAt + 1).filter((m) => m.sender_id !== meId).length;
       if (added > 0) setNewBelow((n) => n + added);
     }
-    lastSeenId.current = list.at(-1)?.id;
+    // Sending takes you to what you sent, wherever you were reading.
+    const newest = list.at(-1);
+    if (seenAt >= 0 && newest && newest.id !== lastSeenId.current && newest.sender_id === meId) toBottom();
+    lastSeenId.current = newest?.id;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list, meId]);
 
   // ── Going to a message ─────────────────────────────────────────────────────
@@ -306,7 +311,10 @@ export const MessageList = memo(function MessageList({
     onTouchStart: (e: React.TouchEvent) => {
       const { clientX, clientY } = e.touches[0];
       cancelPress();
-      press.current = setTimeout(() => openMenu(m, clientX, clientY), 450);
+      press.current = setTimeout(() => {
+        navigator.vibrate?.(10);
+        openMenu(m, clientX, clientY);
+      }, 450);
     },
     onTouchEnd: cancelPress,
     onTouchMove: cancelPress,

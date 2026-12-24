@@ -91,7 +91,7 @@ export function EmojiPickerPopover({
 
       {/* Panel: Mobile bottom sheet, Desktop popover */}
       <div
-        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[75vh] flex-col rounded-t-3xl border-t border-border bg-card/95 shadow-lg backdrop-blur-xl pb-[max(1rem,env(safe-area-inset-bottom))] animate-in slide-in-from-bottom-6 duration-200 sm:absolute sm:inset-x-auto sm:bottom-full sm:right-0 sm:left-auto sm:mb-2 sm:w-80 sm:max-h-none sm:rounded-2xl sm:border sm:bg-card sm:p-0 sm:shadow-lg sm:slide-in-from-bottom-2 sm:animate-scale-in"
+        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[75dvh] flex-col rounded-t-3xl border-t border-border bg-card/95 shadow-lg backdrop-blur-xl pb-[max(1rem,env(safe-area-inset-bottom))] animate-in slide-in-from-bottom-6 duration-200 sm:absolute sm:inset-x-auto sm:bottom-full sm:right-0 sm:left-auto sm:mb-2 sm:w-80 sm:max-h-none sm:rounded-2xl sm:border sm:bg-card sm:p-0 sm:shadow-lg sm:slide-in-from-bottom-2 sm:animate-scale-in"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-label="Expression picker"
@@ -105,7 +105,7 @@ export function EmojiPickerPopover({
             type="button"
             onClick={() => setMode("emoji")}
             className={[
-              "flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-semibold transition sm:py-1.5",
+              "flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-1.5 text-sm font-semibold transition pointer-coarse:h-11",
               mode === "emoji"
                 ? "bg-card text-foreground shadow-sm font-semibold border border-border"
                 : "text-muted-foreground hover:text-foreground",
@@ -117,7 +117,7 @@ export function EmojiPickerPopover({
             type="button"
             onClick={() => setMode("stickers")}
             className={[
-              "flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-1.5 text-xs font-semibold transition",
+              "flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-1.5 text-sm font-semibold transition pointer-coarse:h-11",
               mode === "stickers"
                 ? "bg-card text-foreground shadow-sm font-semibold border border-border"
                 : "text-muted-foreground hover:text-foreground",
@@ -129,7 +129,7 @@ export function EmojiPickerPopover({
             type="button"
             onClick={() => setMode("gifs")}
             className={[
-              "flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-1.5 text-xs font-semibold transition",
+              "flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-1.5 text-sm font-semibold transition pointer-coarse:h-11",
               mode === "gifs"
                 ? "bg-card text-foreground shadow-sm font-semibold border border-border"
                 : "text-muted-foreground hover:text-foreground",
@@ -164,8 +164,9 @@ export function EmojiPickerPopover({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search emoji…"
-                className="w-full bg-transparent text-xs outline-none placeholder:text-muted-foreground"
-                autoFocus
+                className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground pointer-coarse:h-9"
+                // On a phone this would open the keyboard on top of the emoji.
+                autoFocus={window.matchMedia("(pointer: fine)").matches}
               />
             </div>
 
@@ -179,7 +180,7 @@ export function EmojiPickerPopover({
                     onClick={() => setTab(i)}
                     title={cat.label}
                     className={[
-                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-sm transition-colors",
+                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-sm transition-colors pointer-coarse:h-11 pointer-coarse:w-auto pointer-coarse:flex-1 pointer-coarse:text-lg",
                       i === tab ? "bg-primary/10" : "hover:bg-foreground/5",
                     ].join(" ")}
                     aria-label={cat.label}
@@ -202,7 +203,7 @@ export function EmojiPickerPopover({
                       onSelectEmoji(emoji);
                       onClose();
                     }}
-                    className="flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-xl text-xl sm:text-lg transition-transform hover:bg-foreground/5 active:scale-90 touch-manipulation"
+                    className="flex h-9 w-9 items-center justify-center rounded-xl text-lg transition-transform hover:bg-foreground/5 active:scale-90 pointer-coarse:h-11 pointer-coarse:w-full pointer-coarse:text-xl"
                     aria-label={emoji}
                   >
                     {emoji}

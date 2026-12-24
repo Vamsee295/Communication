@@ -67,7 +67,7 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
           {loading ? (
             <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
               <Loader2 className="h-7 w-7 animate-spin text-primary" />
-              <p className="text-xs font-medium text-muted-foreground">Acquiring GPS position…</p>
+              <p className="text-sm font-medium text-muted-foreground">Acquiring GPS position…</p>
             </div>
           ) : error ? (
             <div className="flex flex-col items-center justify-center gap-3 py-6 text-center">
@@ -75,13 +75,13 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
                 <AlertCircle className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-foreground">Location access failed</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{error}</p>
+                <p className="text-sm font-semibold text-foreground">Location access failed</p>
+                <p className="text-sm text-muted-foreground mt-0.5">{error}</p>
               </div>
               <button
                 type="button"
                 onClick={requestCurrentLocation}
-                className="mt-1 flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/20"
+                className="mt-1 flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-sm font-semibold text-primary transition hover:bg-primary/20"
               >
                 <Navigation className="h-3.5 w-3.5" /> Try Again
               </button>
@@ -89,17 +89,17 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
           ) : coords ? (
             <div className="flex flex-col gap-3">
               <div className="rounded-2xl border border-border/60 bg-muted/40 p-4">
-                <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                   <MapPin className="h-4 w-4 text-primary" />
                   <span>Coordinates Detected</span>
                 </div>
-                <p className="mt-1 text-xs font-mono text-muted-foreground">
+                <p className="mt-1 text-sm font-mono text-muted-foreground">
                   {coords.latitude.toFixed(5)}°, {coords.longitude.toFixed(5)}°
                 </p>
               </div>
 
               <div>
-                <label className="text-xs font-medium text-muted-foreground">
+                <label className="text-sm font-medium text-muted-foreground">
                   Optional Label / Place Name
                 </label>
                 <input
@@ -107,7 +107,7 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   placeholder="e.g. Current Spot, Coffee Shop…"
-                  className="mt-1 h-10 w-full rounded-xl border border-border bg-card px-3 text-xs outline-none focus:border-primary"
+                  className="mt-1 h-10 w-full rounded-xl border border-border bg-card px-3 text-sm outline-none focus:border-primary"
                 />
               </div>
 

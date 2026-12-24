@@ -150,10 +150,10 @@ export function AttachmentActionMenu({
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted-foreground/30 sm:hidden" />
 
         <div className="mb-2.5 px-1 flex items-center justify-between sm:hidden">
-          <span className="text-xs font-semibold text-muted-foreground">Attach</span>
+          <span className="text-sm font-semibold text-muted-foreground">Attach</span>
           <LinkButton
             onClick={onClose}
-            className="text-xs"
+            className="text-sm"
           >
             Cancel
           </LinkButton>

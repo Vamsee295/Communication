@@ -153,7 +153,7 @@ export function ContextMenu({
       type="button"
       onClick={() => { onClick(); onClose(); }}
       className={[
-        "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium transition hover:bg-muted active:scale-[0.98]",
+        "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium transition hover:bg-muted pointer-coarse:min-h-11 pointer-coarse:text-base",
         danger ? "text-destructive hover:bg-destructive/10" : "text-foreground",
       ].join(" ")}
     >
@@ -163,22 +163,25 @@ export function ContextMenu({
   );
 
   return (
-    <Dialog onClose={onClose} label="Message options" behind={menu.el && <HeldMessage el={menu.el} aboveSheet={isMobile} />} layout={isMobile ? "sheet" : "free"} style={isMobile ? undefined : { left, top, width: W }} className={isMobile ? "p-4" : "rounded-2xl p-1.5"}>
+    <Dialog onClose={onClose} label="Message options" behind={menu.el && <HeldMessage el={menu.el} aboveSheet={isMobile} />} layout={isMobile ? "sheet" : "free"} style={isMobile ? undefined : { left, top, width: W, maxHeight: `calc(100dvh - ${top + 12}px)` }} className={isMobile ? "max-h-[75dvh] px-3 pb-3 pt-2" : "rounded-2xl p-1.5"}>
         <div className="flex justify-around px-1 py-1">
           {QUICK_EMOJI.map((e) => (
             <button
               type="button"
               key={e}
               onClick={() => { onReact(e); onClose(); }}
-              className="grid h-9 w-9 place-items-center rounded-full text-xl transition hover:scale-125 hover:bg-muted active:scale-95"
+              aria-label={`React with ${e}`}
+              className="grid h-9 w-9 place-items-center rounded-full text-xl transition hover:scale-125 hover:bg-muted active:scale-95 pointer-coarse:h-12 pointer-coarse:w-12"
             >
               {e}
             </button>
           ))}
         </div>
 
-        <div className="my-1.5 h-px bg-border/60" />
+        <div className="my-1.5 h-px shrink-0 bg-border/60" />
 
+        {/* Scrolls on short screens; the reactions stay. */}
+        <div className="min-h-0 overflow-y-auto overscroll-contain">
         {/* Media-specific actions */}
         {firstImage && (
           <>
@@ -211,6 +214,7 @@ export function ContextMenu({
         {menu.mine && <Item icon={Info} label="Info" onClick={onInfo} />}
         <div className="my-1.5 h-px bg-border/60" />
         <Item icon={Trash2} label="Delete" onClick={onDelete} danger />
+        </div>
       </Dialog>
   );
 }
@@ -299,13 +303,13 @@ export function InfoDialog({
             </dl>
             {info.data.edits.length > 0 && (
               <div className="mt-4">
-                <p className="text-xs font-semibold text-muted-foreground">
+                <p className="text-sm font-semibold text-muted-foreground">
                   Edit history ({info.data.edits.length})
                 </p>
                 <ul className="mt-2 grid gap-1.5 max-h-40 overflow-y-auto">
                   {info.data.edits.map((e, i) => (
-                    <li key={i} className="rounded-lg border border-border p-2 text-xs">
-                      <p className="text-xs text-muted-foreground">
+                    <li key={i} className="rounded-lg border border-border p-2 text-sm">
+                      <p className="text-sm text-muted-foreground">
                         {new Date(e.edited_at).toLocaleString()}
                       </p>
                       <p className="mt-0.5 line-clamp-2">{e.previous_body}</p>
@@ -340,14 +344,14 @@ export function ForwardSheet({
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
   return (
-    <Dialog onClose={onClose} layout="sheet" className="max-h-[80vh] p-4">
+    <Dialog onClose={onClose} layout="sheet" className="max-h-[80dvh] p-4">
         <div className="flex items-center justify-between">
           <DialogTitle>Forward to…</DialogTitle>
           <IconButton label="Close" size="sm" onClick={onClose}>
             <X className="h-4 w-4" />
           </IconButton>
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Forwarding {messageIds.length} message{messageIds.length === 1 ? "" : "s"}
         </p>
         <ul className="mt-3 flex-1 overflow-y-auto grid gap-1.5 pb-2">
@@ -386,7 +390,7 @@ export function ForwardSheet({
                       <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
                         <span className="truncate">{title}</span>
                       </p>
-                      <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+                      <p className="truncate text-sm text-muted-foreground">{subtitle}</p>
                     </div>
                     {on && <Check className="h-4 w-4 text-primary" />}
                   </button>

@@ -117,15 +117,15 @@ export function MediaPreviewBar({
 
         <div className="flex flex-col items-center">
           {stagedFiles.length > 1 ? (
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-sm font-semibold text-muted-foreground">
               {activeIndex + 1} of {stagedFiles.length}
             </span>
           ) : (
-            <span className="text-xs font-semibold text-foreground truncate max-w-[200px] sm:max-w-[320px]">
+            <span className="text-sm font-semibold text-foreground truncate max-w-[200px] sm:max-w-[320px]">
               {activeFile?.file.name}
             </span>
           )}
-          <span className="text-xs text-muted-foreground/80">
+          <span className="text-sm text-muted-foreground/80">
             {formatBytes(activeFile?.file.size || 0)}
           </span>
         </div>
@@ -162,7 +162,7 @@ export function MediaPreviewBar({
               <Music className="h-8 w-8" />
             </div>
             <p className="text-sm font-semibold text-foreground">{activeFile.file.name}</p>
-            <p className="text-xs text-muted-foreground">{formatBytes(activeFile.file.size)}</p>
+            <p className="text-sm text-muted-foreground">{formatBytes(activeFile.file.size)}</p>
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center gap-3 rounded-2xl glass relative p-8 border border-border/60 shadow-sm">
@@ -170,7 +170,7 @@ export function MediaPreviewBar({
               <FileText className="h-8 w-8" />
             </div>
             <p className="text-sm font-semibold text-foreground">{activeFile.file.name}</p>
-            <p className="text-xs text-muted-foreground">{formatBytes(activeFile.file.size)}</p>
+            <p className="text-sm text-muted-foreground">{formatBytes(activeFile.file.size)}</p>
           </div>
         )}
       </div>

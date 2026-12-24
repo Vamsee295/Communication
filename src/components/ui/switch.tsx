@@ -17,7 +17,7 @@ export function Switch({
       checked={checked}
       onCheckedChange={onChange}
       disabled={disabled}
-      className="h-7 w-12 shrink-0 rounded-full bg-foreground/20 p-0.5 transition-colors disabled:opacity-40 data-[state=checked]:bg-primary"
+      className="tap h-7 w-12 shrink-0 rounded-full bg-foreground/20 p-0.5 transition-colors disabled:opacity-40 data-[state=checked]:bg-primary"
     >
       <Radix.Thumb className="block h-6 w-6 rounded-full bg-white shadow-sm transition-transform data-[state=checked]:translate-x-5" />
     </Radix.Root>

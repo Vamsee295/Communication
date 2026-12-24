@@ -375,7 +375,7 @@ export function VoiceRecorder({ onSend, onCancel }: VoiceRecorderProps) {
         <>
           <div className="fixed inset-0 z-40" onClick={() => setShowDeviceMenu(false)} />
           <div className="glass absolute bottom-14 left-12 z-50 w-72 overflow-hidden rounded-2xl border border-border bg-popover/95 p-2 shadow-lg backdrop-blur-xl animate-scale-in">
-            <p className="px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+            <p className="px-2.5 py-1 text-sm font-semibold text-muted-foreground">
               Select Microphone
             </p>
             <div className="flex flex-col gap-1 mt-1 max-h-60 overflow-y-auto">
@@ -387,7 +387,7 @@ export function VoiceRecorder({ onSend, onCancel }: VoiceRecorderProps) {
                     type="button"
                     onClick={() => handleDeviceChange(dev.deviceId)}
                     className={[
-                      "flex items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs transition",
+                      "flex items-center justify-between rounded-xl px-2.5 py-2 text-left text-sm transition",
                       isSelected ? "bg-primary/10 text-primary font-medium" : "hover:bg-foreground/5 text-foreground",
                     ].join(" ")}
                   >
@@ -431,7 +431,7 @@ export function VoiceRecorder({ onSend, onCancel }: VoiceRecorderProps) {
             ))}
           </div>
 
-          <span className="shrink-0 text-xs font-mono tabular-nums text-foreground">
+          <span className="shrink-0 text-sm font-mono tabular-nums text-foreground">
             {formatDuration(elapsedMs)}
           </span>
 
@@ -440,7 +440,7 @@ export function VoiceRecorder({ onSend, onCancel }: VoiceRecorderProps) {
             <button
               type="button"
               onClick={() => setShowDeviceMenu(!showDeviceMenu)}
-              className="flex items-center gap-1 rounded-full bg-foreground/5 px-2 py-0.5 text-xs text-muted-foreground hover:bg-foreground/10 transition max-w-[130px]"
+              className="flex items-center gap-1 rounded-full bg-foreground/5 px-2 py-0.5 text-sm text-muted-foreground hover:bg-foreground/10 transition max-w-[130px]"
               title={`Selected: ${activeDeviceLabel}`}
             >
               <Mic className="h-2.5 w-2.5 shrink-0" />
@@ -454,7 +454,7 @@ export function VoiceRecorder({ onSend, onCancel }: VoiceRecorderProps) {
         <button
           type="button"
           onClick={handleSend}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow hover:opacity-90 transition-opacity"
+          className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow hover:opacity-90 transition-opacity"
           aria-label="Send voice message"
         >
           <Send className="h-4 w-4 translate-x-px" />

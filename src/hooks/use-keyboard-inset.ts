@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 
 /**
- * Tracks how much of the layout viewport is covered by the on-screen keyboard
- * (mobile Safari / Android Chrome). Returns a pixel inset that can be applied
- * as bottom padding so sticky composers stay above the keyboard.
+ * How many pixels at the bottom of the page the on-screen keyboard covers. Only iPhones cover it:
+ * on Android the page itself shrinks (interactive-widget in __root.tsx), so this stays 0.
  */
 export function useKeyboardInset() {
   const [inset, setInset] = useState(0);

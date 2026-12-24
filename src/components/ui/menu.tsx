@@ -49,7 +49,7 @@ export function Menu({
                 onSelect={() => {
                   chosen.current = item.run;
                 }}
-                className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm outline-none ${
+                className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm outline-none pointer-coarse:min-h-12 pointer-coarse:text-base ${
                   item.danger
                     ? "text-destructive data-[highlighted]:bg-destructive/10"
                     : "data-[highlighted]:bg-foreground/10"

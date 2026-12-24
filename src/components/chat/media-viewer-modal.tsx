@@ -209,7 +209,7 @@ export function MediaViewerModal({
                 src={currentUrl}
                 alt={current.original_filename}
                 className={`rounded-xl object-contain transition-transform duration-200 select-none ${
-                  zoomed ? "scale-150" : "max-h-[80vh] max-w-[90vw]"
+                  zoomed ? "scale-150" : "max-h-[80dvh] max-w-[90vw]"
                 }`}
                 draggable={false}
               />
@@ -220,7 +220,7 @@ export function MediaViewerModal({
             <video
               src={currentUrl}
               controls
-              className="max-h-[80vh] max-w-[90vw] rounded-xl shadow-lg"
+              className="max-h-[80dvh] max-w-[90vw] rounded-xl shadow-lg"
               autoPlay
               onClick={(e) => e.stopPropagation()}
             />

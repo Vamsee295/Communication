@@ -120,7 +120,7 @@ export function PinnedMessagesPanel({
 
       {/* Full panel overlay */}
       {isPanelOpen && (
-        <Dialog onClose={onOpenPanel} className="max-h-[70vh]">
+        <Dialog onClose={onOpenPanel} className="max-h-[70dvh]">
             <DialogHeader title="Pinned messages" onClose={onOpenPanel} />
 
             {/* Pin list */}
