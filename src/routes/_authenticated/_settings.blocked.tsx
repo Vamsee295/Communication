@@ -6,10 +6,10 @@ import { ShieldBan } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/user-avatar";
 import { LoadState } from "@/components/load-state";
-import { AppShell, PageFrame } from "@/components/app-shell";
+import { PageFrame } from "@/components/app-shell";
 import { listBlockedContacts, unblockContact } from "@/lib/chat.functions";
 
-export const Route = createFileRoute("/_authenticated/blocked")({
+export const Route = createFileRoute("/_authenticated/_settings/blocked")({
   head: () => ({
     meta: [
       { title: "Blocked contacts · Ghostline" },
@@ -43,7 +43,6 @@ function BlockedPage() {
   const items = blocked.data ?? [];
 
   return (
-    <AppShell>
       <PageFrame title="Blocked" back="/settings">
 
         <LoadState query={blocked}>
@@ -83,6 +82,5 @@ function BlockedPage() {
         )}
         </LoadState>
       </PageFrame>
-    </AppShell>
   );
 }

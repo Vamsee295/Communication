@@ -113,6 +113,7 @@ test("a list that fails to load says so and can be retried", async ({ app, backe
 });
 
 test("removing a friend asks first", async ({ app, backend }) => {
+  await app.setViewportSize({ width: 800, height: 800 }); // where rows keep all their buttons
   await app.goto("/contacts");
   await app.getByRole("button", { name: "Remove" }).click();
   expect(backend.callsTo("removeFriendship")).toHaveLength(0);

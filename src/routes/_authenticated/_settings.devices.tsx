@@ -16,7 +16,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
-import { AppShell } from "@/components/app-shell";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
 import { LoadState } from "@/components/load-state";
 import {
@@ -30,7 +29,7 @@ import { getDeviceKey } from "@/lib/device-key";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import type { Device } from "@/lib/domain/types";
 
-export const Route = createFileRoute("/_authenticated/devices")({
+export const Route = createFileRoute("/_authenticated/_settings/devices")({
   head: () => ({ meta: [{ title: "Devices · Ghostline" }] }),
   component: DevicesPage,
 });
@@ -381,7 +380,7 @@ function DevicesPage() {
   };
 
   return (
-    <AppShell>
+    <>
       <div
         className={`mx-auto w-full max-w-2xl px-4 pb-12 pt-3 ${
           isDragging ? "select-none touch-none" : ""
@@ -396,7 +395,7 @@ function DevicesPage() {
             <div className="flex items-center gap-3">
               <Link
                 to="/settings"
-                className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-surface-2"
+                className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-surface-2 lg:hidden"
                 aria-label="Back"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -675,6 +674,6 @@ function DevicesPage() {
           onConfirm={handleConfirmAction}
         />
       )}
-    </AppShell>
+    </>
   );
 }

@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CheckCircle2, Loader2, LogOut, Save, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { PhotoPicker } from "@/components/photo-picker";
-import { AppShell, PageFrame } from "@/components/app-shell";
+import { PageFrame } from "@/components/app-shell";
 import { getMyProfile, updateProfile, checkUsernameAvailability, setMyPhoto } from "@/lib/profile.functions";
 import { authService } from "@/lib/auth/session";
 import { rotateDeviceKey } from "@/lib/device-key";
@@ -15,7 +15,7 @@ import { clearMediaCache } from "@/lib/authenticated-media";
 import { normalizeUsername, validateUsername } from "@/lib/username";
 import type { UsernameAvailabilityResult } from "@/lib/repositories/ports";
 
-export const Route = createFileRoute("/_authenticated/profile")({
+export const Route = createFileRoute("/_authenticated/_settings/profile")({
   head: () => ({
     meta: [
       { title: "Your profile · Ghostline" },
@@ -197,7 +197,6 @@ function ProfilePage() {
     (availability !== null && !availability.available);
 
   return (
-    <AppShell>
       <PageFrame
         title="Profile"
        
@@ -367,6 +366,5 @@ function ProfilePage() {
         </div>
 
       </PageFrame>
-    </AppShell>
   );
 }

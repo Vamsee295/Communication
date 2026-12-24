@@ -21,6 +21,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
+import { SIDE_PANEL } from "@/components/app-shell";
 import { UserAvatar } from "@/components/user-avatar";
 import { NewChatSheet } from "@/components/chat/new-chat-sheet";
 import { Ticks } from "@/components/chat/ticks";
@@ -363,10 +364,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
   return (
     <>
         <section
-          className={[
-            "relative min-w-0 flex-1 flex-col bg-background lg:h-dvh lg:max-w-[400px] lg:flex-none lg:basis-[400px] lg:overflow-y-auto lg:border-r lg:border-foreground/10",
-            className,
-          ].join(" ")}
+          className={`${SIDE_PANEL} ${className}`}
         >
           <header className="fade-top sticky top-0 z-20 shrink-0 px-4 pb-1 pt-3">
             <div className="flex h-10 items-center justify-between">

@@ -5,10 +5,10 @@ import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { Star, StarOff } from "lucide-react";
 import { toast } from "sonner";
 import { LoadState } from "@/components/load-state";
-import { AppShell, PageFrame } from "@/components/app-shell";
+import { PageFrame } from "@/components/app-shell";
 import { listMyStarred, toggleStar } from "@/lib/chat.functions";
 
-export const Route = createFileRoute("/_authenticated/starred")({
+export const Route = createFileRoute("/_authenticated/_settings/starred")({
   head: () => ({ meta: [{ title: "Starred · Ghostline" }] }),
   component: StarredPage,
 });
@@ -27,8 +27,7 @@ function StarredPage() {
   });
 
   return (
-    <AppShell>
-    <PageFrame title="Starred" back="/settings">
+      <PageFrame title="Starred" back="/settings">
       <LoadState query={items}>
         {(items.data ?? []).length === 0 ? (
           <div className="bg-card mt-2 flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
@@ -81,6 +80,5 @@ function StarredPage() {
         )}
       </LoadState>
     </PageFrame>
-    </AppShell>
   );
 }

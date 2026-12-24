@@ -46,7 +46,7 @@ test("logging out asks first, then returns to sign in", async ({ app }) => {
   await app.getByRole("button", { name: "Log out" }).click();
   const dialog = app.getByRole("dialog");
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(app).toHaveURL(/\/settings/);
+  await expect(app).toHaveURL(/\/profile/); // Settings opens on Profile
   await app.getByRole("button", { name: "Log out" }).click();
   await dialog.getByRole("button", { name: "Log out" }).click();
   await expect(app).toHaveURL(/\/auth/);

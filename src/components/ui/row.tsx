@@ -50,7 +50,8 @@ export function Row({
     />
   );
   return to ? (
-    <Link to={to} className={className}>
+    // Marked while its page is open beside the list.
+    <Link to={to} className={`${className} lg:data-[status=active]:bg-foreground/10`}>
       {inside}
     </Link>
   ) : (

@@ -1,5 +1,5 @@
 import { Row, RowBody } from "@/components/ui/row";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -19,14 +19,14 @@ import {
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
 import { UserAvatar } from "@/components/user-avatar";
 import { getMyProfile } from "@/lib/profile.functions";
-import { AppShell, PageFrame } from "@/components/app-shell";
+import { AppShell, PageFrame, TwoPanels } from "@/components/app-shell";
 import { authService } from "@/lib/auth/session";
 import { rotateDeviceKey } from "@/lib/device-key";
 import { clearMediaCache } from "@/lib/authenticated-media";
 import { getVapidPublicKey, savePushSubscription, removePushSubscription } from "@/lib/chat.functions";
 import { useTheme, type ThemeMode } from "@/hooks/use-theme";
 
-export const Route = createFileRoute("/_authenticated/settings")({
+export const Route = createFileRoute("/_authenticated/_settings")({
   head: () => ({
     meta: [
       { title: "Settings · Ghostline" },
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: SettingsPage,
+  component: SettingsLayout,
 });
 
 // ── Utilities ────────────────────────────────────────────────────────────────
@@ -318,7 +318,17 @@ function ThemePicker() {
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
-function SettingsPage() {
+/** The menu stays on the left while its pages open on the right. Phones show one at a time. */
+function SettingsLayout() {
+  const page = useRouterState({ select: (s) => s.location.pathname });
+  return (
+    <AppShell>
+      <TwoPanels list={<SettingsMenu />} detail={<Outlet />} detailKey={page} detailOpen={page !== "/settings"} />
+    </AppShell>
+  );
+}
+
+function SettingsMenu() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const fetchProfile = useServerFn(getMyProfile);
@@ -337,11 +347,10 @@ function SettingsPage() {
   };
 
   return (
-    <AppShell>
       <PageFrame title="Settings">
         <Link
           to="/profile"
-          className="group mt-2 flex items-center gap-5"
+          className="group -mx-3 mt-2 flex items-center gap-4 rounded-xl px-3 py-3 lg:data-[status=active]:bg-foreground/10"
         >
           <UserAvatar avatarUrl={me.data?.avatar_url} name={name} size="h-20 w-20 text-2xl" />
           <span className="min-w-0 flex-1">
@@ -412,6 +421,5 @@ function SettingsPage() {
           />
         )}
       </PageFrame>
-    </AppShell>
   );
 }

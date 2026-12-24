@@ -16,7 +16,9 @@ import {
   Circle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { AppShell } from "@/components/app-shell";
+import { AppShell, NothingSelected, TwoPanels } from "@/components/app-shell";
+import { PersonPanel } from "@/components/person-panel";
+import { useIsDesktop } from "@/hooks/use-is-desktop";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
 import { LoadState } from "@/components/load-state";
 import { UserAvatar } from "@/components/user-avatar";
@@ -89,6 +91,8 @@ function CallsPage() {
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const desktop = useIsDesktop();
 
   // Long-press and drag refs
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -325,9 +329,8 @@ function CallsPage() {
   };
 
   const handleRowClick = (ids: string[]) => {
-    if (isSelectionMode) {
-      toggleSelect(ids);
-    }
+    if (isSelectionMode) toggleSelect(ids);
+    else if (desktop) setOpenId(ids[0]);
   };
 
   const handleConfirmAction = () => {
@@ -341,8 +344,7 @@ function CallsPage() {
     }
   };
 
-  return (
-    <AppShell>
+  const list = (
       <div
         className={`mx-auto w-full max-w-2xl px-4 pb-12 pt-3 ${
           isDragging ? "select-none touch-none" : ""
@@ -471,13 +473,14 @@ function CallsPage() {
                     role={isSelectionMode ? "checkbox" : undefined}
                     aria-checked={isSelectionMode ? isSelected : undefined}
                     aria-selected={isSelected}
+                    aria-current={(desktop && ids.includes(openId ?? "")) || undefined}
                     tabIndex={0}
                     onKeyDown={(e) => {
                       if (e.key === " " || e.key === "Enter") {
-                        if (isSelectionMode) {
-                          e.preventDefault();
-                          toggleSelect(ids);
-                        }
+                        // Not when the key is for a button inside the row.
+                        if (e.target !== e.currentTarget) return;
+                        e.preventDefault();
+                        handleRowClick(ids);
                       } else if (e.key === "Delete" || e.key === "Backspace") {
                         setConfirmModal({
                           type: "bulk",
@@ -490,7 +493,7 @@ function CallsPage() {
                     }}
                     className={[
                       "group relative flex min-w-0 cursor-pointer select-none items-center gap-3 rounded-xl px-3 py-2.5 transition-colors",
-                      isSelected ? "bg-accent" : "hover:bg-surface-2/60",
+                      isSelected ? "bg-accent" : desktop && ids.includes(openId ?? "") ? "bg-foreground/10" : "hover:bg-foreground/5",
                     ].join(" ")}
                   >
                     {/* Selection indicator / avatar */}
@@ -526,16 +529,12 @@ function CallsPage() {
                             missed ? "text-destructive" : "text-muted-foreground"
                           }`}
                         />
-                        <span className="sr-only sm:not-sr-only">{label(c)}</span>
-                        <span className="hidden sm:inline">·</span>
+                        <span className="sr-only sm:max-lg:not-sr-only">{label(c)}</span>
+                        <span className="hidden sm:max-lg:inline">·</span>
                         <span>{when(c.created_at)}</span>
                         {c.status === "ended" && !!c.duration_seconds && c.duration_seconds > 0 && (
-                          <>
-                            <span>·</span>
-                            <span className="tabular-nums font-medium">
-                              {formatDuration(c.duration_seconds)}
-                            </span>
-                          </>
+                          // No room in the side panel; the detail beside it has this.
+                          <span className="tabular-nums lg:hidden">· {formatDuration(c.duration_seconds)}</span>
                         )}
                       </p>
                     </div>
@@ -571,6 +570,42 @@ function CallsPage() {
         )}
         </LoadState>
       </div>
+  );
+
+  const opened = allCalls.find((c) => c.id === openId);
+  const detail = opened?.peer ? (
+    <PersonPanel person={opened.peer} canReach conversationId={convByPeer.get(opened.peer.id) ?? opened.conversation_id}>
+      <h3 className="mb-1 mt-10 text-[15px] font-semibold">Calls</h3>
+      <ul aria-label="Calls with this person">
+        {allCalls
+          .filter((c) => c.peer?.id === opened.peer?.id)
+          .map((c) => {
+            const missed = label(c) === "Missed";
+            const Icon = missed ? PhoneMissed : c.direction === "incoming" ? PhoneIncoming : PhoneOutgoing;
+            return (
+              <li key={c.id} className="flex items-center gap-4 py-2.5">
+                <Icon className={`h-5 w-5 shrink-0 ${missed ? "text-destructive" : "text-muted-foreground"}`} aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base">
+                    {label(c)} {c.call_type} call
+                  </span>
+                  <span className="block text-sm text-muted-foreground">{when(c.created_at)}</span>
+                </span>
+                {c.status === "ended" && !!c.duration_seconds && (
+                  <span className="text-sm tabular-nums text-muted-foreground">{formatDuration(c.duration_seconds)}</span>
+                )}
+              </li>
+            );
+          })}
+      </ul>
+    </PersonPanel>
+  ) : (
+    <NothingSelected title="Select a call to see the details" />
+  );
+
+  return (
+    <AppShell>
+      <TwoPanels list={list} detail={detail} detailKey={opened?.peer?.id} />
 
       {/* Confirmation Dialog */}
       {confirmModal && (

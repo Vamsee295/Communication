@@ -7,8 +7,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { LoadState } from "@/components/load-state";
-import { AppShell, PageFrame } from "@/components/app-shell";
+import { AppShell, NothingSelected, PageFrame, TwoPanels } from "@/components/app-shell";
+import { PersonPanel, personName, type Person } from "@/components/person-panel";
 import { UserAvatar } from "@/components/user-avatar";
+import { useIsDesktop } from "@/hooks/use-is-desktop";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
 import { getMyProfile, searchUsers } from "@/lib/profile.functions";
 import {
@@ -32,6 +34,8 @@ type Tab = "friends" | "requests" | "find";
 function ContactsPage() {
   const [tab, setTab] = useState<Tab>(Route.useSearch().tab ?? "friends");
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
+  const [open, setOpen] = useState<Person | null>(null);
+  const desktop = useIsDesktop();
   const qc = useQueryClient();
   const navigate = useNavigate();
 
@@ -110,8 +114,11 @@ function ContactsPage() {
   const incoming = all.filter((f) => f.status === "pending" && f.addressee_id === meId);
   const outgoing = all.filter((f) => f.status === "pending" && f.requester_id === meId);
 
-  return (
-    <AppShell>
+  /** Desktop opens people beside the list; phones have no room, so rows keep all their buttons. */
+  const opens = (p: Person | undefined) =>
+    desktop && p ? { onOpen: () => setOpen(p), current: open?.id === p.id } : {};
+
+  const list = (
       <PageFrame title="People">
 
         <div role="tablist" className="flex border-b border-border">
@@ -147,14 +154,14 @@ function ContactsPage() {
                     const otherId = f.requester_id === meId ? f.addressee_id : f.requester_id;
                     const other = profiles[otherId];
                     return (
-                      <Row key={f.id} avatarUrl={other?.avatar_url} name={other?.display_name ?? other?.username ?? "Ghost"} sub={other?.username ? "@" + other.username : ""}>
+                      <Row key={f.id} {...opens(other)} avatarUrl={other?.avatar_url} name={other?.display_name ?? other?.username ?? "Ghost"} sub={other?.username ? "@" + other.username : ""}>
                         <IconButton tone="accent"
                           onClick={() => openChat.mutate(otherId)}
                           label={`Message ${other?.display_name ?? other?.username ?? "friend"}`}
                         >
                           <MessageCircle className="h-5 w-5" />
                         </IconButton>
-                        <Button size="sm" variant="quiet"
+                        <Button size="sm" variant="quiet" className="lg:hidden"
                           onClick={() => setRemoving({ id: f.id, name: other?.display_name ?? other?.username ?? "this friend" })}
                           >
                           Remove
@@ -177,13 +184,13 @@ function ContactsPage() {
                     {incoming.map((f) => {
                       const other = profiles[f.requester_id];
                       return (
-                        <Row key={f.id} avatarUrl={other?.avatar_url} name={other?.display_name ?? other?.username ?? "Ghost"} sub={other?.username ? "@" + other.username : ""}>
+                        <Row key={f.id} {...opens(other)} avatarUrl={other?.avatar_url} name={other?.display_name ?? other?.username ?? "Ghost"} sub={other?.username ? "@" + other.username : ""}>
                           <Button size="sm"
                             onClick={() => respond.mutate({ friendship_id: f.id, action: "accept" })}
                           >
                             Accept
                           </Button>
-                          <Button size="sm" variant="quiet"
+                          <Button size="sm" variant="quiet" className="lg:hidden"
                             onClick={() => respond.mutate({ friendship_id: f.id, action: "decline" })}
                           >
                             Decline
@@ -201,7 +208,7 @@ function ContactsPage() {
                     {outgoing.map((f) => {
                       const other = profiles[f.addressee_id];
                       return (
-                        <Row key={f.id} avatarUrl={other?.avatar_url} name={other?.display_name ?? other?.username ?? "Ghost"} sub={other?.username ? "@" + other.username : ""}>
+                        <Row key={f.id} {...opens(other)} avatarUrl={other?.avatar_url} name={other?.display_name ?? other?.username ?? "Ghost"} sub={other?.username ? "@" + other.username : ""}>
                           <Button size="sm" variant="quiet"
                             onClick={() => remove.mutate(f.id)}
                           >
@@ -223,7 +230,7 @@ function ContactsPage() {
 
               <ul className="mt-4 grid gap-2">
                 {results.map((u) => (
-                  <Row key={u.id} avatarUrl={u.avatar_url} name={u.display_name ?? u.username ?? "Ghost"} sub={u.username ? "@" + u.username : ""}>
+                  <Row key={u.id} {...opens(u)} avatarUrl={u.avatar_url} name={u.display_name ?? u.username ?? "Ghost"} sub={u.username ? "@" + u.username : ""}>
                     {["accepted", "pending"].includes(friendshipWith.get(u.id) ?? "") ? (
                       <span className="text-sm text-muted-foreground">
                         {friendshipWith.get(u.id) === "accepted" ? "Friends" : "Pending"}
@@ -245,6 +252,47 @@ function ContactsPage() {
           )}
         </div>
       </PageFrame>
+  );
+
+  const link = open && all.find((f) => f.requester_id === open.id || f.addressee_id === open.id);
+  const detail = open ? (
+    <PersonPanel person={open} canReach={link?.status === "accepted"}>
+      <div className="mt-8 flex flex-col items-center gap-2">
+        {link?.status === "accepted" ? (
+          <Button variant="quiet-danger" onClick={() => setRemoving({ id: link.id, name: personName(open) })}>
+            Remove friend
+          </Button>
+        ) : link?.status === "pending" && link.addressee_id === meId ? (
+          <>
+            <p className="mb-2 text-[15px] text-muted-foreground">Wants to be your friend</p>
+            <div className="flex gap-2">
+              <Button onClick={() => respond.mutate({ friendship_id: link.id, action: "accept" })}>Accept</Button>
+              <Button variant="secondary" onClick={() => respond.mutate({ friendship_id: link.id, action: "decline" })}>
+                Decline
+              </Button>
+            </div>
+          </>
+        ) : link?.status === "pending" ? (
+          <>
+            <p className="mb-2 text-[15px] text-muted-foreground">Friend request sent</p>
+            <Button variant="secondary" onClick={() => remove.mutate(link.id)}>
+              Cancel request
+            </Button>
+          </>
+        ) : !link ? (
+          <Button onClick={() => send.mutate(open.id)} disabled={send.isPending}>
+            Add friend
+          </Button>
+        ) : null}
+      </div>
+    </PersonPanel>
+  ) : (
+    <NothingSelected title="Select someone to see their profile" />
+  );
+
+  return (
+    <AppShell>
+      <TwoPanels list={list} detail={detail} detailKey={open?.id} />
       {removing && (
         <ConfirmDialog
           title={`Remove ${removing.name}?`}
@@ -265,20 +313,37 @@ function Row({
   name,
   sub,
   avatarUrl,
+  onOpen,
+  current = false,
   children,
 }: {
   name: string;
   sub?: string;
   avatarUrl?: string | null;
+  onOpen?: () => void;
+  /** Open beside the list. */
+  current?: boolean;
   children?: React.ReactNode;
 }) {
-  return (
-    <li className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-surface-2/60">
+  const who = (
+    <>
       <UserAvatar avatarUrl={avatarUrl} name={name} size="h-12 w-12" />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-base font-medium">{name}</p>
-        {sub && <p className="truncate text-sm text-muted-foreground">{sub}</p>}
-      </div>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-base font-medium">{name}</span>
+        {sub && <span className="block truncate text-sm text-muted-foreground">{sub}</span>}
+      </span>
+    </>
+  );
+  const inside = "flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3 text-left";
+  return (
+    <li className={`flex items-center gap-3 rounded-xl pr-3 ${current ? "bg-foreground/10" : "hover:bg-foreground/5"}`}>
+      {onOpen ? (
+        <button type="button" onClick={onOpen} aria-current={current || undefined} className={inside}>
+          {who}
+        </button>
+      ) : (
+        <div className={inside}>{who}</div>
+      )}
       <div className="flex items-center gap-1">{children}</div>
     </li>
   );

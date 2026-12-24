@@ -1,12 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { AppShell, PageFrame } from "@/components/app-shell";
+import { PageFrame } from "@/components/app-shell";
 import { AuthField, AuthSubmit, MIN_PASSWORD_LENGTH } from "@/components/auth-card";
 import { getPasswordUpdateErrorMessage } from "@/lib/auth/auth-error";
 import { authService } from "@/lib/auth/session";
 
-export const Route = createFileRoute("/_authenticated/change-password")({
+export const Route = createFileRoute("/_authenticated/_settings/change-password")({
   head: () => ({ meta: [{ title: "Change password · Ghostline" }] }),
   component: ChangePasswordPage,
 });
@@ -47,7 +47,6 @@ function ChangePasswordPage() {
   };
 
   return (
-    <AppShell>
       <PageFrame title="Change password" back="/settings">
         <form onSubmit={handleSubmit} className="mt-2 grid max-w-md gap-4">
           <AuthField
@@ -85,6 +84,5 @@ function ChangePasswordPage() {
           </p>
         </form>
       </PageFrame>
-    </AppShell>
   );
 }

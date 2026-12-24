@@ -27,8 +27,9 @@ that isn't an action, an unread count or your own message.
   Dialogs, menus and switches sit on Radix, which handles keyboard, focus and screen readers.
 - **Lists:** wrap in `LoadState` so an empty message never shows while loading or after an error.
 - **Type:** system fonts, sentence case. Nothing below 11px; 11px only for bubble times.
-- **Layout:** ≥1024px is icon rail │ chat list (400px) │ conversation. Below that, one screen
-  at a time with a bottom tab bar on the four top-level pages. Contact and group info slide in
+- **Layout:** ≥1024px is icon rail │ list (400px) │ what you picked, on every page (`TwoPanels`). Settings'
+  pages share the `_settings` layout route, so the menu stays. People and calls open in `PersonPanel`.
+  Below that, one screen at a time with a bottom tab bar on the four top-level pages. Contact and group info slide in
   from the right.
 - **Bubbles:** `bubble-in` / `bubble-out`; text inside always uses `text-foreground`. One time per run
   of messages. Per-chat themes (`src/lib/chat-themes.ts`) only set `--out`.

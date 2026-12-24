@@ -13,6 +13,8 @@ const tabs = [
 /** Top-level tab routes show the mobile tab bar; pushed pages show a back button instead. */
 const TAB_ROOTS: readonly string[] = tabs.map((t) => t.to);
 
+const SETTINGS_PAGES = ["/profile", "/starred", "/blocked", "/change-password", "/devices"];
+
 /** Solid at the top, fading out at the hem. Same path as scripts/make-icons.py. */
 export function GhostMark({ className = "h-5 w-5" }: { className?: string }) {
   const id = useId();
@@ -46,7 +48,8 @@ function useIsActive() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return {
     pathname,
-    isActive: (to: string) => pathname === to || pathname.startsWith(to + "/"),
+    isActive: (to: string) =>
+      pathname === to || pathname.startsWith(to + "/") || (to === "/settings" && SETTINGS_PAGES.includes(pathname)),
   };
 }
 
@@ -142,9 +145,51 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** The left panel on desktop. Below `lg` it's the whole page. */
+export const SIDE_PANEL =
+  "relative min-w-0 flex-1 flex-col bg-background lg:h-dvh lg:max-w-[400px] lg:flex-none lg:basis-[400px] lg:overflow-y-auto lg:border-r lg:border-foreground/10";
+
+/** Desktop: a list on the left, what you picked on the right. Below `lg`: one at a time. */
+export function TwoPanels({
+  list,
+  detail,
+  detailOpen = false,
+  detailKey,
+}: {
+  list: ReactNode;
+  detail: ReactNode;
+  /** Below `lg`, show the detail instead of the list. */
+  detailOpen?: boolean;
+  /** Changes with what's shown, so each detail starts at its top. */
+  detailKey?: string;
+}) {
+  return (
+    <div className="flex w-full lg:h-dvh lg:overflow-hidden">
+      <section className={`${SIDE_PANEL} ${detailOpen ? "hidden lg:flex" : "flex"}`}>{list}</section>
+      <div
+        key={detailKey}
+        className={`min-w-0 flex-1 lg:h-dvh lg:overflow-y-auto ${detailOpen ? "" : "hidden lg:block"}`}
+      >
+        {detail}
+      </div>
+    </div>
+  );
+}
+
+/** The right side before anything is picked. */
+export function NothingSelected({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <section className="hidden h-full flex-1 flex-col items-center justify-center gap-3 bg-background px-10 text-center lg:flex">
+      <GhostMark className="h-20 w-20 text-muted-foreground/50" />
+      <h2 className="mt-2 text-2xl font-normal text-foreground">{title}</h2>
+      {children && <p className="text-[15px] text-muted-foreground">{children}</p>}
+    </section>
+  );
+}
+
 /**
  * One frame for every non-chat page: same width, same header.
- * `back` shows a back link (pushed pages); top-level tabs omit it.
+ * `back` shows a back link (pushed pages); top-level tabs omit it. Desktop needs none: the list is beside it.
  */
 export function PageFrame({
   title,
@@ -164,7 +209,7 @@ export function PageFrame({
           <Link
             to={back}
             aria-label="Back"
-            className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-surface-2"
+            className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-surface-2 lg:hidden"
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
