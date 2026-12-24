@@ -1,22 +1,17 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Check,
   CheckCircle2,
-  ChevronRight,
   Loader2,
   LogOut,
   Save,
-  Settings,
-  ShieldBan,
-  Smartphone,
-  Star,
-  User,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { UserAvatar } from "@/components/user-avatar";
 import { AppShell, PageFrame } from "@/components/app-shell";
 import {
   getMyProfile,
@@ -199,15 +194,6 @@ function ProfilePage() {
     navigate({ to: "/auth", replace: true });
   };
 
-  const initial = (
-    displayName ||
-    profile.data?.display_name ||
-    usernameInput ||
-    profile.data?.username ||
-    "?"
-  )
-    .charAt(0)
-    .toUpperCase();
 
   const isSaveDisabled =
     save.isPending ||
@@ -218,12 +204,12 @@ function ProfilePage() {
     <AppShell>
       <PageFrame
         title="Profile"
-        eyebrow="Settings / Account"
+       
         back="/settings"
         actions={
           <button
             onClick={signOut}
-            className="ink-btn grid h-10 w-10 place-items-center bg-card text-muted-foreground hover:text-destructive"
+            className="grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-surface-2 hover:text-destructive"
             aria-label="Sign out"
             title="Sign out"
           >
@@ -233,11 +219,13 @@ function ProfilePage() {
       >
 
         {/* Avatar and current @handle display */}
-        <div className="mt-8 flex flex-col items-center">
-          <div className="grid h-24 w-24 place-items-center rounded-full border-[2.5px] border-ink-line bg-primary font-display-title text-4xl text-primary-foreground shadow-ink">
-            {initial}
-          </div>
-          <p className="mt-3 text-sm font-semibold text-primary">
+        <div className="mt-4 flex flex-col items-center">
+          <UserAvatar
+            avatarUrl={profile.data?.avatar_url}
+            name={displayName || profile.data?.username || "?"}
+            size="h-28 w-28 text-4xl"
+          />
+          <p className="mt-3 text-base text-muted-foreground">
             @{profile.data?.username ?? "…"}
           </p>
         </div>
@@ -246,25 +234,25 @@ function ProfilePage() {
         <div className="mt-8 grid gap-5">
           {/* Display Name */}
           <div className="grid gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Display Name
+            <label className="text-sm font-medium text-muted-foreground">
+              Name
             </label>
             <input
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={60}
               placeholder="Your name"
-              className="h-12 rounded-xl border-2 border-input bg-card px-4 text-sm font-medium outline-none focus:border-ink-line focus:shadow-ink-sm transition"
+              className="h-12 rounded-xl border border-input bg-card px-4 text-base outline-none focus:border-primary transition"
             />
           </div>
 
           {/* Username Field with Live Availability */}
           <div className="grid gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <label className="text-sm font-medium text-muted-foreground">
               Username
             </label>
             <div className="relative flex items-center">
-              <span className="absolute left-4 select-none font-bold text-muted-foreground text-sm">
+              <span className="absolute left-4 select-none font-semibold text-muted-foreground text-sm">
                 @
               </span>
               <input
@@ -275,7 +263,7 @@ function ProfilePage() {
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck="false"
-                className="h-12 w-full rounded-xl border-2 border-input bg-card pl-8 pr-10 text-sm font-medium lowercase outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition"
+                className="h-12 w-full rounded-xl border border-input bg-card pl-8 pr-10 text-base lowercase outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition"
               />
               <div className="absolute right-3.5 flex items-center">
                 {checking && (
@@ -285,7 +273,7 @@ function ProfilePage() {
                   <Check className="h-4 w-4 text-primary" />
                 )}
                 {!checking && availability?.available && !availability.isCurrent && (
-                  <CheckCircle2 className="h-4 w-4 text-teal" />
+                  <CheckCircle2 className="h-4 w-4 text-primary" />
                 )}
                 {!checking && availability && !availability.available && (
                   <XCircle className="h-4 w-4 text-destructive" />
@@ -310,7 +298,7 @@ function ProfilePage() {
               )}
 
               {!checking && availability?.available && !availability.isCurrent && (
-                <p className="flex items-center gap-1 text-xs text-teal dark:text-teal font-medium">
+                <p className="flex items-center gap-1 text-xs text-primary font-medium">
                   <CheckCircle2 className="h-3 w-3" />
                   @{availability.username} is available
                 </p>
@@ -327,7 +315,7 @@ function ProfilePage() {
                   {availability.suggestions &&
                     availability.suggestions.length > 0 && (
                       <div className="pt-1">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+                        <p className="text-[11px] font-semibold text-muted-foreground mb-1.5">
                           Available suggestions
                         </p>
                         <div className="flex flex-wrap gap-1.5">
@@ -351,7 +339,7 @@ function ProfilePage() {
 
           {/* Bio Field */}
           <div className="grid gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <label className="text-sm font-medium text-muted-foreground">
               Bio
             </label>
             <textarea
@@ -360,7 +348,7 @@ function ProfilePage() {
               maxLength={280}
               rows={3}
               placeholder="A brief bio…"
-              className="rounded-xl border-2 border-input bg-card px-4 py-3 text-sm font-medium outline-none focus:border-ink-line focus:shadow-ink-sm transition resize-none"
+              className="rounded-xl border border-input bg-card px-4 py-3 text-base outline-none focus:border-primary transition resize-none"
             />
           </div>
 
@@ -368,7 +356,7 @@ function ProfilePage() {
           <button
             onClick={() => save.mutate()}
             disabled={isSaveDisabled}
-            className="ink-btn label-caps mt-1 flex h-12 items-center justify-center gap-2 bg-primary text-base text-primary-foreground disabled:opacity-50 disabled:pointer-events-none active:scale-[0.99]"
+            className="rounded-full transition active:scale-95 font-semibold mt-1 flex h-12 items-center justify-center gap-2 bg-primary text-base text-primary-foreground disabled:opacity-50 disabled:pointer-events-none active:scale-[0.99]"
           >
             {save.isPending ? (
               <>
@@ -376,78 +364,12 @@ function ProfilePage() {
               </>
             ) : (
               <>
-                <Save className="h-4 w-4" /> Save Changes
+                <Save className="h-4 w-4" /> Save changes
               </>
             )}
           </button>
         </div>
 
-        {/* Quick Links Section */}
-        <div className="mt-10 grid gap-2.5">
-          <Link
-            to="/settings"
-            className="panel flex items-center gap-3 rounded-2xl px-4 py-3.5 transition hover:bg-muted/40"
-          >
-            <Settings className="h-5 w-5 text-primary" />
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm">Settings</p>
-              <p className="text-xs text-muted-foreground">
-                Privacy, notifications, appearance
-              </p>
-            </div>
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-          </Link>
-          <Link
-            to="/contacts"
-            className="panel flex items-center gap-3 rounded-2xl px-4 py-3.5 transition hover:bg-muted/40"
-          >
-            <User className="h-5 w-5 text-primary" />
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm">Find People</p>
-              <p className="text-xs text-muted-foreground">
-                Search by name or @username
-              </p>
-            </div>
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-          </Link>
-          <Link
-            to="/starred"
-            className="panel flex items-center gap-3 rounded-2xl px-4 py-3.5 transition hover:bg-muted/40"
-          >
-            <Star className="h-5 w-5 text-primary" />
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm">Starred messages</p>
-              <p className="text-xs text-muted-foreground">Your saved favorites</p>
-            </div>
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-          </Link>
-          <Link
-            to="/devices"
-            className="panel flex items-center gap-3 rounded-2xl px-4 py-3.5 transition hover:bg-muted/40"
-          >
-            <Smartphone className="h-5 w-5 text-primary" />
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm">Devices</p>
-              <p className="text-xs text-muted-foreground">
-                Manage where you're signed in
-              </p>
-            </div>
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-          </Link>
-          <Link
-            to="/blocked"
-            className="panel flex items-center gap-3 rounded-2xl px-4 py-3.5 transition hover:bg-muted/40"
-          >
-            <ShieldBan className="h-5 w-5 text-primary" />
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm">Blocked contacts</p>
-              <p className="text-xs text-muted-foreground">
-                People who can't reach you
-              </p>
-            </div>
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-          </Link>
-        </div>
       </PageFrame>
     </AppShell>
   );

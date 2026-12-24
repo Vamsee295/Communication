@@ -1,3 +1,4 @@
+import { UserAvatar } from "@/components/user-avatar";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -433,10 +434,10 @@ export function GroupInfoSheet({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/40 animate-fade-in" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="glass w-full max-w-lg rounded-t-3xl sm:rounded-2xl border border-border bg-card p-5 shadow-ink animate-scale-in max-h-[90vh] overflow-hidden flex flex-col"
+        className="flex h-full w-full animate-panel-in flex-col overflow-hidden bg-card px-5 pb-4 pt-4 shadow-lg sm:max-w-[420px]"
       >
         {/* Top Header Bar */}
         <div className="flex items-center justify-between pb-3 border-b border-border/50">
@@ -450,7 +451,7 @@ export function GroupInfoSheet({
                 <ArrowLeft className="h-4 w-4" />
               </button>
             )}
-            <h3 className="text-lg font-bold text-foreground capitalize">
+            <h3 className="text-lg font-semibold text-foreground capitalize">
               {currentView === "overview" && "Group Info"}
               {currentView === "permissions" && "Group Permissions"}
               {currentView === "restrictions" && "Member Exceptions"}
@@ -470,18 +471,16 @@ export function GroupInfoSheet({
           {currentView === "overview" && (
             <>
               {/* Group Identity Card */}
-              <div className="flex flex-col items-center text-center p-4 rounded-2xl bg-surface-2/40 border border-border/40">
+              <div className="flex flex-col items-center p-4 text-center">
                 <div className="relative mb-3">
-                  <div className="grid h-20 w-20 place-items-center rounded-full bg-gradient-to-tr from-primary/30 to-primary/10 border-2 border-primary/20 text-primary font-bold text-2xl shadow-sm">
-                    {initialTitle.charAt(0).toUpperCase()}
-                  </div>
+                  <UserAvatar avatarUrl={initialAvatarUrl} name={initialTitle} size="h-24 w-24 text-4xl" />
                   {isOwner && (
                     <div className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-amber-500 text-white shadow" title="You are the Owner">
                       <Crown className="h-3.5 w-3.5" />
                     </div>
                   )}
                   {!isOwner && isAdmin && (
-                    <div className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-primary text-white shadow" title="You are an Admin">
+                    <div className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground shadow" title="You are an Admin">
                       <Shield className="h-3.5 w-3.5" />
                     </div>
                   )}
@@ -511,7 +510,7 @@ export function GroupInfoSheet({
                   </div>
                 ) : (
                   <div className="flex items-center justify-center gap-1.5 mb-1">
-                    <h2 className="text-xl font-bold tracking-tight text-foreground">{titleDraft}</h2>
+                    <h2 className="text-xl font-semibold tracking-tight text-foreground">{titleDraft}</h2>
                     {canEditInfo && (
                       <button
                         onClick={() => setEditTitle(true)}
@@ -612,7 +611,7 @@ export function GroupInfoSheet({
                     className="flex w-full items-center justify-between p-3.5 hover:bg-surface-2/60 transition text-left"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-teal/15 text-teal">
+                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary/15 text-primary">
                         <LinkIcon className="h-4 w-4" />
                       </div>
                       <div>
@@ -644,7 +643,7 @@ export function GroupInfoSheet({
               {/* Members Section */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  <h4 className="text-xs font-semibold text-muted-foreground">
                     Members ({members.length})
                   </h4>
                   {canPerformGroupAction(myRole, "add_members", groupPermissions) && !addMode && (
@@ -678,7 +677,7 @@ export function GroupInfoSheet({
                                   pickedFriendId === friendId ? "bg-primary/20 ring-1 ring-primary text-primary font-semibold" : "hover:bg-muted/60",
                                 ].join(" ")}
                               >
-                                <div className="grid h-7 w-7 place-items-center rounded-full bg-primary/20 font-bold text-primary text-xs">
+                                <div className="grid h-7 w-7 place-items-center rounded-full bg-primary/20 font-semibold text-primary text-xs">
                                   {name.charAt(0).toUpperCase()}
                                 </div>
                                 <span className="truncate flex-1">{name}</span>
@@ -721,7 +720,7 @@ export function GroupInfoSheet({
                 </div>
 
                 {/* Member List */}
-                <ul className="space-y-1 max-h-56 overflow-y-auto pr-1">
+                <ul className="space-y-1">
                   {filteredMembers.map((m) => {
                     const name = m.display_name ?? m.username ?? "Ghost";
                     const isMe = m.id === meId;
@@ -732,16 +731,14 @@ export function GroupInfoSheet({
                       <li key={m.id} className="flex items-center justify-between p-2.5 rounded-xl hover:bg-surface-2/50 transition">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="relative">
-                            <div className="grid h-9 w-9 place-items-center rounded-full bg-primary/15 font-bold text-primary text-xs shrink-0">
-                              {name.charAt(0).toUpperCase()}
-                            </div>
+                            <UserAvatar avatarUrl={m.avatar_url} name={name} />
                             {memberRole === "owner" && (
                               <div className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-amber-500 text-white" title="Owner">
                                 <Crown className="h-2.5 w-2.5" />
                               </div>
                             )}
                             {memberRole === "admin" && (
-                              <div className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-primary text-white" title="Admin">
+                              <div className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground" title="Admin">
                                 <Shield className="h-2.5 w-2.5" />
                               </div>
                             )}
@@ -752,12 +749,12 @@ export function GroupInfoSheet({
                                 {name} {isMe && <span className="text-xs text-muted-foreground font-normal">(you)</span>}
                               </p>
                               {memberRole === "owner" && (
-                                <span className="rounded-full bg-amber-500/15 text-amber-600 px-1.5 py-0.2 text-[10px] font-bold">
+                                <span className="rounded-full bg-amber-500/15 text-amber-600 px-1.5 py-0.2 text-[11px] font-semibold">
                                   Owner
                                 </span>
                               )}
                               {memberRole === "admin" && (
-                                <span className="rounded-full bg-primary/15 text-primary px-1.5 py-0.2 text-[10px] font-bold">
+                                <span className="rounded-full bg-primary/15 text-primary px-1.5 py-0.2 text-[11px] font-semibold">
                                   Admin
                                 </span>
                               )}
@@ -844,7 +841,7 @@ export function GroupInfoSheet({
 
               {/* Shared Media Section */}
               <div className="pt-2 border-t border-border/50">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
+                <h4 className="text-xs font-semibold text-muted-foreground mb-3">
                   Shared Media & Files
                 </h4>
                 <SharedMediaGallery
@@ -923,7 +920,7 @@ export function GroupInfoSheet({
                       >
                         <span
                           className={[
-                            "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-ink-sm ring-0 transition duration-200 ease-in-out",
+                            "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
                             currentVal ? "translate-x-5" : "translate-x-0",
                           ].join(" ")}
                         />
@@ -967,7 +964,7 @@ export function GroupInfoSheet({
                       <li key={res.id} className="p-3.5 rounded-2xl bg-surface-2/40 border border-border/50 space-y-2">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <div className="grid h-8 w-8 place-items-center rounded-full bg-amber-500/15 text-amber-600 font-bold text-xs">
+                            <div className="grid h-8 w-8 place-items-center rounded-full bg-amber-500/15 text-amber-600 font-semibold text-xs">
                               {name.charAt(0).toUpperCase()}
                             </div>
                             <div>
@@ -1006,7 +1003,7 @@ export function GroupInfoSheet({
                             {restrictedActions.map((act) => (
                               <span
                                 key={act}
-                                className="px-2 py-0.5 rounded-full bg-destructive/10 text-destructive text-[10px] font-medium"
+                                className="px-2 py-0.5 rounded-full bg-destructive/10 text-destructive text-[11px] font-medium"
                               >
                                 No {ACTION_LABELS[act].label}
                               </span>
@@ -1025,11 +1022,11 @@ export function GroupInfoSheet({
           {currentView === "edit-restriction" && selectedRestrictedMember && (
             <div className="space-y-4">
               <div className="flex items-center gap-3 p-3 rounded-2xl bg-surface-2/40 border border-border/50">
-                <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/20 font-bold text-primary text-sm">
+                <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/20 font-semibold text-primary text-sm">
                   {(selectedRestrictedMember.display_name ?? selectedRestrictedMember.username ?? "M").charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-foreground">
+                  <p className="text-sm font-semibold text-foreground">
                     {selectedRestrictedMember.display_name ?? selectedRestrictedMember.username}
                   </p>
                   <p className="text-xs text-muted-foreground">Customize restrictions for this member</p>
@@ -1038,7 +1035,7 @@ export function GroupInfoSheet({
 
               {/* Duration selector */}
               <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground block mb-2">
+                <label className="text-xs font-semibold text-muted-foreground block mb-2">
                   Duration
                 </label>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -1087,7 +1084,7 @@ export function GroupInfoSheet({
                       >
                         <span
                           className={[
-                            "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-ink-sm ring-0 transition duration-200 ease-in-out",
+                            "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
                             allows ? "translate-x-4" : "translate-x-0",
                           ].join(" ")}
                         />
@@ -1181,7 +1178,7 @@ export function GroupInfoSheet({
                           <span>Uses: <strong>{link.use_count}</strong> {link.max_uses ? `/ ${link.max_uses}` : ""}</span>
                           {isRevoked && <span className="text-destructive font-semibold">Revoked</span>}
                           {isExpired && !isRevoked && <span className="text-amber-600 font-semibold">Expired</span>}
-                          {!isRevoked && !isExpired && <span className="text-teal font-semibold">Active</span>}
+                          {!isRevoked && !isExpired && <span className="text-primary font-semibold">Active</span>}
                         </div>
                       </li>
                     );
@@ -1228,7 +1225,7 @@ export function GroupInfoSheet({
                           <p className="text-foreground">
                             <strong className="font-semibold">{actorName}</strong> {actionText}
                           </p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">
+                          <p className="text-[11px] text-muted-foreground mt-0.5">
                             {new Date(act.created_at).toLocaleString()}
                           </p>
                         </div>

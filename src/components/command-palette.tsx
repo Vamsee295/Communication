@@ -97,7 +97,7 @@ export function CommandPalette() {
       onClick={() => setOpen(false)}
     >
       <div
-        className="glass animate-rise-in w-full max-w-lg overflow-hidden rounded-2xl shadow-ink"
+        className="bg-card animate-rise-in w-full max-w-lg overflow-hidden rounded-2xl shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
@@ -124,7 +124,7 @@ export function CommandPalette() {
             placeholder="Search chats or type a command"
             className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
-          <kbd className="rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
+          <kbd className="rounded border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">
             Esc
           </kbd>
         </div>

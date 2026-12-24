@@ -1,12 +1,11 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Loader2, ChevronLeft } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { authService } from "@/lib/auth/session";
-import { getSignupErrorMessage } from "@/lib/auth/auth-error";
-import { GhostMark } from "@/components/app-shell";
-
+import { getSigninErrorMessage, getSignupErrorMessage, isEmailNotConfirmed } from "@/lib/auth/auth-error";
+import { AuthCard, AuthField, AuthSubmit, MIN_PASSWORD_LENGTH } from "@/components/auth-card";
 import { popRevocationReason } from "@/lib/auth/session-revocation";
 import { rotateDeviceKey } from "@/lib/device-key";
 
@@ -24,22 +23,26 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
-  const search = Route.useSearch();
+  const { mode = "signin" } = Route.useSearch();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">(search.mode ?? "signup");
   const [email, setEmail] = useState("");
-  const [step, setStep] = useState<"email" | "code">("email");
-  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  /** Address waiting for confirmation: swaps the form for "check your email". */
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [githubLoading, setGithubLoading] = useState(false);
 
+  const signup = mode === "signup";
+  const confirmUrl = () => `${window.location.origin}/auth`;
+
   useEffect(() => {
     const reason = popRevocationReason();
-    if (reason) {
-      toast.warning(reason);
-    }
+    if (reason) toast.warning(reason);
 
+    // Covers a session that already exists and one arriving from a confirmation or OAuth link.
     authService.getSession().then(({ data }) => {
       if (data.session && !reason) navigate({ to: "/chats", replace: true });
     });
@@ -47,50 +50,60 @@ function AuthPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmedEmail = email.trim().toLowerCase();
+    setError(null);
+    const address = email.trim().toLowerCase();
 
-    if (step === "email") {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-        toast.error("Enter a valid email address.");
-        return;
-      }
-      setLoading(true);
-      try {
-        const { error } = await authService.sendEmailCode(trimmedEmail);
-        if (error) {
-          toast.error(codeErrorMessage(error));
-          return;
-        }
-        setStep("code");
-        setCode("");
-        toast.success("Code sent", { description: `Check ${trimmedEmail} for your sign-in code.` });
-      } catch (err) {
-        const errInfo = getSignupErrorMessage(err);
-        toast.error(errInfo.title, { description: errInfo.message });
-      } finally {
-        setLoading(false);
-      }
+    if (signup && password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`);
+      return;
+    }
+    if (signup && password !== confirm) {
+      setError("The passwords don't match.");
       return;
     }
 
-    const token = code.replace(/\D/g, "");
-    if (token.length < 6) {
-      toast.error("Enter the code from your email.");
-      return;
-    }
     setLoading(true);
     try {
+      // Before signing in: a key revoked earlier would get the new session signed out again.
       rotateDeviceKey();
-      const { error } = await authService.verifyEmailCode(trimmedEmail, token);
-      if (error) {
-        toast.error(codeErrorMessage(error));
-        return;
+      if (signup) {
+        const { data, error } = await authService.signUpWithPassword(address, password, confirmUrl());
+        if (error) {
+          setError(getSignupErrorMessage(error).message);
+          return;
+        }
+        // Supabase answers the same way for an address that already has an account, and so do we:
+        // saying otherwise would let anyone check who uses Ghostline.
+        if (!data.session) {
+          setUnconfirmed(address);
+          return;
+        }
+      } else {
+        const { error } = await authService.signInWithPassword(address, password);
+        if (error) {
+          if (isEmailNotConfirmed(error)) setUnconfirmed(address);
+          else setError(getSigninErrorMessage(error));
+          return;
+        }
       }
       // The /_authenticated guard sends accounts without a username to onboarding.
       navigate({ to: "/chats", replace: true });
     } catch (err) {
-      const errInfo = getSignupErrorMessage(err);
-      toast.error(errInfo.title, { description: errInfo.message });
+      setError(getSignupErrorMessage(err).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resend = async () => {
+    if (!unconfirmed) return;
+    setLoading(true);
+    try {
+      const { error } = await authService.resendVerificationEmail(unconfirmed, confirmUrl());
+      if (error) toast.error(getSignupErrorMessage(error).message);
+      else toast.success("Confirmation email sent");
+    } catch (err) {
+      toast.error(getSignupErrorMessage(err).message);
     } finally {
       setLoading(false);
     }
@@ -120,236 +133,146 @@ function AuthPage() {
     }
   };
 
+  if (unconfirmed) {
+    return (
+      <AuthCard
+        title="Check your email"
+        subtitle={`If ${unconfirmed} is new to Ghostline, we've sent a link to confirm it. Open the link to finish.`}
+      >
+        <AuthSubmit type="button" onClick={resend} loading={loading}>
+          Resend email
+        </AuthSubmit>
+        <p className="mt-5 text-center text-sm text-muted-foreground">
+          Already have an account?{" "}
+          <Link
+            to="/auth"
+            search={{ mode: "signin" }}
+            onClick={() => setUnconfirmed(null)}
+            className="font-semibold text-primary hover:underline"
+          >
+            Sign in
+          </Link>{" "}
+          or{" "}
+          <Link to="/forgot-password" className="font-semibold text-primary hover:underline">
+            reset your password
+          </Link>
+        </p>
+      </AuthCard>
+    );
+  }
+
   return (
-    <main className="flex min-h-screen font-sans">
-      
-      {/* Left Panel - Branding (Hidden on mobile, pristine split-screen on desktop) */}
-      <div className="hidden lg:flex w-1/2 flex-col justify-between bg-paper-2 p-12 lg:p-16 border-r-2 border-ink-line relative overflow-hidden isolate">
-         
-         <div className="relative z-10 inline-flex items-center gap-3">
-           <div className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-ink-line bg-primary text-primary-foreground shadow-ink-sm">
-             <GhostMark className="h-[26px] w-[26px]" />
-           </div>
-           <span className="font-display-title text-[26px] text-foreground">Ghostline</span>
-         </div>
-         
-         <div className="relative z-10 mb-16 max-w-[480px]">
-           <p className="font-hand mb-3 text-2xl text-muted-foreground">hi, welcome in ↓</p>
-           <h1 className="font-display-title mb-6 text-[64px] text-foreground xl:text-[80px]">
-             A quieter place
-             <br />
-             for talks that <span className="clay-block">matter.</span>
-           </h1>
-           <p className="text-[17px] text-muted-foreground leading-relaxed">
-             Built for real connections. Join Ghostline to connect with the people you care about, privately and securely.
-           </p>
-         </div>
+    <AuthCard
+      title={signup ? "Create your account" : "Sign in to Ghostline"}
+      subtitle={signup ? "Private messages and calls with your friends." : "Welcome back."}
+    >
+      <form onSubmit={handleSubmit} className="grid gap-4">
+        <AuthField
+          id="auth-email"
+          label="Email address"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          placeholder="name@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <AuthField
+          id="auth-password"
+          label="Password"
+          type="password"
+          autoComplete={signup ? "new-password" : "current-password"}
+          placeholder={signup ? `At least ${MIN_PASSWORD_LENGTH} characters` : undefined}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        {signup ? (
+          <AuthField
+            id="auth-confirm"
+            label="Confirm password"
+            type="password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+        ) : (
+          <Link
+            to="/forgot-password"
+            className="-mt-1 justify-self-end text-sm font-medium text-primary hover:underline"
+          >
+            Forgot password?
+          </Link>
+        )}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <AuthSubmit loading={loading}>{signup ? "Create account" : "Sign in"}</AuthSubmit>
+      </form>
 
-         {/* Bottom subtle trust indicator */}
-         <div className="mono-caps relative z-10 flex items-center gap-2 text-muted-foreground">
-           <span>Private by design</span>
-           <span>·</span>
-           <span>Zero tracking</span>
-         </div>
+      <p className="mt-5 text-center text-sm text-muted-foreground">
+        {signup ? "Already have an account?" : "New to Ghostline?"}{" "}
+        <Link
+          to="/auth"
+          search={{ mode: signup ? "signin" : "signup" }}
+          onClick={() => {
+            setError(null);
+            setConfirm("");
+          }}
+          className="font-semibold text-primary hover:underline"
+        >
+          {signup ? "Sign in" : "Create an account"}
+        </Link>
+      </p>
+
+      {/* OAuth Divider */}
+      <div className="mt-7 flex items-center gap-4">
+        <div className="h-px flex-1 bg-border" />
+        <span className="text-[13px] text-muted-foreground">Or continue with</span>
+        <div className="h-px flex-1 bg-border" />
       </div>
 
-      {/* Right Panel - Focused Authentication Screen */}
-      <div className="flex w-full lg:w-1/2 flex-col justify-center items-center px-5 sm:px-8 py-8 sm:py-12 relative min-h-screen overflow-y-auto">
-         
-         {/* Back to the email step (code step only) */}
-         {step === "code" && (
-           <div className="w-full max-w-[400px] flex items-center justify-between mb-4">
-             <button
-               id="auth-go-back"
-               type="button"
-               onClick={() => setStep("email")}
-               className="ink-btn flex h-11 w-11 items-center justify-center bg-card text-foreground"
-               aria-label="Use a different email"
-             >
-               <ChevronLeft className="h-5 w-5" />
-             </button>
-             <div className="h-11 w-11" aria-hidden />
-           </div>
-         )}
-
-         {/* Form Wrapper */}
-         <div className="w-full max-w-[400px] animate-in fade-in slide-in-from-bottom-3 duration-500 ease-out fill-mode-both">
-           
-           {/* Mobile Centered Ghostline Branding */}
-           <div className="lg:hidden flex items-center justify-center mb-6">
-             <div className="inline-flex items-center gap-2.5">
-               <div className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-ink-line bg-primary text-primary-foreground shadow-ink-sm">
-                 <GhostMark className="h-6 w-6" />
-               </div>
-               <span className="font-display-title text-[26px] text-foreground">Ghostline</span>
-             </div>
-           </div>
-
-           {/* Title & Subtitle */}
-           <div className="mb-7 text-center lg:text-left">
-              <h2 className="font-display-title text-[44px] text-foreground">
-                {mode === "signin" ? "Welcome back" : "Create an account"}
-              </h2>
-              <p className="mt-1.5 text-[14.5px] text-muted-foreground">
-                {step === "code"
-                  ? `Enter the code we sent to ${email.trim()}.`
-                  : mode === "signin"
-                    ? "We'll email you a code to sign in. No password needed."
-                    : "Start your private conversations today. No password needed."}
-              </p>
-           </div>
-
-           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-             {step === "email" ? (
-               <div>
-                 <label htmlFor="auth-email" className="block text-[13.5px] font-medium text-foreground mb-1.5 text-left">
-                   Email address
-                 </label>
-                 <input
-                   id="auth-email"
-                   type="email"
-                   autoComplete="email"
-                   inputMode="email"
-                   placeholder="name@example.com"
-                   value={email}
-                   onChange={(e) => setEmail(e.target.value)}
-                   className="h-[50px] w-full rounded-xl border-2 border-input bg-card px-4 text-[16px] text-foreground outline-none placeholder:text-muted-foreground transition-all focus:border-ink-line focus:shadow-ink-sm"
-                   required
-                 />
-               </div>
-             ) : (
-               <div>
-                 <label htmlFor="auth-code" className="block text-[13.5px] font-medium text-foreground mb-1.5 text-left">
-                   Sign-in code
-                 </label>
-                 <input
-                   id="auth-code"
-                   type="text"
-                   autoComplete="one-time-code"
-                   inputMode="numeric"
-                   maxLength={10}
-                   placeholder="123456"
-                   value={code}
-                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                   className="h-[50px] w-full rounded-xl border-2 border-input bg-card px-4 font-mono text-[20px] tracking-[0.4em] text-foreground outline-none placeholder:text-muted-foreground placeholder:tracking-[0.4em] transition-all focus:border-ink-line focus:shadow-ink-sm"
-                   autoFocus
-                   required
-                 />
-                 <button
-                   type="button"
-                   disabled={loading}
-                   onClick={() => setStep("email")}
-                   className="mt-2 py-1 text-[13px] font-medium text-primary hover:underline disabled:opacity-60"
-                 >
-                   Wrong email or no code? Send a new one
-                 </button>
-               </div>
-             )}
-
-             {/* Submit CTA */}
-             <button
-               id="auth-submit"
-               type="submit"
-               disabled={loading}
-               className="ink-btn label-caps mt-2 flex h-[52px] w-full items-center justify-center bg-primary text-[17px] text-primary-foreground disabled:opacity-60"
-             >
-               {loading ? (
-                 <span className="flex items-center gap-2">
-                   <Loader2 className="h-5 w-5 animate-spin" />
-                   {step === "email" ? "Sending code..." : "Checking code..."}
-                 </span>
-               ) : step === "email" ? (
-                 "Email me a code"
-               ) : mode === "signup" ? (
-                 "Create account"
-               ) : (
-                 "Sign in"
-               )}
-             </button>
-           </form>
-
-           {/* Mode Toggle Link */}
-           <div className="mt-5 text-center">
-             <button
-               id="auth-toggle-mode"
-               type="button"
-               onClick={() => {
-                 setMode(mode === "signup" ? "signin" : "signup");
-               }}
-               className="text-[14.5px] text-muted-foreground hover:text-foreground transition-colors py-1"
-             >
-               {mode === "signup" ? (
-                 <>Already have an account? <span className="font-semibold text-primary hover:underline ml-1">Sign in</span></>
-               ) : (
-                 <>Don't have an account? <span className="font-semibold text-primary hover:underline ml-1">Create an account</span></>
-               )}
-             </button>
-           </div>
-           
-           {/* OAuth Divider */}
-           <div className="mt-7 flex items-center gap-4">
-             <div className="h-px flex-1 bg-border" />
-             <span className="mono-caps text-[10px] text-muted-foreground">Or continue with</span>
-             <div className="h-px flex-1 bg-border" />
-           </div>
-
-           {/* OAuth Actions */}
-           <div className="mt-6 grid grid-cols-2 gap-3">
-             <button
-               type="button"
-               onClick={handleGoogle}
-               disabled={googleLoading || githubLoading || loading}
-               className="ink-btn flex h-12 w-full items-center justify-center gap-2 bg-card disabled:opacity-60"
-               aria-label="Continue with Google"
-             >
-               {googleLoading ? (
-                 <>
-                   <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                   <span className="text-[14px] font-medium text-foreground">Connecting...</span>
-                 </>
-               ) : (
-                 <>
-                   <GoogleIcon />
-                   <span className="text-[14px] font-semibold text-foreground">Google</span>
-                 </>
-               )}
-             </button>
-             
-             <button
-               type="button"
-               onClick={handleGithub}
-               disabled={googleLoading || githubLoading || loading}
-               className="ink-btn flex h-12 w-full items-center justify-center gap-2 bg-card disabled:opacity-60"
-               aria-label="Continue with GitHub"
-             >
-               {githubLoading ? (
-                 <>
-                   <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                   <span className="text-[14px] font-medium text-foreground">Connecting...</span>
-                 </>
-               ) : (
-                 <>
-                   <GithubIcon />
-                   <span className="text-[14px] font-semibold text-foreground">GitHub</span>
-                 </>
-               )}
-             </button>
-           </div>
-         </div>
-
+      {/* OAuth Actions */}
+      <div className="mt-6 grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={handleGoogle}
+          disabled={googleLoading || githubLoading || loading}
+          className="rounded-full transition active:scale-95 flex h-12 w-full items-center justify-center gap-2 bg-surface-2 disabled:opacity-60"
+          aria-label="Continue with Google"
+        >
+          {googleLoading ? (
+            <>
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              <span className="text-[14px] font-medium text-foreground">Connecting...</span>
+            </>
+          ) : (
+            <>
+              <GoogleIcon />
+              <span className="text-[14px] font-semibold text-foreground">Google</span>
+            </>
+          )}
+        </button>
+        
+        <button
+          type="button"
+          onClick={handleGithub}
+          disabled={googleLoading || githubLoading || loading}
+          className="rounded-full transition active:scale-95 flex h-12 w-full items-center justify-center gap-2 bg-surface-2 disabled:opacity-60"
+          aria-label="Continue with GitHub"
+        >
+          {githubLoading ? (
+            <>
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              <span className="text-[14px] font-medium text-foreground">Connecting...</span>
+            </>
+          ) : (
+            <>
+              <GithubIcon />
+              <span className="text-[14px] font-semibold text-foreground">GitHub</span>
+            </>
+          )}
+        </button>
       </div>
-    </main>
+    </AuthCard>
   );
-}
-
-function codeErrorMessage(error: unknown): string {
-  console.error("[auth code failure]", error);
-  const raw = error instanceof Error ? error.message : String((error as { message?: unknown } | null)?.message ?? "");
-  const msg = raw.toLowerCase();
-  if (msg.includes("expired") || msg.includes("invalid") || msg.includes("token")) return "That code is wrong or has expired.";
-  if (msg.includes("rate") || msg.includes("security purposes") || msg.includes("too many")) return "Too many attempts. Wait a minute and try again.";
-  if (msg.includes("fetch") || msg.includes("network")) return "Check your connection and try again.";
-  return "Something went wrong. Please try again.";
 }
 
 function GoogleIcon() {

@@ -29,7 +29,6 @@ type MenuItem = {
   run: () => void;
   danger?: boolean;
   divider?: boolean;
-  accent?: boolean;
 };
 
 export function ChatHeader({
@@ -78,7 +77,7 @@ export function ChatHeader({
   const noun = isGroup ? "Group" : "Chat";
 
   const items: MenuItem[] = [
-    { icon: isGroup ? Info : User, label: isGroup ? "Group info & members" : "View profile", run: onOpenInfo, accent: true },
+    { icon: isGroup ? Info : User, label: isGroup ? "Group info & members" : "View profile", run: onOpenInfo },
     { icon: Search, label: `Search in ${noun.toLowerCase()}`, run: onOpenSearch },
     { icon: Pin, label: "Pinned messages", run: onViewPins },
     { icon: isMuted ? BellOff : Bell, label: isMuted ? "Unmute notifications" : "Mute notifications", run: onToggleMute },
@@ -95,47 +94,38 @@ export function ChatHeader({
   ];
 
   const iconBtn =
-    "grid h-10 w-10 shrink-0 place-items-center rounded-xl text-foreground transition hover:bg-accent disabled:opacity-35 disabled:hover:bg-transparent";
+    "grid h-10 w-10 shrink-0 place-items-center rounded-full text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-35";
 
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-1 border-b-2 border-ink-line bg-background/90 px-2 py-2 backdrop-blur-md sm:gap-1.5 sm:px-3">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-0.5 border-b border-border bg-background px-2 sm:px-3">
       <button
         onClick={onBack}
-        className="ink-btn grid h-10 w-10 shrink-0 place-items-center bg-card lg:hidden"
+        className={`${iconBtn} lg:hidden`}
         aria-label="Back to chats"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <ArrowLeft className="h-5 w-5" />
       </button>
 
       <button
         type="button"
-        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1.5 py-1 text-left transition hover:bg-accent/60"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1 py-1 text-left"
         onClick={onOpenInfo}
       >
         <UserAvatar
           avatarUrl={avatarUrl}
           name={title}
           size="h-10 w-10"
-          shape={isGroup ? "square" : "circle"}
           online={!isGroup && isOnline}
           fallback={isGroup ? <UsersRound className="h-5 w-5" aria-label="Group chat" /> : undefined}
         />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold text-foreground">{title}</span>
-          <span className="block truncate text-[11px] text-muted-foreground">{subtitle}</span>
+          <span className="block truncate text-base font-medium text-foreground">{title}</span>
+          <span className="block truncate text-[13px] text-muted-foreground">{subtitle}</span>
         </span>
       </button>
 
-      <button
-        onClick={() => setPrivacyOpen((v) => !v)}
-        className="hidden shrink-0 items-center gap-1.5 rounded-full border-2 border-ink-line bg-card px-2.5 py-1 sm:flex"
-        aria-label="Privacy information"
-      >
-        <Lock className="h-3 w-3 text-teal" />
-        <span className="font-mono text-[10px] uppercase tracking-wider text-foreground">Private</span>
-      </button>
       <button onClick={onOpenSearch} className={`${iconBtn} hidden sm:grid`} aria-label="Search in chat">
-        <Search className="h-4 w-4" />
+        <Search className="h-5 w-5" />
       </button>
       <button
         onClick={() => onCall("voice")}
@@ -144,7 +134,7 @@ export function ChatHeader({
         className={iconBtn}
         aria-label="Voice call"
       >
-        <Phone className="h-4 w-4" />
+        <Phone className="h-5 w-5" />
       </button>
       <button
         onClick={() => onCall("video")}
@@ -153,16 +143,7 @@ export function ChatHeader({
         className={iconBtn}
         aria-label="Video call"
       >
-        <Video className="h-4 w-4" />
-      </button>
-      <button
-        onClick={onToggleVanish}
-        title={vanishActive ? "Exit vanish mode" : "Vanish mode"}
-        aria-label={vanishActive ? "Exit vanish mode" : "Enter vanish mode"}
-        aria-pressed={vanishActive}
-        className={`${iconBtn} hidden sm:grid ${vanishActive ? "!bg-foreground !text-background" : ""}`}
-      >
-        <Moon className="h-4 w-4" />
+        <Video className="h-5 w-5" />
       </button>
       <button
         onClick={() => setMenuOpen((v) => !v)}
@@ -170,14 +151,14 @@ export function ChatHeader({
         aria-label="More options"
         aria-expanded={menuOpen}
       >
-        <MoreVertical className="h-4 w-4" />
+        <MoreVertical className="h-5 w-5" />
       </button>
 
       {privacyOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setPrivacyOpen(false)} />
-          <div className="ink-card absolute right-3 top-[60px] z-50 w-72 p-4 text-[12px] leading-relaxed text-muted-foreground">
-            <p className="mono-caps mb-1.5 text-teal">How this chat is protected</p>
+          <div className="absolute right-3 top-[60px] z-50 w-72 animate-scale-in rounded-xl border border-border bg-popover p-4 text-sm leading-relaxed text-muted-foreground shadow-lg">
+            <p className="mb-1 font-semibold text-foreground">How this chat is protected</p>
             Voice and video calls connect peer-to-peer and are encrypted in transit (DTLS-SRTP). They
             are never recorded. Messages are encrypted in transit and only members of this
             conversation can read them. End-to-end encryption for messages is not enabled yet.
@@ -190,7 +171,7 @@ export function ChatHeader({
           <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
           <div
             role="menu"
-            className="animate-scale-in absolute right-3 top-[60px] z-50 w-60 overflow-hidden rounded-2xl border-2 border-ink-line bg-popover py-1.5 shadow-ink"
+            className="absolute right-3 top-[60px] z-50 w-60 animate-scale-in overflow-hidden rounded-xl border border-border bg-popover py-2 shadow-lg"
           >
             {items.map((it) => (
               <div key={it.label}>
@@ -202,16 +183,16 @@ export function ChatHeader({
                     it.run();
                   }}
                   className={[
-                    "flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] transition",
+                    "flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm",
                     it.danger
-                      ? "font-medium text-destructive hover:bg-destructive/10"
-                      : "text-foreground hover:bg-accent",
+                      ? "text-destructive hover:bg-destructive/10"
+                      : "text-foreground hover:bg-surface-2",
                   ].join(" ")}
                 >
                   <it.icon
                     className={[
                       "h-4 w-4",
-                      it.danger ? "" : it.accent ? "text-primary" : "text-muted-foreground",
+                      it.danger ? "" : "text-muted-foreground",
                     ].join(" ")}
                   />
                   {it.label}

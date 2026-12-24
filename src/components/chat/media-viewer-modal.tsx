@@ -179,7 +179,7 @@ export function MediaViewerModal({
               e.stopPropagation();
               goPrev();
             }}
-            className="absolute left-3 sm:left-6 z-20 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white/90 hover:bg-black/90 hover:text-white shadow-ink-sm transition-transform active:scale-90"
+            className="absolute left-3 sm:left-6 z-20 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white/90 hover:bg-black/90 hover:text-white shadow-sm transition-transform active:scale-90"
             aria-label="Previous"
           >
             <ChevronLeft className="h-6 w-6" />
@@ -225,7 +225,7 @@ export function MediaViewerModal({
             <video
               src={currentUrl}
               controls
-              className="max-h-[80vh] max-w-[90vw] rounded-xl shadow-ink"
+              className="max-h-[80vh] max-w-[90vw] rounded-xl shadow-lg"
               autoPlay
               onClick={(e) => e.stopPropagation()}
             />
@@ -247,7 +247,7 @@ export function MediaViewerModal({
                 type="button"
                 onClick={handleDownload}
                 disabled={isDownloading}
-                className="mt-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-ink-sm hover:opacity-90 transition-opacity"
+                className="mt-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90 transition-opacity"
               >
                 {isDownloading ? "Downloading…" : "Download file"}
               </button>
@@ -267,7 +267,7 @@ export function MediaViewerModal({
               e.stopPropagation();
               goNext();
             }}
-            className="absolute right-3 sm:right-6 z-20 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white/90 hover:bg-black/90 hover:text-white shadow-ink-sm transition-transform active:scale-90"
+            className="absolute right-3 sm:right-6 z-20 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white/90 hover:bg-black/90 hover:text-white shadow-sm transition-transform active:scale-90"
             aria-label="Next"
           >
             <ChevronRight className="h-6 w-6" />
@@ -299,7 +299,7 @@ export function MediaViewerModal({
                 <img src={urls[att.id]} alt="" className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-white/10">
-                  <span className="text-[10px] text-white/80 font-bold">
+                  <span className="text-[11px] text-white/80 font-semibold">
                     {att.mime_type.split("/")[1]?.toUpperCase().slice(0, 3)}
                   </span>
                 </div>

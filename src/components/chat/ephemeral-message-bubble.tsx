@@ -1,15 +1,13 @@
+import { Moon } from "lucide-react";
+
 /**
  * EphemeralMessageBubble — renders a single ephemeral (Vanish Mode) message.
  *
- * Visually distinct from normal messages:
- *   - Deep navy / soft-blue tint
- *   - 🌙 indicator (outgoing mine) or just navy (incoming)
- *   - Subtle fade-in animation
- *   - No reaction/receipt/edit controls — ephemeral only
+ * Same shape as a normal bubble but inverted, with a moon by the time.
+ * No reactions, receipts or editing: ephemeral only.
  *
  * IMPORTANT: These bubbles must never interact with Neon persistent state.
  */
-
 
 interface EphemeralMessageBubbleProps {
   message: { id: string; created_at: string; sender_name?: string; body: string };
@@ -26,50 +24,15 @@ export function EphemeralMessageBubble({ message, mine, showName }: EphemeralMes
 
   return (
     <li
-      className={[
-        "flex",
-        mine ? "justify-end" : "justify-start",
-        "animate-vanish-arrive",
-      ].join(" ")}
+      className={["mt-1 flex animate-rise-in px-2", mine ? "justify-end" : "justify-start"].join(" ")}
       aria-label={`Vanish message from ${mine ? "you" : message.sender_name}: ${message.body}`}
     >
-      <div
-        className="max-w-[75%] rounded-2xl px-3.5 py-2.5"
-        style={
-          mine
-            ? {
-                background: "linear-gradient(135deg, #0f2f5a 0%, #153a6e 100%)",
-                borderRadius: "18px 18px 4px 18px",
-                boxShadow: "0 2px 12px rgba(200,96,58,0.18)",
-              }
-            : {
-                background: "rgba(11,27,51,0.85)",
-                border: "1px solid rgba(200,96,58,0.18)",
-                borderRadius: "18px 18px 18px 4px",
-              }
-        }
-      >
-        {showName && !mine && (
-          <p className="mb-0.5 text-[10px] font-semibold" style={{ color: "#7cb9ff" }}>
-            {message.sender_name}
-          </p>
-        )}
-        <p
-          className="break-words text-sm leading-relaxed"
-          style={{ color: mine ? "#e8f0ff" : "#c8daf0" }}
-        >
-          {message.body}
-        </p>
-        <div className="mt-1 flex items-center justify-end gap-1">
-          <span className="text-[9px]" aria-hidden style={{ color: "#4a7a9e" }}>
-            {time}
-          </span>
-          {mine && (
-            <span className="text-[10px]" aria-hidden>
-              🌙
-            </span>
-          )}
-        </div>
+      <div className="flow-root max-w-[85%] rounded-[10px] bg-foreground px-2.5 pb-1.5 pt-1 text-[15px] leading-[1.4] text-background shadow-sm sm:max-w-[70%]">
+        {showName && !mine && <p className="text-[13px] font-semibold opacity-80">{message.sender_name}</p>}
+        <span className="whitespace-pre-wrap break-words">{message.body}</span>
+        <span className="relative top-1 float-right ml-3 mt-1.5 flex items-center gap-1 text-[11px] leading-none opacity-70">
+          <Moon className="h-3 w-3" aria-hidden /> {time}
+        </span>
       </div>
     </li>
   );

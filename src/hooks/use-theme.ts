@@ -1,5 +1,5 @@
 /**
- * Ghostline theme: Paper (light) / Night (dark) / System.
+ * Ghostline theme: Light / Dark / System.
  * Stored in localStorage; applied as `.dark` on <html>.
  * The inline script in __root.tsx (THEME_BOOT_SCRIPT) applies it before paint.
  */
@@ -38,7 +38,7 @@ function applyTheme(mode: ThemeMode) {
   html.removeAttribute("data-theme");
 }
 
-/** Runs in <head> before React to avoid a light flash in Night mode. */
+/** Runs in <head> before React to avoid a light flash in dark mode. */
 export const THEME_BOOT_SCRIPT = `try{var t=localStorage.getItem("${THEME_KEY}");if(t==="dark"||t==="blue-dim"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark"}}catch(e){}`;
 
 export function useTheme() {

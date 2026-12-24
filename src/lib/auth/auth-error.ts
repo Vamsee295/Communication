@@ -18,6 +18,32 @@ export const NETWORK_SIGNUP_ERROR = {
   message: "Please check your connection and try again.",
 };
 
+function errorCode(error: unknown): string {
+  return String((error as { code?: unknown } | null)?.code ?? "");
+}
+
+/** Errors that are safe and useful to explain: none reveal whether an account exists. */
+function knownErrorMessage(error: unknown): string | null {
+  const code = errorCode(error);
+  const msg = String((error as { message?: unknown } | null)?.message ?? "").toLowerCase();
+  if (code === "weak_password") return "Choose a stronger password.";
+  if (code === "same_password") return "Choose a password you haven't used here before.";
+  if (code.includes("rate_limit") || msg.includes("rate limit") || msg.includes("security purposes"))
+    return "Too many attempts. Wait a few minutes and try again.";
+  if (msg.includes("fetch") || msg.includes("network")) return "Check your connection and try again.";
+  return null;
+}
+
+/** Correct password, but the address was never confirmed. */
+export function isEmailNotConfirmed(error: unknown): boolean {
+  return errorCode(error) === "email_not_confirmed";
+}
+
+export function getPasswordUpdateErrorMessage(error: unknown): string {
+  console.error("[auth password update failure]", error);
+  return knownErrorMessage(error) ?? "Couldn't change your password. Request a new reset link and try again.";
+}
+
 export function getSignupErrorMessage(error: unknown): { title: string; message: string } {
   // Always log raw error for development debugging only
   console.error("[auth signup failure]", error);
@@ -41,6 +67,9 @@ export function getSignupErrorMessage(error: unknown): { title: string; message:
     return NETWORK_SIGNUP_ERROR;
   }
 
+  const known = knownErrorMessage(error);
+  if (known) return { title: GENERIC_SIGNUP_ERROR_TITLE, message: known };
+
   return {
     title: GENERIC_SIGNUP_ERROR_TITLE,
     message: GENERIC_SIGNUP_ERROR_MESSAGE,
@@ -62,6 +91,8 @@ export function isDuplicateUserSignup(
  */
 export function getSigninErrorMessage(error: unknown): string {
   console.error("[auth signin failure]", error);
+  const known = knownErrorMessage(error);
+  if (known) return known;
   const msg = error instanceof Error ? error.message : "";
   if (
     msg.includes("Invalid login") ||

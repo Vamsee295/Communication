@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Smartphone,
   ShieldBan,
-  ShieldCheck,
   Star,
   User,
   Info,
@@ -18,6 +17,8 @@ import {
   BellRing,
   Loader2,
 } from "lucide-react";
+import { UserAvatar } from "@/components/user-avatar";
+import { getMyProfile } from "@/lib/profile.functions";
 import { AppShell, PageFrame } from "@/components/app-shell";
 import { authService } from "@/lib/auth/session";
 import { rotateDeviceKey } from "@/lib/device-key";
@@ -70,11 +71,9 @@ function areKeyBuffersEqual(buf1: ArrayBuffer | null | undefined, arr2: Uint8Arr
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-6">
-      <p className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-        {title}
-      </p>
-      <div className="panel overflow-hidden rounded-2xl">{children}</div>
+    <section className="border-t border-border py-3 first:border-t-0">
+      <h2 className="px-3 pb-1 pt-2 text-sm font-medium text-muted-foreground">{title}</h2>
+      {children}
     </section>
   );
 }
@@ -93,14 +92,12 @@ function Row({
   return (
     <Link
       to={to}
-      className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0 transition hover:bg-surface-2/70"
+      className="flex items-center gap-5 rounded-xl px-3 py-3 hover:bg-surface-2"
     >
-      <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10">
-        <Icon className="h-[16px] w-[16px] shrink-0 text-primary" />
-      </div>
+      <Icon className="h-5 w-5 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-semibold text-foreground">{label}</p>
-        {hint && <p className="truncate text-[12px] text-muted-foreground">{hint}</p>}
+        <p className="text-base text-foreground">{label}</p>
+        {hint && <p className="truncate text-sm text-muted-foreground">{hint}</p>}
       </div>
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
     </Link>
@@ -196,7 +193,7 @@ function WebPushToggle() {
       });
 
       setSubscribed(true);
-      toast.success("Web Push enabled successfully");
+      toast.success("Notifications turned on");
     } catch (err: unknown) {
       const error = err instanceof Error ? err : new Error(String(err));
       const errName = error.name;
@@ -237,7 +234,7 @@ function WebPushToggle() {
         }
       }
       setSubscribed(false);
-      toast.success("Web Push disabled");
+      toast.success("Notifications turned off");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not disable push");
     } finally {
@@ -246,12 +243,12 @@ function WebPushToggle() {
   };
 
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-      <div className="flex items-start gap-3">
-        <BellRing className="mt-0.5 h-[18px] w-[18px] shrink-0 text-primary" />
+    <div className="flex items-center justify-between gap-3 px-3 py-3">
+      <div className="flex items-start gap-5">
+        <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
         <div>
-          <p className="text-sm font-semibold">Web Push Notifications</p>
-          <p className="mt-0.5 text-[12px] text-muted-foreground">
+          <p className="text-base text-foreground">Push notifications</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {!supported
               ? "Unsupported in this browser"
               : permission === "denied"
@@ -267,10 +264,10 @@ function WebPushToggle() {
           onClick={subscribed ? disablePush : enablePush}
           disabled={loading}
           className={[
-            "press flex h-9 shrink-0 items-center justify-center rounded-xl px-3.5 text-xs font-semibold transition",
+            "press flex h-9 shrink-0 items-center justify-center rounded-full px-4 text-sm font-semibold transition",
             subscribed
               ? "border border-border hover:bg-surface-2 text-foreground"
-              : "bg-primary text-primary-foreground glow-primary",
+              : "bg-primary text-primary-foreground ",
           ].join(" ")}
         >
           {loading ? (
@@ -288,49 +285,35 @@ function WebPushToggle() {
 
 // ── Appearance ─────────────────────────────────────────────────────────────────
 
-const THEME_OPTIONS: { value: ThemeMode; label: string; swatch: string }[] = [
-  { value: "light", label: "Paper", swatch: "#f5efe6" },
-  { value: "dark", label: "Night", swatch: "#151311" },
-  { value: "system", label: "System", swatch: "linear-gradient(135deg,#f5efe6 50%,#151311 50%)" },
+const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+  { value: "system", label: "System" },
 ];
 
 function AppearanceControls() {
   const { theme, setTheme } = useTheme();
 
   return (
-    <div className="px-4 py-4">
-      <div className="mb-3 flex items-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10">
-          <Palette className="h-[16px] w-[16px] shrink-0 text-primary" />
-        </div>
-        <div>
-          <p className="text-[14px] font-semibold text-foreground">Theme</p>
-          <p className="text-[11px] text-muted-foreground">Paper by day, Night after dark</p>
-        </div>
-      </div>
-      <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-3">
-        {THEME_OPTIONS.map((opt) => {
-          const active = theme === opt.value;
-          return (
-            <button
-              key={opt.value}
-              id={`theme-${opt.value}`}
-              role="radio"
-              aria-checked={active}
-              onClick={() => setTheme(opt.value)}
-              className={[
-                "ink-btn flex flex-col items-center gap-2 px-2 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                active ? "bg-accent" : "bg-card",
-              ].join(" ")}
-            >
-              <span
-                className="h-8 w-8 rounded-full border-2 border-ink-line"
-                style={{ background: opt.swatch }}
-              />
-              <span className="label-caps text-[13px] text-foreground">{opt.label}</span>
-            </button>
-          );
-        })}
+    <div className="flex items-center gap-5 px-3 py-3">
+      <Palette className="h-5 w-5 shrink-0 text-muted-foreground" />
+      <p className="flex-1 text-base text-foreground">Theme</p>
+      <div role="radiogroup" aria-label="Theme" className="flex rounded-full bg-surface-2 p-1">
+        {THEME_OPTIONS.map((opt) => (
+          <button
+            key={opt.value}
+            id={`theme-${opt.value}`}
+            role="radio"
+            aria-checked={theme === opt.value}
+            onClick={() => setTheme(opt.value)}
+            className={[
+              "h-8 rounded-full px-3.5 text-sm font-medium",
+              theme === opt.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+            ].join(" ")}
+          >
+            {opt.label}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -341,6 +324,9 @@ function AppearanceControls() {
 function SettingsPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const fetchProfile = useServerFn(getMyProfile);
+  const me = useQuery({ queryKey: ["me"], queryFn: () => fetchProfile() });
+  const name = me.data?.display_name ?? me.data?.username ?? "Your profile";
 
   const signOut = async () => {
     await qc.cancelQueries();
@@ -354,23 +340,32 @@ function SettingsPage() {
 
   return (
     <AppShell>
-      <PageFrame title="Settings" eyebrow="Account · privacy · appearance">
+      <PageFrame title="Settings">
 
-        <Section title="Account">
-          <Row to="/profile" icon={User} label="Profile" hint="Name, username and bio" />
-          <Row to="/starred" icon={Star} label="Starred messages" hint="Your saved favorites" />
+        <Link to="/profile" className="mb-2 flex items-center gap-4 rounded-xl px-3 py-3 hover:bg-surface-2">
+          <UserAvatar avatarUrl={me.data?.avatar_url} name={name} size="h-16 w-16 text-2xl" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-lg font-medium text-foreground">{name}</p>
+            <p className="truncate text-sm text-muted-foreground">
+              {me.data?.bio || (me.data?.username ? `@${me.data.username}` : "Edit your profile")}
+            </p>
+          </div>
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+        </Link>
+
+        <Section title="Chats">
+          <Row to="/starred" icon={Star} label="Starred messages" />
+          <AppearanceControls />
         </Section>
 
-        <Section title="Privacy & Security">
+        <Section title="Privacy and security">
           <Row to="/devices" icon={Smartphone} label="Active devices" hint="Where you're signed in" />
           <Row to="/blocked" icon={ShieldBan} label="Blocked contacts" hint="People who can't reach you" />
-          <div className="flex items-start gap-3 px-4 py-3.5">
-            <div className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10">
-              <Lock className="h-[16px] w-[16px] shrink-0 text-primary" />
-            </div>
+          <div className="flex items-start gap-5 px-3 py-3">
+            <Lock className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
             <div>
-              <p className="text-[14px] font-semibold text-foreground">How Ghostline protects you</p>
-              <p className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">
+              <p className="text-base text-foreground">How Ghostline protects you</p>
+              <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
                 Calls connect peer-to-peer and are encrypted in transit (DTLS-SRTP) — they are never
                 recorded or stored. Messages are encrypted in transit and access is restricted to the
                 people in the conversation.
@@ -381,31 +376,23 @@ function SettingsPage() {
 
         <Section title="Notifications">
           <WebPushToggle />
-          <div className="border-t border-border flex items-start gap-3 px-4 py-3.5">
-            <div className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10">
-              <Bell className="h-[16px] w-[16px] shrink-0 text-primary" />
-            </div>
+          <div className="flex items-start gap-5 px-3 py-3">
+            <Bell className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
             <div>
-              <p className="text-[14px] font-semibold text-foreground">Per-chat muting</p>
-              <p className="mt-0.5 text-[12px] text-muted-foreground">
+              <p className="text-base text-foreground">Per-chat muting</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">
                 Mute individual conversations directly from the chat options menu.
               </p>
             </div>
           </div>
         </Section>
 
-        <Section title="Appearance">
-          <AppearanceControls />
-        </Section>
-
         <Section title="About">
-          <div className="flex items-start gap-3 px-4 py-3.5">
-            <div className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10">
-              <Info className="h-[16px] w-[16px] shrink-0 text-primary" />
-            </div>
+          <div className="flex items-start gap-5 px-3 py-3">
+            <Info className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
             <div>
-              <p className="text-[14px] font-semibold text-foreground">Ghostline</p>
-              <p className="mt-0.5 text-[12px] text-muted-foreground">
+              <p className="text-base text-foreground">Ghostline</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">
                 Version 1.0 · Private messaging with peer-to-peer voice and video calls.
               </p>
             </div>
@@ -414,9 +401,9 @@ function SettingsPage() {
 
         <button
           onClick={signOut}
-          className="mt-7 flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-destructive/20 bg-destructive/5 text-sm font-semibold text-destructive transition hover:bg-destructive/10"
+          className="mt-2 flex w-full items-center gap-5 rounded-xl px-3 py-3 text-base text-destructive hover:bg-destructive/10"
         >
-          <LogOut className="h-4 w-4" /> Log out
+          <LogOut className="h-5 w-5" /> Log out
         </button>
       </PageFrame>
     </AppShell>

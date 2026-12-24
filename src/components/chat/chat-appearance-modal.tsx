@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, Palette, Check, Sparkles, Image as ImageIcon } from "lucide-react";
+import { X, Palette, Check, Image as ImageIcon } from "lucide-react";
 import {
   CHAT_THEMES,
   CHAT_WALLPAPERS,
@@ -16,8 +16,8 @@ interface ChatAppearanceModalProps {
 
 export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAppearanceModalProps) {
   const [selectedTheme, setSelectedTheme] = useState<ChatThemeId>(currentSettings?.themeId ?? "default");
-  const [selectedWallpaper, setSelectedWallpaper] = useState<ChatWallpaperId>(currentSettings?.wallpaperId ?? "plain");
-  const [opacity, setOpacity] = useState<number>(currentSettings?.wallpaperOpacity ?? 0.05);
+  const [selectedWallpaper, setSelectedWallpaper] = useState<ChatWallpaperId>(currentSettings?.wallpaperId ?? "doodle");
+  const [opacity, setOpacity] = useState<number>(currentSettings?.wallpaperOpacity ?? 0.08);
 
   const handleApply = () => {
     onSave({
@@ -34,7 +34,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md overflow-hidden rounded-t-3xl sm:rounded-2xl border-t sm:border border-border bg-card shadow-ink animate-in slide-in-from-bottom-6 duration-200 sm:animate-scale-in pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
+        className="w-full max-w-md overflow-hidden rounded-t-3xl sm:rounded-2xl border-t sm:border border-border bg-card shadow-lg animate-in slide-in-from-bottom-6 duration-200 sm:animate-scale-in pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -44,7 +44,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
               <Palette className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-foreground">Chat Appearance</h3>
+              <h3 className="text-base font-semibold text-foreground">Chat Appearance</h3>
               <p className="text-xs text-muted-foreground">Customize colors & wallpaper for this chat</p>
             </div>
           </div>
@@ -60,7 +60,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
         <div className="max-h-[70vh] overflow-y-auto p-5 flex flex-col gap-5">
           {/* Themes list */}
           <div>
-            <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <label className="text-[11px] font-semibold text-muted-foreground">
               Color Theme
             </label>
             <div className="mt-2 grid grid-cols-2 gap-2">
@@ -92,7 +92,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
 
           {/* Wallpapers */}
           <div>
-            <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <label className="text-[11px] font-semibold text-muted-foreground">
               Wallpaper Pattern
             </label>
             <div className="mt-2 grid grid-cols-3 gap-2">
@@ -121,7 +121,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
           {/* Wallpaper Opacity */}
           {selectedWallpaper !== "plain" && (
             <div>
-              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
                 <span>Pattern Intensity</span>
                 <span className="font-mono">{Math.round(opacity * 100)}%</span>
               </div>
@@ -139,23 +139,23 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
 
           {/* Live Preview Card */}
           <div>
-            <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <label className="text-[11px] font-semibold text-muted-foreground">
               Preview
             </label>
-            <div className="mt-2 overflow-hidden rounded-2xl border border-border/60 p-4 bg-muted/20 flex flex-col gap-2">
+            <div className="mt-2 flex flex-col gap-2 rounded-2xl bg-chat p-4">
               <div className="flex justify-start">
-                <div className="rounded-2xl rounded-bl-md glass px-3 py-1.5 text-xs text-foreground">
+                <div className="bubble-in tail-in px-3 py-1.5 text-sm">
                   Hello! How does this look?
                 </div>
               </div>
               <div className="flex justify-end">
                 <div
                   className={[
-                    "rounded-2xl rounded-br-md px-3 py-1.5 text-xs font-medium shadow",
+                    "bubble-out tail-out px-3 py-1.5 text-sm",
                     CHAT_THEMES[selectedTheme].bubbleClass,
                   ].join(" ")}
                 >
-                  It looks gorgeous in Ghostline! ✨
+                  Looks good to me.
                 </div>
               </div>
             </div>
@@ -172,7 +172,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
             <button
               type="button"
               onClick={handleApply}
-              className="flex h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-xs font-bold text-primary-foreground shadow glow-primary hover:opacity-95 transition"
+              className="flex h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground shadow hover:opacity-95 transition"
             >
               <Check className="h-3.5 w-3.5" /> Save Appearance
             </button>

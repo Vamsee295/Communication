@@ -17,16 +17,17 @@ import { authService } from "@/lib/auth/session";
 import { PresenceProvider } from "@/components/presence-provider";
 import { CallProvider } from "@/components/calls/call-provider";
 import { DeviceSecurityProvider } from "@/components/device-security-provider";
+import { GhostMark } from "@/components/app-shell";
 import { StartupSplash } from "@/components/startup-splash";
 
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="font-display-title text-8xl text-primary">404</h1>
-        <h2 className="font-display-title mt-4 text-3xl">Nothing here</h2>
+        <p className="text-5xl font-semibold text-primary">404</p>
+        <h1 className="mt-3 text-xl font-semibold">Page not found</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          This ghost slipped away.
+          This link doesn't lead anywhere.
         </p>
         <div className="mt-6">
           <Link
@@ -51,9 +52,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="font-display-title text-5xl">
-          Something <span className="clay-block">broke</span>
-        </h1>
+        <h1 className="text-xl font-semibold">Something went wrong</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Try again or head back home.
         </p>
@@ -78,7 +77,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#f5efe6" },
+      { name: "theme-color", content: "#008069" },
       { title: "Ghostline — Private Chats. Real Connections." },
       { name: "description", content: "Private messaging with peer-to-peer voice and video calls. Nothing recorded, nothing sold. Built for people who value privacy." },
       { property: "og:title", content: "Ghostline — Private Chats. Real Connections." },
@@ -90,12 +89,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap",
-      },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "icon", href: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
       { rel: "icon", href: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },
@@ -118,26 +111,8 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <div id="ghostline-boot-splash" className="ghostline-splash-screen" aria-hidden="true">
-          <div className="ghostline-splash-container">
-            <div className="ghostline-splash-badge">
-              <svg viewBox="0 0 24 24" className="ghostline-splash-icon" fill="none" aria-hidden="true">
-                <path
-                  d="M4 11a8 8 0 1 1 16 0v8.2c0 .9-1 1.4-1.7.9l-1.6-1.2a1.2 1.2 0 0 0-1.5.05l-1.1.9a1.2 1.2 0 0 1-1.6-.03l-1-.9a1.2 1.2 0 0 0-1.5-.04L8.2 20c-.7.5-1.7 0-1.7-.9V11Z"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinejoin="round"
-                />
-                <path d="M9.5 10.5h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                <path d="M9.5 13.8h3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-            </div>
-            <h1 className="ghostline-splash-title">Ghostline</h1>
-            <p className="ghostline-splash-subtitle">Private Chats. Real Connections.</p>
-            <div className="ghostline-splash-loader">
-              <div className="ghostline-splash-loader-bar" />
-            </div>
-          </div>
+        <div id="ghostline-boot-splash" className="boot-screen" aria-hidden="true">
+          <GhostMark />
         </div>
         {children}
         <Scripts />
@@ -182,11 +157,10 @@ function RootComponent() {
         position="top-center"
         toastOptions={{
           classNames: {
-            toast:
-              "!bg-card !text-card-foreground !border-2 !border-ink-line !shadow-ink-sm !rounded-xl",
+            toast: "!bg-popover !text-popover-foreground !border !border-border !shadow-lg !rounded-xl",
             description: "!text-muted-foreground",
             error: "!text-destructive",
-            success: "[&_[data-icon]]:!text-teal",
+            success: "[&_[data-icon]]:!text-primary",
           },
         }}
       />

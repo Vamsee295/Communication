@@ -7,7 +7,6 @@ import {
   UsersRound,
   Search,
   X,
-  CheckCheck,
   MoreVertical,
   Pin,
   PinOff,
@@ -15,7 +14,6 @@ import {
   BellOff,
   Archive,
   ArchiveRestore,
-  ChevronRight,
   Trash2,
   ShieldBan,
   MailOpen,
@@ -41,9 +39,17 @@ import {
 } from "@/lib/chat.functions";
 import { listFriendships, type FriendshipRow } from "@/lib/friendships.functions";
 import { getDeviceKey, guessDeviceName } from "@/lib/device-key";
+import { listTime } from "@/lib/chat-dates";
 import { usePresence } from "@/components/presence-provider";
 import { realtimeService } from "@/lib/realtime/create-realtime";
 
+
+type Filter = "all" | "unread" | "groups";
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "unread", label: "Unread" },
+  { id: "groups", label: "Groups" },
+];
 
 type Confirm =
   | { kind: "delete"; conv: ConversationSummary }
@@ -127,6 +133,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
 
   const [q, setQ] = useState("");
   const [showArchivedView, setShowArchivedView] = useState(false);
+  const [filter, setFilter] = useState<Filter>("all");
   const [mobileSearch, setMobileSearch] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
@@ -195,7 +202,11 @@ export function ChatListPane({ className = "" }: { className?: string }) {
   const activeItems = useMemo(() => items.filter((c) => !c.archived), [items]);
 
   const filtered = useMemo(() => {
-    const pool = showArchivedView ? archivedItems : activeItems;
+    const pool = showArchivedView
+      ? archivedItems
+      : activeItems.filter((c) =>
+          filter === "unread" ? c.unread > 0 : filter === "groups" ? c.kind === "group" : true,
+        );
     if (!trimmed) return pool;
     const needle = trimmed.toLowerCase();
     return pool.filter((c) => {
@@ -203,7 +214,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
       const u = (c.other?.username ?? "").toLowerCase();
       return n.includes(needle) || u.includes(needle);
     });
-  }, [showArchivedView, archivedItems, activeItems, trimmed]);
+  }, [showArchivedView, archivedItems, activeItems, trimmed, filter]);
 
   const pinned = filtered.filter((c) => c.pinned);
   const recent = filtered.filter((c) => !c.pinned);
@@ -249,25 +260,13 @@ export function ChatListPane({ className = "" }: { className?: string }) {
       {!showArchivedView && archivedItems.length > 0 && !trimmed && (
         <button
           onClick={() => setShowArchivedView(true)}
-          className="group mb-2 flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition hover:bg-surface-2/70 active:bg-surface-2"
+          className="flex w-full items-center gap-4 rounded-xl px-3 py-3 text-left hover:bg-surface-2"
         >
-          <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-[30%] border-2 border-ink-line bg-paper-2 text-foreground">
-              <Archive className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="text-[14px] font-semibold text-foreground">Archived</span>
-              <p className="text-[11px] text-muted-foreground">
-                {archivedItems.length} conversation{archivedItems.length === 1 ? "" : "s"}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full border border-border bg-paper-2 px-1.5 font-mono text-[10px] text-muted-foreground">
-              {archivedItems.length}
-            </span>
-            <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
-          </div>
+          <span className="grid w-12 shrink-0 place-items-center text-primary">
+            <Archive className="h-5 w-5" />
+          </span>
+          <span className="flex-1 text-[15px] font-medium text-foreground">Archived</span>
+          <span className="text-xs text-muted-foreground">{archivedItems.length}</span>
         </button>
       )}
 
@@ -277,7 +276,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
             <Archive className="h-6 w-6" />
           </div>
           <p className="text-[14px] font-semibold text-foreground">No archived chats</p>
-          <p className="mt-1 text-[12px] text-muted-foreground">Archived conversations will appear here.</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">Archived conversations will appear here.</p>
           <button
             onClick={() => setShowArchivedView(false)}
             className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary/10 px-4 py-2 text-xs font-semibold text-primary hover:bg-primary/15 transition cursor-pointer"
@@ -286,27 +285,31 @@ export function ChatListPane({ className = "" }: { className?: string }) {
           </button>
         </div>
       ) : filtered.length === 0 && !trimmed && conversations.isSuccess ? (
-        <div className="px-2">
+        filter === "all" ? (
           <EmptyState />
-        </div>
+        ) : (
+          <p className="py-16 text-center text-sm text-muted-foreground">
+            {filter === "unread" ? "No unread chats" : "No groups yet"}
+          </p>
+        )
       ) : (
         <>
-          {pinned.length > 0 && (
-            <>
-              <p className="mono-caps mb-1 mt-2 px-3 text-muted-foreground">01 / Pinned</p>
-              <ul className="grid gap-0.5">{pinned.map(renderRow)}</ul>
-              {recent.length > 0 && (
-                <p className="mono-caps mb-1 mt-5 px-3 text-muted-foreground">02 / Recent</p>
-              )}
-            </>
+          {conversations.isError && (
+            <div className="py-12 text-center text-sm text-muted-foreground">
+              <p>Couldn't load your chats.</p>
+              <button onClick={() => conversations.refetch()} className="mt-2 font-semibold text-primary">
+                Try again
+              </button>
+            </div>
           )}
-          <ul className="grid gap-0.5">{recent.map(renderRow)}</ul>
+          {(conversations.isLoading || profile.isLoading) && <ListSkeleton />}
+          <ul>{[...pinned, ...recent].map(renderRow)}</ul>
         </>
       )}
 
       {trimmed.length >= 2 && (globalHits.data ?? []).length > 0 && (
         <div className="mt-6">
-          <p className="mono-caps mb-2 px-3 text-muted-foreground">Messages</p>
+          <p className="text-[13px] font-medium mb-2 px-3 text-muted-foreground">Messages</p>
           <ul className="grid gap-0.5">
             {(globalHits.data ?? []).map((h) => {
               const name = h.other?.display_name ?? h.other?.username ?? "Ghost";
@@ -323,11 +326,11 @@ export function ChatListPane({ className = "" }: { className?: string }) {
                   >
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="truncate text-[13px] font-semibold">{name}</p>
-                      <p className="shrink-0 text-[10px] text-muted-foreground">
+                      <p className="shrink-0 text-[11px] text-muted-foreground">
                         {new Date(h.message.created_at).toLocaleDateString()}
                       </p>
                     </div>
-                    <p className="mt-0.5 line-clamp-2 text-[12px] text-muted-foreground">
+                    <p className="mt-0.5 line-clamp-2 text-[13px] text-muted-foreground">
                       {h.message.body}
                     </p>
                   </button>
@@ -350,51 +353,48 @@ export function ChatListPane({ className = "" }: { className?: string }) {
     <>
         <section
           className={[
-            "min-w-0 flex-1 flex-col bg-background lg:h-dvh lg:max-w-[380px] lg:flex-none lg:basis-[380px] lg:overflow-hidden lg:border-r-2 lg:border-ink-line",
+            "min-w-0 flex-1 flex-col bg-background lg:h-dvh lg:max-w-[400px] lg:flex-none lg:basis-[400px] lg:overflow-hidden lg:border-r lg:border-border",
             className,
           ].join(" ")}
         >
-          <header className="sticky top-0 z-20 border-b-2 border-ink-line bg-background/90 px-4 pb-3 pt-5 backdrop-blur-md">
-            <div className="flex items-center justify-between">
+          <header className="sticky top-0 z-20 bg-background px-4 pb-2 pt-3">
+            <div className="flex h-10 items-center justify-between">
               {showArchivedView ? (
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setShowArchivedView(false)}
-                    className="ink-btn grid h-10 w-10 shrink-0 place-items-center bg-card text-foreground"
+                    className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-surface-2"
                     aria-label="Back to active chats"
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </button>
-                  <div>
-                    <h1 className="font-display-title text-[32px] text-foreground">Archived</h1>
-                    <p className="mono-caps text-muted-foreground">{archivedItems.length} archived</p>
-                  </div>
+                  <h1 className="text-[22px] font-semibold text-foreground">Archived</h1>
                 </div>
               ) : (
                 <>
-                  <h1 className="font-display-title text-[40px] text-foreground">Chats</h1>
-                  <div className="flex items-center gap-2">
+                  <h1 className="text-[22px] font-semibold text-foreground">Chats</h1>
+                  <div className="-mr-2 flex items-center">
                     <button
                       onClick={() => setShowNewGroup(true)}
-                      className="ink-btn grid h-10 w-10 shrink-0 place-items-center bg-card text-foreground"
+                      className="grid h-10 w-10 place-items-center rounded-full text-foreground hover:bg-surface-2"
                       aria-label="New Group"
                       title="New group chat"
                     >
-                      <UsersRound className="h-[17px] w-[17px]" />
+                      <UsersRound className="h-5 w-5" />
                     </button>
                     <Link
                       to="/contacts"
-                      className="ink-btn grid h-10 w-10 shrink-0 place-items-center bg-primary text-primary-foreground"
+                      className="grid h-10 w-10 place-items-center rounded-full text-foreground hover:bg-surface-2"
                       aria-label="Add friend"
                     >
-                      <UserPlus className="h-[17px] w-[17px]" />
+                      <UserPlus className="h-5 w-5" />
                     </Link>
                   </div>
                 </>
               )}
             </div>
 
-            <div className="mt-3 flex items-center gap-2.5 rounded-xl border-2 border-ink-line bg-card px-3.5 py-2 transition-shadow focus-within:shadow-ink-sm">
+            <div className="mt-2 flex h-10 items-center gap-3 rounded-full bg-surface-2 px-4 focus-within:ring-2 focus-within:ring-primary">
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
               <input
                 value={q}
@@ -405,7 +405,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
                     setMobileSearch(true);
                   }
                 }}
-                placeholder={showArchivedView ? "Search archived chats..." : "Search chats, people, or messages..."}
+                placeholder={showArchivedView ? "Search archived chats" : "Search chats and messages"}
                 className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
               />
               {q ? (
@@ -417,11 +417,31 @@ export function ChatListPane({ className = "" }: { className?: string }) {
                   <X className="h-3.5 w-3.5" />
                 </button>
               ) : (
-                <kbd className="hidden shrink-0 rounded-md border border-border bg-paper-2 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground lg:block">
-                  ⌘K
+                <kbd className="hidden shrink-0 text-xs text-muted-foreground lg:block">
+                  Ctrl K
                 </kbd>
               )}
             </div>
+
+            {!showArchivedView && (
+              <div className="mt-2.5 flex gap-2" role="group" aria-label="Filter chats">
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => setFilter(f.id)}
+                    aria-pressed={filter === f.id}
+                    className={[
+                      "h-8 rounded-full px-3.5 text-sm font-medium transition-colors",
+                      filter === f.id
+                        ? "bg-accent text-accent-foreground"
+                        : "bg-surface-2 text-muted-foreground hover:text-foreground",
+                    ].join(" ")}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </header>
 
           <div className="flex-1 overflow-y-auto px-2 pb-6 pt-1">{renderResults()}</div>
@@ -468,7 +488,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <div className="focus-glow flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-border bg-surface-2/60 px-3.5 py-2.5">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-border bg-surface-2/60 px-3.5 py-2.5">
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
               <input
                 autoFocus
@@ -561,9 +581,7 @@ function ChatRow({
         : (senderName ? `${senderName}: ${last.body}` : last.body))
     : null;
 
-  const ts = last
-    ? new Date(last.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : "";
+  const ts = last ? listTime(last.created_at) : "";
 
   const { getUserStatusLabel } = usePresence();
   // Groups must NEVER display individual presence status or "Offline"
@@ -571,7 +589,7 @@ function ChatRow({
   const memberCount = Math.max(c.member_count ?? 0, c.members?.length ?? 0);
   const groupMeta = `${memberCount} ${memberCount === 1 ? "member" : "members"}`;
 
-  const subtitle = preview ?? (isGroup ? groupMeta : (directStatus || "Say hi 👋"));
+  const subtitle = preview ?? (isGroup ? groupMeta : (directStatus || "Say hello"));
   const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const item = (icon: React.ReactNode, label: string, run: () => void, danger = false) => (
@@ -582,7 +600,7 @@ function ChatRow({
         run();
       }}
       className={[
-        "flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] transition hover:bg-accent cursor-pointer",
+        "flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-surface-2",
         danger ? "text-destructive" : "text-foreground",
       ].join(" ")}
     >
@@ -612,15 +630,14 @@ function ChatRow({
         }}
         aria-current={active ? "page" : undefined}
         className={[
-          "group flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-150",
-          active ? "bg-accent" : "hover:bg-accent/60 active:bg-accent",
+          "group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors",
+          active ? "bg-surface-2" : "hover:bg-surface-2/60 active:bg-surface-2",
         ].join(" ")}
       >
         <UserAvatar
           avatarUrl={isGroup ? c.avatar_url : c.other?.avatar_url}
           name={name}
           size="h-12 w-12"
-          shape={isGroup ? "square" : "circle"}
           online={!isGroup && online}
           fallback={isGroup ? <UsersRound className="h-6 w-6" aria-hidden="true" /> : undefined}
         />
@@ -628,14 +645,12 @@ function ChatRow({
         {/* Content */}
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <p className="flex min-w-0 items-center gap-1.5 truncate text-[15px] font-semibold text-foreground">
-              {c.pinned && <Pin className="h-3 w-3 shrink-0 text-muted-foreground" />}
+            <p className="flex min-w-0 items-center gap-1.5 text-base font-medium text-foreground">
               <span className="truncate">{name}</span>
-              {c.muted && <BellOff className="h-3 w-3 shrink-0 text-muted-foreground" />}
             </p>
             <span
               className={[
-                "shrink-0 font-mono text-[10px] tabular-nums",
+                "shrink-0 text-xs tabular-nums",
                 c.unread > 0 ? "font-semibold text-primary" : "text-muted-foreground",
               ].join(" ")}
             >
@@ -643,22 +658,22 @@ function ChatRow({
             </span>
           </div>
           <div className="mt-0.5 flex items-center gap-1">
-            {mine && !last?.deleted_at && (
-              <CheckCheck className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            )}
             <p
               className={[
-                "truncate text-[13px] leading-snug",
+                "min-w-0 flex-1 truncate text-sm",
                 c.unread > 0 ? "font-medium text-foreground" : "text-muted-foreground",
               ].join(" ")}
             >
+              {mine && !last?.deleted_at && "You: "}
               {subtitle}
             </p>
+            {c.muted && <BellOff aria-label="Muted" className="h-4 w-4 shrink-0 text-muted-foreground" />}
+            {c.pinned && <Pin aria-label="Pinned" className="h-4 w-4 shrink-0 text-muted-foreground" />}
             {c.unread > 0 && (
               <span
                 title={c.unread > 9 ? "9+ new messages" : `${c.unread} new messages`}
                 aria-label={c.unread > 9 ? "9+ new messages" : `${c.unread} new messages`}
-                className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink-line bg-primary px-1.5 font-mono text-[10px] font-medium text-primary-foreground"
+                className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground"
               >
                 {c.unread > 9 ? "9+" : c.unread}
               </span>
@@ -672,7 +687,7 @@ function ChatRow({
             onOpenMenu(!menuOpen);
           }}
           aria-label={`Options for ${name}`}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground opacity-0 transition hover:bg-border focus:opacity-100 group-hover:opacity-100 cursor-pointer"
+          className="absolute right-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-card text-foreground opacity-0 shadow-sm focus:opacity-100 group-hover:opacity-100 lg:grid"
         >
           <MoreVertical className="h-4 w-4" />
         </button>
@@ -681,7 +696,7 @@ function ChatRow({
       {menuOpen && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => onOpenMenu(false)} />
-          <div className="absolute right-3 top-12 z-40 w-52 overflow-hidden rounded-2xl border-2 border-ink-line bg-popover py-1.5 text-popover-foreground shadow-ink">
+          <div className="absolute right-3 top-12 z-40 w-52 animate-scale-in overflow-hidden rounded-xl border border-border bg-popover py-2 text-popover-foreground shadow-lg">
             {item(<MailOpen className="h-4 w-4" />, "Mark as unread", onUnread)}
             {item(
               c.pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />,
@@ -720,17 +735,30 @@ function ChatRow({
   );
 }
 
+function ListSkeleton() {
+  return (
+    <ul aria-label="Loading chats" className="animate-pulse">
+      {Array.from({ length: 7 }, (_, i) => (
+        <li key={i} className="flex items-center gap-3 px-3 py-3">
+          <span className="h-12 w-12 rounded-full bg-surface-2" />
+          <span className="grid flex-1 gap-2">
+            <span className="h-3.5 w-1/3 rounded bg-surface-2" />
+            <span className="h-3 w-2/3 rounded bg-surface-2" />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function EmptyState() {
   return (
-    <div className="mt-8 flex flex-col items-center gap-3 rounded-2xl px-6 py-12 text-center">
-      <p className="font-hand text-2xl text-muted-foreground">it's quiet in here ↓</p>
-      <h2 className="font-display-title text-4xl text-foreground">
-        No chats <span className="clay-block">yet</span>
-      </h2>
-      <p className="max-w-[200px] text-[13px] leading-relaxed text-muted-foreground">Add a friend and start your first conversation.</p>
+    <div className="flex flex-col items-center px-6 py-16 text-center">
+      <h2 className="text-lg font-semibold text-foreground">No chats yet</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Add a friend to start your first conversation.</p>
       <Link
         to="/contacts"
-        className="ink-btn mt-2 inline-flex h-11 items-center justify-center bg-primary px-6 label-caps text-base text-primary-foreground"
+        className="press mt-5 inline-flex h-11 items-center rounded-full bg-primary px-6 text-[15px] font-semibold text-primary-foreground"
       >
         Find friends
       </Link>
@@ -755,7 +783,7 @@ function NewGroupSheet({
   
   const meId = me.data?.id;
   const accepted = (friendships.data?.friendships ?? []).filter((f) => f.status === "accepted");
-  const profilesMap = (friendships.data?.profiles ?? {}) as Record<string, { display_name?: string | null; username?: string | null }>;
+  const profilesMap = (friendships.data?.profiles ?? {}) as Record<string, { display_name?: string | null; username?: string | null; avatar_url?: string | null }>;
 
   const [title, setTitle] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -772,15 +800,15 @@ function NewGroupSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 animate-fade-in dark:bg-black/50 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 animate-fade-in sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ink-card flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden !rounded-b-none p-4 animate-slide-up sm:!rounded-b-2xl"
+        className="rounded-2xl bg-card shadow-lg flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden !rounded-b-none p-4 animate-slide-up sm:!rounded-b-2xl"
       >
         <div className="flex items-center justify-between">
-          <h3 className="font-display-title text-3xl">New group</h3>
+          <h3 className="font-semibold tracking-tight text-3xl">New group</h3>
           <button
             onClick={onClose}
             className="grid h-8 w-8 place-items-center rounded-full hover:bg-secondary"
@@ -796,11 +824,11 @@ function NewGroupSheet({
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Group name…"
             maxLength={100}
-            className="w-full rounded-xl border-2 border-ink-line bg-card px-3.5 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:shadow-ink-sm"
+            className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm outline-none placeholder:text-muted-foreground"
           />
         </div>
 
-        <p className="mono-caps mt-4 text-muted-foreground">
+        <p className="text-[13px] font-medium mt-4 text-muted-foreground">
           Add members ({picked.size} selected)
         </p>
         <ul className="mt-2 flex-1 overflow-y-auto grid gap-1 pb-2">
@@ -826,7 +854,7 @@ function NewGroupSheet({
                     on ? "bg-accent ring-2 ring-primary" : "hover:bg-accent/60",
                   ].join(" ")}
                 >
-                  <UserAvatar name={name} />
+                  <UserAvatar avatarUrl={prof?.avatar_url} name={name} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{name}</p>
                     {handle && <p className="truncate text-[11px] text-muted-foreground">{handle}</p>}
@@ -841,7 +869,7 @@ function NewGroupSheet({
         <button
           onClick={() => onSubmit(title.trim(), Array.from(picked))}
           disabled={!canSubmit}
-          className="ink-btn mt-3 h-11 bg-primary label-caps text-base text-primary-foreground disabled:opacity-40"
+          className="rounded-full transition active:scale-95 mt-3 h-11 bg-primary font-semibold text-base text-primary-foreground disabled:opacity-40"
         >
           {isPending ? "Creating…" : `Create group (${picked.size} member${picked.size === 1 ? "" : "s"})`}
         </button>

@@ -7,14 +7,14 @@ export type ChatThemeId =
   | "forest"
   | "minimal";
 
-export type ChatWallpaperId = "plain" | "dots" | "grid" | "constellation" | "geometry";
+export type ChatWallpaperId = "doodle" | "plain" | "dots" | "grid" | "constellation" | "geometry";
 
 export interface ChatThemeConfig {
   id: ChatThemeId;
   name: string;
   accentColor: string;
+  /** Overrides the default outgoing bubble colour. Text colour never changes. */
   bubbleClass: string;
-  backgroundClass: string;
 }
 
 export interface ChatAppearanceSettings {
@@ -26,66 +26,64 @@ export interface ChatAppearanceSettings {
 export const CHAT_THEMES: Record<ChatThemeId, ChatThemeConfig> = {
   default: {
     id: "default",
-    name: "Ghostline Clay",
-    accentColor: "#c8603a",
-    bubbleClass: "bg-primary text-primary-foreground",
-    backgroundClass: "bg-background",
+    name: "Ghostline Green",
+    accentColor: "#008069",
+    bubbleClass: "",
   },
   midnight: {
     id: "midnight",
-    name: "Midnight Navy",
-    accentColor: "#3b82f6",
-    bubbleClass: "bg-blue-600 text-white",
-    backgroundClass: "bg-slate-950/5",
+    name: "Blue",
+    accentColor: "#1f6fb2",
+    bubbleClass: "bg-[#d8eafc] dark:bg-[#123f66]",
   },
   ocean: {
     id: "ocean",
-    name: "Ocean Teal",
-    accentColor: "#06b6d4",
-    bubbleClass: "bg-cyan-600 text-white",
-    backgroundClass: "bg-cyan-950/5",
+    name: "Teal",
+    accentColor: "#0b8793",
+    bubbleClass: "bg-[#d2f1f4] dark:bg-[#0c4a52]",
   },
   lavender: {
     id: "lavender",
-    name: "Lavender Lilac",
-    accentColor: "#8b5cf6",
-    bubbleClass: "bg-purple-600 text-white",
-    backgroundClass: "bg-purple-950/5",
+    name: "Lavender",
+    accentColor: "#7a4fb5",
+    bubbleClass: "bg-[#e9defa] dark:bg-[#43306a]",
   },
   sunset: {
     id: "sunset",
-    name: "Sunset Rose",
-    accentColor: "#f43f5e",
-    bubbleClass: "bg-rose-600 text-white",
-    backgroundClass: "bg-rose-950/5",
+    name: "Rose",
+    accentColor: "#c04468",
+    bubbleClass: "bg-[#fde0e7] dark:bg-[#662a3d]",
   },
   forest: {
     id: "forest",
-    name: "Forest Mint",
-    accentColor: "#10b981",
-    bubbleClass: "bg-emerald-600 text-white",
-    backgroundClass: "bg-emerald-950/5",
+    name: "Lime",
+    accentColor: "#5b8c1f",
+    bubbleClass: "bg-[#e6f4cf] dark:bg-[#36511a]",
   },
   minimal: {
     id: "minimal",
-    name: "Slate Monochrome",
-    accentColor: "#475569",
-    bubbleClass: "bg-slate-800 text-white",
-    backgroundClass: "bg-slate-500/5",
+    name: "Grey",
+    accentColor: "#5b6b75",
+    bubbleClass: "bg-[#e3e8eb] dark:bg-[#36444d]",
   },
 };
 
 export const CHAT_WALLPAPERS: Record<ChatWallpaperId, { name: string; patternCss: string }> = {
+  // Drawn by the .chat-doodle class rather than a gradient.
+  doodle: {
+    name: "Doodles",
+    patternCss: "none",
+  },
   plain: {
-    name: "Clean Plain",
+    name: "Plain",
     patternCss: "none",
   },
   dots: {
-    name: "Polka Dots",
+    name: "Dots",
     patternCss: "radial-gradient(currentColor 1px, transparent 1px)",
   },
   grid: {
-    name: "Modern Grid",
+    name: "Grid",
     patternCss:
       "linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)",
   },
@@ -116,7 +114,7 @@ export function getConversationAppearance(conversationId: string): ChatAppearanc
       }
     }
   } catch {}
-  return { themeId: "default", wallpaperId: "plain", wallpaperOpacity: 0.05 };
+  return { themeId: "default", wallpaperId: "doodle", wallpaperOpacity: 0.08 };
 }
 
 export function saveConversationAppearance(conversationId: string, settings: ChatAppearanceSettings): void {

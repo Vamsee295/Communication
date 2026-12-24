@@ -341,7 +341,7 @@ function CallsPage() {
   return (
     <AppShell>
       <div
-        className={`mx-auto w-full max-w-2xl px-4 pb-24 pt-6 sm:px-6 lg:pt-12 ${
+        className={`mx-auto w-full max-w-2xl px-4 pb-12 pt-3 ${
           isDragging ? "select-none touch-none" : ""
         }`}
         onPointerMove={handlePointerMoveContainer}
@@ -352,7 +352,7 @@ function CallsPage() {
         {!isSelectionMode ? (
           <header>
             <div className="flex items-center justify-between gap-3">
-              <h1 className="font-display-title text-[40px] text-foreground sm:text-[48px]">Calls</h1>
+              <h1 className="font-semibold tracking-tight text-[22px] text-foreground">Calls</h1>
               {allCalls.length > 0 && (
                 <button
                   onClick={() =>
@@ -366,15 +366,15 @@ function CallsPage() {
                   }
                   title="Clear all call history"
                   aria-label="Clear all call history"
-                  className="press flex items-center gap-1.5 rounded-full border border-border/80 bg-surface-1 px-3 py-1.5 text-xs font-semibold text-muted-foreground transition hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive shadow-xs"
+                  className="press flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  <span>Clear History</span>
+                  <span>Clear all</span>
                 </button>
               )}
             </div>
 
-            <div className="mt-4 flex items-center gap-2.5 rounded-xl border-2 border-ink-line bg-card px-3.5 py-2.5 transition-shadow focus-within:shadow-ink-sm">
+            <div className="mt-2 flex h-10 items-center gap-3 rounded-full bg-surface-2 px-4 focus-within:ring-2 focus-within:ring-primary">
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
               <input
                 value={q}
@@ -395,7 +395,7 @@ function CallsPage() {
           </header>
         ) : (
           /* Selection Mode Sticky Toolbar */
-          <header className="glass sticky top-4 z-30 flex items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-2.5 shadow-ink-sm backdrop-blur-xl animate-scale-in">
+          <header className="sticky top-2 z-30 flex h-12 items-center justify-between gap-2 rounded-full bg-accent px-2 text-accent-foreground shadow-sm">
             <div className="flex items-center gap-2.5">
               <button
                 onClick={cancelSelection}
@@ -404,7 +404,7 @@ function CallsPage() {
               >
                 <X className="h-4 w-4 text-foreground" />
               </button>
-              <span className="text-sm font-bold text-foreground">
+              <span className="text-sm font-semibold text-foreground">
                 {selectedIds.size} selected
               </span>
             </div>
@@ -431,7 +431,7 @@ function CallsPage() {
                   });
                 }}
                 disabled={selectedIds.size === 0 || deleteBulk.isPending}
-                className="press flex items-center gap-1.5 rounded-xl bg-destructive px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-destructive/90 disabled:opacity-50"
+                className="press flex items-center gap-1.5 rounded-xl bg-destructive px-3.5 py-1.5 text-xs font-semibold text-destructive-foreground shadow-sm transition hover:bg-destructive/90 disabled:opacity-50"
                 aria-label="Delete selected calls"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -443,11 +443,11 @@ function CallsPage() {
 
         {/* Call Items List / Empty State */}
         {items.length === 0 ? (
-          <div className="panel mt-8 flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
+          <div className="bg-card mt-8 flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/20 shadow-xs">
               <Phone className="h-6 w-6" />
             </div>
-            <h2 className="text-base font-bold text-foreground">
+            <h2 className="text-base font-semibold text-foreground">
               {q ? "No matching calls" : "No calls yet"}
             </h2>
             <p className="max-w-xs text-sm text-muted-foreground">
@@ -458,24 +458,16 @@ function CallsPage() {
             {!q && (
               <Link
                 to="/chats"
-                className="press mt-2 inline-flex h-10 items-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-xs"
+                className="press mt-2 inline-flex h-10 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-xs"
               >
                 Open chats
               </Link>
             )}
           </div>
         ) : (
-          <div className="mt-6">
-            <div className="mb-2 flex items-center justify-between px-1">
-              <span className="mono-caps text-muted-foreground">
-                01 / Recent · {items.length}
-              </span>
-              <span className="mono-caps hidden text-[10px] text-muted-foreground/70 sm:inline">
-                Long-press to select
-              </span>
-            </div>
-
-            <ul className="grid gap-1.5">
+          <div className="mt-3">
+            <h2 className="mb-1 px-3 text-sm font-medium text-muted-foreground">Recent</h2>
+            <ul>
               {groups.map(({ lead: c, ids }) => {
                 const name = c.peer?.display_name ?? c.peer?.username ?? "Ghost";
                 const missed = c.status === "missed" || c.status === "declined";
@@ -514,7 +506,7 @@ function CallsPage() {
                     }}
                     className={[
                       "group relative flex min-w-0 cursor-pointer select-none items-center gap-3 rounded-xl px-3 py-2.5 transition-colors",
-                      isSelected ? "bg-accent ring-2 ring-primary" : "hover:bg-accent/60",
+                      isSelected ? "bg-accent" : "hover:bg-surface-2/60",
                     ].join(" ")}
                   >
                     {/* Selection indicator / avatar */}
@@ -527,31 +519,31 @@ function CallsPage() {
                         )}
                       </div>
                     ) : (
-                      <UserAvatar avatarUrl={c.peer?.avatar_url} name={name} size="h-11 w-11" />
+                      <UserAvatar avatarUrl={c.peer?.avatar_url} name={name} size="h-12 w-12" />
                     )}
 
                     {/* Peer info & call metadata */}
                     <div className="min-w-0 flex-1">
                       <p
-                        className={`truncate text-[15px] font-semibold ${
+                        className={`truncate text-base font-medium ${
                           missed ? "text-destructive" : "text-foreground"
                         }`}
                       >
                         {name}
                         {ids.length > 1 && (
-                          <span className="ml-1 font-mono text-[12px] font-normal text-muted-foreground">
+                          <span className="ml-1 text-sm font-normal text-muted-foreground">
                             ({ids.length})
                           </span>
                         )}
                       </p>
-                      <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-muted-foreground">
+                      <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-muted-foreground">
                         <Icon
                           className={`h-3.5 w-3.5 shrink-0 ${
                             missed ? "text-destructive" : "text-muted-foreground"
                           }`}
                         />
-                        <span>{label(c)}</span>
-                        <span>·</span>
+                        <span className="sr-only sm:not-sr-only">{label(c)}</span>
+                        <span className="hidden sm:inline">·</span>
                         <span>{when(c.created_at)}</span>
                         {c.status === "ended" && !!c.duration_seconds && c.duration_seconds > 0 && (
                           <>
@@ -572,22 +564,22 @@ function CallsPage() {
                             e.stopPropagation();
                             ring(c, "voice");
                           }}
-                          className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary"
+                          className="grid h-10 w-10 place-items-center rounded-full text-primary hover:bg-accent"
                           aria-label={`Voice call ${name}`}
                           title="Voice call"
                         >
-                          <Phone className="h-4 w-4" />
+                          <Phone className="h-5 w-5" />
                         </button>
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             ring(c, "video");
                           }}
-                          className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary"
+                          className="grid h-10 w-10 place-items-center rounded-full text-primary hover:bg-accent"
                           aria-label={`Video call ${name}`}
                           title="Video call"
                         >
-                          <Video className="h-4 w-4" />
+                          <Video className="h-5 w-5" />
                         </button>
                       </div>
                     )}
@@ -602,8 +594,8 @@ function CallsPage() {
       {/* Confirmation Dialog */}
       {confirmModal && (
         <div className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-sm rounded-2xl p-6 bg-card border border-border shadow-ink animate-scale-in">
-            <h2 className="text-[15px] font-bold text-foreground">{confirmModal.title}</h2>
+          <div className="w-full max-w-sm rounded-2xl p-6 bg-card border border-border shadow-lg animate-scale-in">
+            <h2 className="text-lg font-semibold text-foreground">{confirmModal.title}</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {confirmModal.message}
             </p>
@@ -615,7 +607,7 @@ function CallsPage() {
                   deleteBulk.isPending ||
                   clearHistory.isPending
                 }
-                className="h-10 rounded-xl border border-border px-4 text-sm font-semibold text-foreground transition hover:bg-surface-2 disabled:opacity-50"
+                className="h-10 rounded-full border border-border px-5 text-sm font-semibold text-foreground transition hover:bg-surface-2 disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -626,7 +618,7 @@ function CallsPage() {
                   deleteBulk.isPending ||
                   clearHistory.isPending
                 }
-                className="h-10 rounded-xl bg-destructive px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-destructive/90 disabled:opacity-50"
+                className="h-10 rounded-full bg-destructive px-5 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
               >
                 {deleteSingle.isPending ||
                 deleteBulk.isPending ||

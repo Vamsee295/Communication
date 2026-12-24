@@ -6,10 +6,9 @@ import { getLinkPreview, type LinkMetadata } from "@/lib/link-preview.functions"
 
 interface LinkPreviewCardProps {
   url: string;
-  mine?: boolean;
 }
 
-export const LinkPreviewCard = memo(function LinkPreviewCard({ url, mine = false }: LinkPreviewCardProps) {
+export const LinkPreviewCard = memo(function LinkPreviewCard({ url }: LinkPreviewCardProps) {
   const fetchPreview = useServerFn(getLinkPreview);
 
   const { data: preview, isLoading, isError } = useQuery({
@@ -31,9 +30,7 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({ url, mine = false
       onClick={(e) => e.stopPropagation()}
       className={[
         "group mt-2 block overflow-hidden rounded-xl border text-left transition hover:opacity-95 active:scale-[0.99]",
-        mine
-          ? "border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground"
-          : "border-border/60 bg-surface-2/80 text-foreground",
+        "border-transparent bg-foreground/5 text-foreground",
       ].join(" ")}
     >
       {preview.imageUrl && (
@@ -52,13 +49,13 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({ url, mine = false
       )}
 
       <div className="p-2.5">
-        <div className="flex items-center gap-1.5 text-[10px] opacity-75">
+        <div className="flex items-center gap-1.5 text-[11px] opacity-75">
           {preview.favicon ? (
             <img src={preview.favicon} alt="" className="h-3 w-3 shrink-0 rounded-sm" />
           ) : (
             <Globe className="h-3 w-3 shrink-0" />
           )}
-          <span className="truncate font-medium uppercase tracking-wider">{preview.domain}</span>
+          <span className="truncate font-medium">{preview.domain}</span>
           <ExternalLink className="ml-auto h-2.5 w-2.5 shrink-0 opacity-60" />
         </div>
 

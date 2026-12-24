@@ -93,7 +93,7 @@ function FileRow({ attachment }: { attachment: Attachment }) {
           <p className="truncate text-xs font-semibold text-foreground">
             {attachment.original_filename}
           </p>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-[11px] text-muted-foreground">
             {formatBytes(attachment.file_size)}
           </span>
         </div>
@@ -248,7 +248,7 @@ export function SharedMediaGallery({
                       <p className="truncate text-xs font-semibold text-primary group-hover:underline">
                         {l.url}
                       </p>
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-[11px] text-muted-foreground">
                         {new Date(l.date).toLocaleDateString()}
                       </span>
                     </div>

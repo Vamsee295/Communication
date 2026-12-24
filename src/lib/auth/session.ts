@@ -27,13 +27,40 @@ export function onAuthStateChange(callback: AuthChangeCallback) {
   return supabase.auth.onAuthStateChange(callback as Parameters<typeof supabase.auth.onAuthStateChange>[0]);
 }
 
-/** Emails a one-time sign-in code. Creates the account on first use (sign-up and sign-in are one flow). */
-export async function sendEmailCode(email: string) {
-  return supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+export async function signInWithPassword(email: string, password: string) {
+  return supabase.auth.signInWithPassword({ email, password });
 }
 
-export async function verifyEmailCode(email: string, token: string) {
-  return supabase.auth.verifyOtp({ email, token, type: "email" });
+export async function signUpWithPassword(email: string, password: string, emailRedirectTo: string) {
+  return supabase.auth.signUp({ email, password, options: { emailRedirectTo } });
+}
+
+export async function resendVerificationEmail(email: string, emailRedirectTo: string) {
+  return supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo } });
+}
+
+export async function resetPasswordForEmail(email: string, redirectTo: string) {
+  return supabase.auth.resetPasswordForEmail(email, { redirectTo });
+}
+
+export async function updateUserPassword(password: string) {
+  return supabase.auth.updateUser({ password });
+}
+
+/**
+ * True when this page load came from a password-reset email. Read once, at import:
+ * Supabase wipes the URL hash as soon as its client starts.
+ */
+const fromRecoveryLink =
+  typeof window !== "undefined" && isRecoveryHash(window.location?.hash ?? "");
+
+export function isRecoveryHash(hash: string): boolean {
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  return params.get("type") === "recovery" && params.has("access_token");
+}
+
+export function openedFromRecoveryLink(): boolean {
+  return fromRecoveryLink;
 }
 
 export async function signOut() {
@@ -90,8 +117,12 @@ export const authService = {
   getCurrentUser,
   getSession,
   onAuthStateChange,
-  sendEmailCode,
-  verifyEmailCode,
+  signInWithPassword,
+  signUpWithPassword,
+  resendVerificationEmail,
+  resetPasswordForEmail,
+  updateUserPassword,
+  openedFromRecoveryLink,
   signOut,
   signInWithGoogle,
   signInWithGithub,

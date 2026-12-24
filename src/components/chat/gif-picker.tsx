@@ -165,7 +165,7 @@ export function GifPicker({ onSelectGif }: GifPickerProps) {
                   loading="lazy"
                   className="h-full w-full object-cover"
                 />
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-1.5 text-[10px] text-white opacity-0 transition group-hover:opacity-100 truncate text-left">
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-1.5 text-[11px] text-white opacity-0 transition group-hover:opacity-100 truncate text-left">
                   {gif.title}
                 </span>
               </button>

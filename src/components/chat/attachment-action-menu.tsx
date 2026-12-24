@@ -58,15 +58,15 @@ export function AttachmentActionMenu({
     {
       id: "photos",
       icon: Image,
-      label: "Photos & Videos (Max 10MB)",
-      color: "text-teal",
-      bg: "bg-teal/10",
+      label: "Photos",
+      color: "text-primary",
+      bg: "bg-primary/10",
       onClick: () => imageInputRef.current?.click(),
     },
     {
       id: "file",
       icon: Paperclip,
-      label: "Document / File (Max 10MB)",
+      label: "Document",
       color: "text-amber-500",
       bg: "bg-amber-500/10",
       onClick: () => fileInputRef.current?.click(),
@@ -74,7 +74,7 @@ export function AttachmentActionMenu({
     {
       id: "voice",
       icon: Mic,
-      label: "Voice Note",
+      label: "Voice note",
       color: "text-purple-500",
       bg: "bg-purple-500/10",
       onClick: () => {
@@ -87,9 +87,9 @@ export function AttachmentActionMenu({
           {
             id: "contact",
             icon: UserPlus,
-            label: "Share Contact",
-            color: "text-gold",
-            bg: "bg-gold/10",
+            label: "Contact",
+            color: "text-amber-500",
+            bg: "bg-amber-500/10",
             onClick: () => {
               onShareContact();
               onClose();
@@ -102,7 +102,7 @@ export function AttachmentActionMenu({
           {
             id: "location",
             icon: MapPin,
-            label: "Share Location",
+            label: "Location",
             color: "text-rose-500",
             bg: "bg-rose-500/10",
             onClick: () => {
@@ -117,7 +117,7 @@ export function AttachmentActionMenu({
           {
             id: "appearance",
             icon: Palette,
-            label: "Chat Appearance",
+            label: "Chat theme",
             color: "text-foreground",
             bg: "bg-foreground/10",
             onClick: () => {
@@ -133,7 +133,7 @@ export function AttachmentActionMenu({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm sm:bg-transparent sm:backdrop-blur-none"
+        className="fixed inset-0 z-40 bg-black/40 sm:bg-transparent"
         onClick={onClose}
         aria-hidden
       />
@@ -142,14 +142,14 @@ export function AttachmentActionMenu({
       <div
         role="menu"
         aria-label="Attachment options"
-        className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-border bg-card/95 p-4 shadow-ink backdrop-blur-xl pb-[max(1.25rem,env(safe-area-inset-bottom))] animate-in slide-in-from-bottom-6 duration-200 sm:absolute sm:inset-x-auto sm:bottom-full sm:left-0 sm:mb-2 sm:w-56 sm:rounded-2xl sm:border sm:bg-card sm:p-1.5 sm:shadow-ink sm:slide-in-from-bottom-2 sm:animate-scale-in"
+        className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-border bg-popover p-4 shadow-lg pb-[max(1.25rem,env(safe-area-inset-bottom))] animate-in slide-in-from-bottom-6 duration-200 sm:absolute sm:inset-x-auto sm:bottom-full sm:left-0 sm:mb-2 sm:w-52 sm:rounded-xl sm:border sm:p-2 sm:shadow-lg sm:slide-in-from-bottom-2 sm:animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile handle indicator */}
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted-foreground/30 sm:hidden" />
 
         <div className="mb-2.5 px-1 flex items-center justify-between sm:hidden">
-          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Attach</span>
+          <span className="text-xs font-semibold text-muted-foreground">Attach</span>
           <button
             type="button"
             onClick={onClose}
@@ -159,7 +159,7 @@ export function AttachmentActionMenu({
           </button>
         </div>
 
-        <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-col sm:gap-0.5">
+        <ul className="grid grid-cols-4 gap-y-3 sm:flex sm:flex-col sm:gap-0">
           {actions.map((action) => {
             const Icon = action.icon;
             return (
@@ -168,10 +168,10 @@ export function AttachmentActionMenu({
                   role="menuitem"
                   type="button"
                   onClick={action.onClick}
-                  className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-medium text-foreground transition-all hover:bg-muted/70 active:bg-muted active:scale-[0.98] sm:rounded-xl sm:py-2"
+                  className="flex w-full flex-col items-center gap-1.5 rounded-lg py-1 text-[13px] text-foreground hover:bg-surface-2 sm:flex-row sm:gap-3 sm:px-3 sm:py-2.5 sm:text-sm"
                 >
-                  <span className={["grid h-8 w-8 shrink-0 place-items-center rounded-xl sm:h-7 sm:w-7", action.bg].join(" ")}>
-                    <Icon className={["h-4 w-4 sm:h-3.5 sm:w-3.5", action.color].join(" ")} />
+                  <span className={["grid h-13 w-13 shrink-0 place-items-center rounded-full sm:h-5 sm:w-5 sm:bg-transparent", action.bg].join(" ")}>
+                    <Icon className={["h-6 w-6 sm:h-5 sm:w-5", action.color].join(" ")} />
                   </span>
                   <span className="truncate text-left">{action.label}</span>
                 </button>

@@ -63,7 +63,7 @@ export function PinnedMessagesPanel({
   return (
     <>
       {/* Compact banner — always visible when pins exist */}
-      <div className="glass sticky top-[68px] z-20 flex w-full items-stretch border-b border-border">
+      <div className="bg-card sticky top-[68px] z-20 flex w-full items-stretch border-b border-border">
         {/* Left: Active indicator bar */}
         <div className="w-0.5 shrink-0 rounded-r bg-primary" />
 
@@ -73,7 +73,7 @@ export function PinnedMessagesPanel({
           className="flex min-w-0 flex-1 flex-col justify-center px-3 py-2 text-left"
           aria-label={`Jump to pinned message ${activePinIndex + 1} of ${total}`}
         >
-          <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-primary font-semibold">
+          <span className="flex items-center gap-1.5 text-[11px] text-primary font-semibold">
             <Pin className="h-2.5 w-2.5" />
             Pinned message {total > 1 ? `${activePinIndex + 1} / ${total}` : ""}
           </span>
@@ -130,7 +130,7 @@ export function PinnedMessagesPanel({
 
           {/* Panel */}
           <div
-            className="relative z-10 w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-surface border border-border shadow-ink max-h-[70vh] flex flex-col overflow-hidden"
+            className="relative z-10 w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-surface border border-border shadow-lg max-h-[70vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Panel header */}
@@ -169,7 +169,7 @@ export function PinnedMessagesPanel({
                       {/* Index indicator */}
                       <div
                         className={[
-                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
                           idx === activePinIndex
                             ? "bg-primary text-primary-foreground"
                             : "bg-foreground/10 text-muted-foreground",
@@ -190,7 +190,7 @@ export function PinnedMessagesPanel({
                         <p className="line-clamp-3 text-sm text-foreground leading-snug">
                           {msg?.body || "📎 Media attachment"}
                         </p>
-                        <p className="mt-1 text-[10px] text-muted-foreground">
+                        <p className="mt-1 text-[11px] text-muted-foreground">
                           Pinned {pinnedDate}
                           {msgTime && ` · sent at ${msgTime}`}
                         </p>

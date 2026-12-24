@@ -75,21 +75,8 @@ export function StartupSplash({ onReady }: StartupSplashProps) {
   if (!isMounted) return null;
 
   return (
-    <div
-      id="ghostline-active-splash"
-      className={`ghostline-splash-screen ${isFadingOut ? "ghostline-splash-hidden" : ""}`}
-      aria-hidden="true"
-    >
-      <div className="ghostline-splash-container">
-        <div className="ghostline-splash-badge">
-          <GhostMark className="ghostline-splash-icon" />
-        </div>
-        <h1 className="ghostline-splash-title">Ghostline</h1>
-        <p className="ghostline-splash-subtitle">Private Chats. Real Connections.</p>
-        <div className="ghostline-splash-loader">
-          <div className="ghostline-splash-loader-bar" />
-        </div>
-      </div>
+    <div className="boot-screen" style={isFadingOut ? { opacity: 0, pointerEvents: "none" } : undefined} aria-hidden="true">
+      <GhostMark />
     </div>
   );
 }

@@ -79,6 +79,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { usePresence } from "@/components/presence-provider";
 import { useCalls } from "@/components/calls/call-provider";
+import { dayLabel } from "@/lib/chat-dates";
 import { useVanishMode } from "@/hooks/use-vanish-mode";
 import { EphemeralMessageBubble } from "@/components/chat/ephemeral-message-bubble";
 import { ChatHeader } from "@/components/chat/conversation/chat-header";
@@ -95,7 +96,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/chats/$conversationId")({
   head: () => ({ meta: [{ title: "Chat · Ghostline" }] }),
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): { jumpToMsg?: string } => ({
     jumpToMsg: typeof search.jumpToMsg === "string" ? search.jumpToMsg : undefined,
   }),
   component: ChatRoom,
@@ -1290,25 +1291,24 @@ function ChatRoom() {
   };
 
 
-  const currentTheme = (appearanceSettings?.themeId && CHAT_THEMES[appearanceSettings.themeId]) || CHAT_THEMES.default;
-  const currentWallpaper = (appearanceSettings?.wallpaperId && CHAT_WALLPAPERS[appearanceSettings.wallpaperId]) || CHAT_WALLPAPERS.plain;
+  const wallpaperId = appearanceSettings?.wallpaperId ?? "doodle";
+  const wallpaper = CHAT_WALLPAPERS[wallpaperId] ?? CHAT_WALLPAPERS.doodle;
 
   return (
     <div
-      className={[
-        "relative flex min-w-0 flex-1 flex-col overscroll-none transition-colors",
-        currentTheme.backgroundClass,
-      ].join(" ")}
+      className="relative flex min-w-0 flex-1 flex-col overscroll-none bg-chat"
       style={{ height: `calc(100dvh - ${keyboardInset}px)` }}
       {...touchHandlers}
     >
-      {appearanceSettings?.wallpaperId !== "plain" && currentWallpaper && (
+      {wallpaperId !== "plain" && (
         <div
-          className="pointer-events-none absolute inset-0 z-0 select-none transition-opacity"
+          aria-hidden
+          className={`pointer-events-none absolute inset-0 ${wallpaperId === "doodle" ? "chat-doodle" : ""}`}
           style={{
-            backgroundImage: currentWallpaper.patternCss,
-            backgroundSize: "24px 24px",
-            opacity: appearanceSettings?.wallpaperOpacity ?? 0.05,
+            ...(wallpaperId === "doodle"
+              ? {}
+              : { backgroundImage: wallpaper.patternCss, backgroundSize: "24px 24px" }),
+            opacity: appearanceSettings?.wallpaperOpacity ?? 0.08,
           }}
         />
       )}
@@ -1325,8 +1325,7 @@ function ChatRoom() {
             `${(conv.data?.members ?? []).length} member${(conv.data?.members ?? []).length === 1 ? "" : "s"}`
           ) : (
             <>
-              {otherProfile?.username && <>@{otherProfile.username} · </>}
-              <span className={isOnline ? "text-teal" : ""}>
+                            <span className={isOnline ? "text-primary" : ""}>
                 {getUserStatusLabel(otherId, conversationId, otherProfile?.last_seen)}
               </span>
             </>
@@ -1354,7 +1353,7 @@ function ChatRoom() {
       />
 
       {searchOpen && (
-        <div className="sticky top-[58px] z-20 flex items-center gap-2 border-b-2 border-ink-line bg-card px-3 py-2">
+        <div className="relative z-20 flex items-center gap-2 border-b border-border bg-card px-3 py-2">
           <Search className="h-4 w-4 text-muted-foreground" />
           <input
             autoFocus
@@ -1406,7 +1405,7 @@ function ChatRoom() {
 
 
       {selectMode && (
-        <div className="sticky top-[58px] z-20 flex items-center gap-2 border-b-2 border-ink-line bg-card px-3 py-2">
+        <div className="relative z-20 flex items-center gap-2 border-b border-border bg-card px-3 py-2">
           <button onClick={() => setSelected(new Set())} className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10">
             <X className="h-4 w-4" />
           </button>
@@ -1460,13 +1459,19 @@ function ChatRoom() {
 
       <div
         ref={scrollerRef}
-        className="flex-1 overflow-y-auto px-4 py-4"
+        className="relative z-10 flex-1 overflow-y-auto px-2 py-3 sm:px-6"
       >
-        <ul className="mx-auto flex min-h-full max-w-3xl flex-col gap-1.5">
+        <ul className="mx-auto flex min-h-full max-w-4xl flex-col">
           {rendered.map((m, i) => {
             const mine = m.sender_id === meId;
             const prev = rendered[i - 1];
-            const grouped = prev && prev.sender_id === m.sender_id;
+            const day = dayLabel(m.created_at);
+            const newDay = !prev || dayLabel(prev.created_at) !== day;
+            const grouped = !newDay && prev.sender_id === m.sender_id;
+            const nameOf = (uid: string) => {
+              const mb = conv.data?.members?.find((x) => x.id === uid);
+              return mb?.display_name ?? mb?.username ?? null;
+            };
             const receipt = mine ? receiptByMsg.get(m.id) : undefined;
             const removing = removingIds.has(m.id);
             const rlist = reactionsByMsg.get(m.id) ?? [];
@@ -1478,11 +1483,14 @@ function ChatRoom() {
 
             return (
               <Fragment key={m.id}>
+                {newDay && (
+                  <li className="my-3 flex justify-center">
+                    <span className="rounded-lg bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm">{day}</span>
+                  </li>
+                )}
                 {isFirstVanish && (
-                  <li className="mono-caps my-4 flex items-center justify-center gap-4 text-[10px] text-muted-foreground select-none">
-                    <span className="h-px w-8 bg-border-strong" />
-                    <span className="flex items-center gap-1.5"><Moon className="h-3 w-3" /> Vanish mode on</span>
-                    <span className="h-px w-8 bg-border-strong" />
+                  <li className="my-3 flex select-none justify-center text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 shadow-sm"><Moon className="h-3 w-3" /> Vanish mode on</span>
                   </li>
                 )}
                 {m.is_vanish ? (
@@ -1511,9 +1519,18 @@ function ChatRoom() {
                     failed={(m as OptimisticMsg).failed}
                     receipt={receipt}
                     reactions={rlist}
-                    parent={parent ? { id: parent.id, body: parent.body } : null}
+                    parent={
+                      parent
+                        ? {
+                            id: parent.id,
+                            body: parent.body,
+                            sender_name: parent.sender_id === meId ? "You" : (nameOf(parent.sender_id) ?? undefined),
+                          }
+                        : null
+                    }
+                    senderName={isGroup ? nameOf(m.sender_id) : undefined}
                     attachments={m.attachments}
-                    themeClass={mine ? (CHAT_THEMES[appearanceSettings?.themeId]?.bubbleClass || CHAT_THEMES.default.bubbleClass) : undefined}
+                    themeClass={mine ? CHAT_THEMES[appearanceSettings?.themeId]?.bubbleClass : undefined}
                     onViewContact={(uid) => setViewContactUserId(uid)}
                     onSwipeReply={(msg) => setReplyTo(msg)}
                     onImageClick={(attachmentId) => {
@@ -1543,11 +1560,7 @@ function ChatRoom() {
           })}
           {messages.isSuccess && rendered.length === 0 && (
             <li className="flex flex-1 flex-col items-center justify-center py-16 text-center">
-              <p className="font-hand text-2xl text-muted-foreground">nothing here yet ↓</p>
-              <h2 className="font-display-title mt-2 text-5xl text-foreground">
-                Say <span className="clay-block">hi</span>
-              </h2>
-              <p className="mt-4 max-w-xs text-sm text-muted-foreground">
+              <p className="rounded-lg bg-card px-4 py-2 text-sm text-muted-foreground shadow-sm">
                 {isGroup
                   ? "Be the first to break the silence in this group."
                   : "Send the first message to start this conversation."}
@@ -1556,11 +1569,11 @@ function ChatRoom() {
           )}
           {typingUsers.size > 0 && (
             <li className="flex justify-start">
-              <div className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-border bg-card px-3 py-2">
+              <div className="bubble-in tail-in ml-2 mt-2 flex items-center gap-1 px-3 py-2.5">
                 <TypingDot delay="0ms" />
                 <TypingDot delay="150ms" />
                 <TypingDot delay="300ms" />
-                {typingLabel && <span className="ml-1.5 text-[11px] text-muted-foreground">{typingLabel}</span>}
+                {typingLabel && <span className="ml-1.5 text-xs text-muted-foreground">{typingLabel}</span>}
               </div>
             </li>
           )}
@@ -1869,7 +1882,7 @@ function ChatRoom() {
 
       {toast && (
         <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center">
-          <div className="rounded-xl border-2 border-ink-line bg-card px-4 py-2 text-xs font-medium shadow-ink-sm">{toast}</div>
+          <div className="rounded-full bg-foreground px-4 py-2 text-sm text-background shadow-sm">{toast}</div>
         </div>
       )}
 

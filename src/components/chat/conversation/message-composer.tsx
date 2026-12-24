@@ -111,27 +111,28 @@ export function MessageComposer({
           showToast(`${files.length} file${files.length > 1 ? "s" : ""} added`);
         }
       }}
-      className="relative sticky bottom-0 z-20 border-t-2 border-ink-line bg-background/90 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md"
+      className="sticky bottom-0 z-20 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 sm:px-4"
     >
       {isDraggingOver && (
         <div className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] top-2 z-30 flex items-center justify-center rounded-2xl bg-accent/90 backdrop-blur-sm border-2 border-dashed border-primary animate-fade-in">
-          <p className="label-caps text-base text-primary">Drop files to send</p>
+          <p className="text-[13px] font-semibold text-primary">Drop files to send</p>
         </div>
       )}
       <div className="mx-auto max-w-3xl">
         {!vanishActive && (replyTo || editing) && (
-          <div className="mb-2 flex items-center gap-2 rounded-xl border-2 border-ink-line border-l-[6px] border-l-primary bg-card px-3 py-2">
+          <div className="mb-1.5 flex items-center gap-3 rounded-xl border-l-4 border-l-primary bg-card px-3 py-2 shadow-sm">
             {editing ? <Pencil className="h-3.5 w-3.5 text-primary" /> : <Reply className="h-3.5 w-3.5 text-primary" />}
             <div className="min-w-0 flex-1">
-              <p className="mono-caps text-[10px] text-primary">
+              <p className="text-[13px] font-medium text-[11px] text-primary">
                 {editing ? "Editing" : "Replying to"}
               </p>
-              <p className="truncate text-xs">{(editing ?? replyTo)?.body}</p>
+              <p className="truncate text-sm text-muted-foreground">{(editing ?? replyTo)?.body}</p>
             </div>
             <button
               type="button"
               onClick={() => { setReplyTo(null); setEditing(null); setText(""); }}
-              className="grid h-7 w-7 place-items-center rounded-full hover:bg-foreground/10"
+              aria-label="Cancel"
+              className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -167,15 +168,16 @@ export function MessageComposer({
           />
         ) : (
           <div className="relative flex items-end gap-2">
+            <div className="flex min-w-0 flex-1 items-end rounded-3xl bg-card shadow-sm">
             {!editing && (
-              <div className="relative flex shrink-0 items-center">
+              <div className="relative shrink-0 self-end pb-1 pl-1">
                 <button
                   type="button"
                   onClick={() => { setShowAttachMenu((v) => !v); setShowEmojiPicker(false); }}
-                  className="ink-btn grid h-11 w-11 place-items-center bg-card text-foreground"
+                  className="grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-foreground/5"
                   aria-label="Attach file"
                 >
-                  <Plus className="h-5 w-5" />
+                  <Plus className="h-6 w-6" />
                 </button>
                 {showAttachMenu && (
                   <AttachmentActionMenu
@@ -191,7 +193,6 @@ export function MessageComposer({
                 )}
               </div>
             )}
-            <div className="relative flex min-w-0 flex-1 items-end rounded-2xl border-2 border-ink-line bg-card transition-shadow focus-within:shadow-ink-sm">
               <textarea
                 ref={composerRef}
                 value={text}
@@ -231,7 +232,7 @@ export function MessageComposer({
                 }}
                 rows={1}
                 placeholder={vanishActive ? "Vanish message..." : editing ? "Edit message" : "Message"}
-                className="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-3.5 py-2.5 text-[15px] outline-none placeholder:text-muted-foreground"
+                className="max-h-32 min-h-12 min-w-0 flex-1 resize-none bg-transparent px-2 py-3 text-base leading-6 outline-none placeholder:text-muted-foreground"
                 aria-label={vanishActive ? "Type a vanish message" : "Type a message"}
               />
               {!vanishActive && (
@@ -239,10 +240,10 @@ export function MessageComposer({
                   <button
                     type="button"
                     onClick={() => { setShowEmojiPicker((v) => !v); setShowAttachMenu(false); }}
-                    className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors"
+                    className="grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-foreground/5"
                     aria-label="Emoji"
                   >
-                    <Smile className="h-[1.125rem] w-[1.125rem]" />
+                    <Smile className="h-[22px] w-[22px]" />
                   </button>
                   {showEmojiPicker && (
                     <EmojiPickerPopover
@@ -266,16 +267,16 @@ export function MessageComposer({
               <button
                 type="submit"
                 disabled={isSendingAttachment || (!text.trim() && stagedFiles.length === 0 && !editing) || (!vanishActive && isBusy)}
-                className="ink-btn grid h-11 w-11 shrink-0 place-items-center bg-primary text-primary-foreground disabled:opacity-40"
+                className="press grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm disabled:opacity-50"
                 aria-label={editing ? "Save" : vanishActive ? "Send vanish message" : "Send"}
               >
-                {isSendingAttachment ? <Loader2 className="h-4 w-4 animate-spin" /> : vanishActive ? <Moon className="h-4 w-4" /> : <Send className="h-4 w-4" />}
+                {isSendingAttachment ? <Loader2 className="h-4 w-4 animate-spin" /> : vanishActive ? <Moon className="h-4 w-4" /> : <Send className="h-5 w-5" />}
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => { setShowVoiceRecorder(true); setShowAttachMenu(false); setShowEmojiPicker(false); }}
-                className="ink-btn grid h-11 w-11 shrink-0 place-items-center bg-card text-foreground"
+                className="press grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm"
                 aria-label="Voice message"
               >
                 <Mic className="h-5 w-5" />

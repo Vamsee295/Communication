@@ -55,13 +55,13 @@ export function ContactPickerModal({ onClose, onSendContact }: ContactPickerModa
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm overflow-hidden rounded-t-3xl sm:rounded-2xl border-t sm:border border-border bg-card shadow-ink animate-in slide-in-from-bottom-6 duration-200 sm:animate-scale-in pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
+        className="w-full max-w-sm overflow-hidden rounded-t-3xl sm:rounded-2xl border-t sm:border border-border bg-card shadow-lg animate-in slide-in-from-bottom-6 duration-200 sm:animate-scale-in pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border/50 px-5 py-4">
           <div>
-            <h3 className="text-base font-bold text-foreground">Share Contact</h3>
+            <h3 className="text-base font-semibold text-foreground">Share Contact</h3>
             <p className="text-xs text-muted-foreground">Select a contact to share</p>
           </div>
           <button
@@ -117,7 +117,7 @@ export function ContactPickerModal({ onClose, onSendContact }: ContactPickerModa
                     className="flex items-center justify-between gap-3 rounded-2xl p-2.5 text-left transition hover:bg-muted/60 active:scale-[0.99] cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary font-bold text-sm">
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary font-semibold text-sm">
                         {initial}
                       </div>
                       <div className="flex flex-col min-w-0">

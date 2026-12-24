@@ -135,15 +135,15 @@ export function ContextMenu({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-start bg-ink/30 backdrop-blur-[2px] animate-fade-in dark:bg-black/50" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-start bg-black/40 backdrop-blur-[2px] animate-fade-in" onClick={onClose}>
       <div
         ref={ref}
         onClick={(e) => e.stopPropagation()}
         style={isMobile ? undefined : { position: "absolute", left, top, width: W }}
         className={
           isMobile
-            ? "w-full max-w-lg mx-auto bg-card text-card-foreground border-2 border-b-0 border-ink-line rounded-t-3xl p-4 animate-slide-up pb-[max(1rem,env(safe-area-inset-bottom))]"
-            : "bg-card text-card-foreground rounded-2xl border-2 border-ink-line p-1.5 shadow-ink animate-scale-in"
+            ? "w-full max-w-lg mx-auto bg-card text-card-foreground border-2 border-b-0 border-border rounded-t-3xl p-4 animate-slide-up pb-[max(1rem,env(safe-area-inset-bottom))]"
+            : "bg-card text-card-foreground rounded-2xl border border-border p-1.5 shadow-lg animate-scale-in"
         }
       >
         <div className="flex justify-around px-1 py-1">
@@ -213,9 +213,9 @@ export function ConfirmDeleteDialog({
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 animate-fade-in sm:items-center" onClick={onCancel}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ink-card w-full max-w-sm p-5 animate-scale-in"
+        className="rounded-2xl bg-card shadow-lg w-full max-w-sm p-5 animate-scale-in"
       >
-        <h3 className="font-display-title text-2xl">Delete message?</h3>
+        <h3 className="font-semibold tracking-tight text-2xl">Delete message?</h3>
         <p className="mt-1 text-sm text-muted-foreground">
           {mine
             ? "Choose who to delete this message for. This can't be undone."
@@ -225,18 +225,18 @@ export function ConfirmDeleteDialog({
           {mine && (
             <button
               onClick={onDeleteForEveryone}
-              className="ink-btn h-11 bg-destructive label-caps text-base text-destructive-foreground"
+              className="rounded-full transition active:scale-95 h-11 bg-destructive font-semibold text-base text-destructive-foreground"
             >
               Delete for everyone
             </button>
           )}
           <button
             onClick={onDeleteForMe}
-            className="ink-btn h-11 bg-primary label-caps text-base text-primary-foreground"
+            className="rounded-full transition active:scale-95 h-11 bg-primary font-semibold text-base text-primary-foreground"
           >
             Delete for me
           </button>
-          <button onClick={onCancel} className="ink-btn h-11 bg-card label-caps text-base">
+          <button onClick={onCancel} className="rounded-full transition active:scale-95 h-11 bg-surface-2 font-semibold text-base">
             Cancel
           </button>
         </div>
@@ -270,9 +270,9 @@ export function InfoDialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ink-card w-full max-w-sm p-5 animate-scale-in"
+        className="rounded-2xl bg-card shadow-lg w-full max-w-sm p-5 animate-scale-in"
       >
-        <h3 className="font-display-title text-2xl">Message info</h3>
+        <h3 className="font-semibold tracking-tight text-2xl">Message info</h3>
         {!info.data ? (
           <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
         ) : (
@@ -293,13 +293,13 @@ export function InfoDialog({
             </dl>
             {info.data.edits.length > 0 && (
               <div className="mt-4">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                <p className="text-xs font-semibold text-muted-foreground">
                   Edit history ({info.data.edits.length})
                 </p>
                 <ul className="mt-2 grid gap-1.5 max-h-40 overflow-y-auto">
                   {info.data.edits.map((e, i) => (
                     <li key={i} className="rounded-lg border border-border p-2 text-xs">
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-[11px] text-muted-foreground">
                         {new Date(e.edited_at).toLocaleString()}
                       </p>
                       <p className="mt-0.5 line-clamp-2">{e.previous_body}</p>
@@ -310,7 +310,7 @@ export function InfoDialog({
             )}
           </>
         )}
-        <button onClick={onClose} className="ink-btn mt-5 h-11 w-full bg-primary label-caps text-base text-primary-foreground">
+        <button onClick={onClose} className="rounded-full transition active:scale-95 mt-5 h-11 w-full bg-primary font-semibold text-base text-primary-foreground">
           Close
         </button>
       </div>
@@ -344,10 +344,10 @@ export function ForwardSheet({
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 animate-fade-in" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ink-card w-full max-w-md !rounded-b-none p-4 animate-slide-up max-h-[80vh] overflow-hidden flex flex-col"
+        className="rounded-2xl bg-card shadow-lg w-full max-w-md !rounded-b-none p-4 animate-slide-up max-h-[80vh] overflow-hidden flex flex-col"
       >
         <div className="flex items-center justify-between">
-          <h3 className="font-display-title text-2xl">Forward to…</h3>
+          <h3 className="font-semibold tracking-tight text-2xl">Forward to…</h3>
           <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10">
             <X className="h-4 w-4" />
           </button>
@@ -385,7 +385,6 @@ export function ForwardSheet({
                     <UserAvatar
                       avatarUrl={c.kind === "group" ? c.avatar_url : c.other?.avatar_url}
                       name={title}
-                      shape={c.kind === "group" ? "square" : "circle"}
                       fallback={c.kind === "group" ? <UsersRound className="h-5 w-5" aria-label="Group chat" /> : undefined}
                     />
                     <div className="min-w-0 flex-1">
@@ -406,7 +405,7 @@ export function ForwardSheet({
         <button
           onClick={() => onSend(Array.from(picked))}
           disabled={picked.size === 0}
-          className="ink-btn mt-3 h-11 bg-primary label-caps text-base text-primary-foreground disabled:opacity-40"
+          className="rounded-full transition active:scale-95 mt-3 h-11 bg-primary font-semibold text-base text-primary-foreground disabled:opacity-40"
         >
           Send to {picked.size || 0}
         </button>
@@ -449,20 +448,20 @@ export function ConfirmDialog({
 
   return (
     <div className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="ink-card animate-rise-in w-full max-w-sm p-6">
-        <h2 className="font-display-title text-2xl text-foreground">{title}</h2>
+      <div className="rounded-2xl bg-card shadow-lg animate-rise-in w-full max-w-sm p-6">
+        <h2 className="font-semibold tracking-tight text-2xl text-foreground">{title}</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
         <div className="mt-5 flex justify-end gap-2.5">
           <button
             onClick={onCancel}
-            className="ink-btn h-10 bg-card px-4 label-caps text-[15px] text-foreground"
+            className="rounded-full transition active:scale-95 h-10 bg-surface-2 px-4 font-semibold text-[15px] text-foreground"
           >
             Cancel
           </button>
           <button
             onClick={onConfirm}
             className={[
-              "ink-btn h-10 px-4 label-caps text-[15px] text-white",
+              "rounded-full transition active:scale-95 h-10 px-4 font-semibold text-[15px] text-white",
               danger ? "bg-destructive hover:bg-destructive/90" : "bg-primary hover:bg-primary/90",
             ].join(" ")}
           >

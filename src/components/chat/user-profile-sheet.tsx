@@ -60,16 +60,16 @@ export function UserProfileSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex justify-end bg-black/40 animate-fade-in"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="glass w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-border bg-card p-6 shadow-ink animate-scale-in max-h-[90vh] overflow-y-auto flex flex-col"
+        className="flex h-full w-full animate-panel-in flex-col overflow-y-auto bg-card px-5 pb-8 pt-4 shadow-lg sm:max-w-[400px]"
       >
         {/* Header bar */}
         <div className="flex items-center justify-between pb-3 border-b border-border/50">
-          <h3 className="text-base font-bold text-foreground">Contact Info</h3>
+          <h3 className="text-lg font-semibold text-foreground">Contact info</h3>
           <button
             onClick={onClose}
             className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted text-muted-foreground transition"
@@ -85,13 +85,13 @@ export function UserProfileSheet({
             <UserAvatar
               avatarUrl={user.avatar_url}
               name={name}
-              size="h-20 w-20"
+              size="h-28 w-28 text-4xl"
               online={isOnline}
             />
           </div>
-          <h2 className="text-xl font-bold text-foreground tracking-tight">{name}</h2>
+          <h2 className="text-xl font-semibold text-foreground tracking-tight">{name}</h2>
           {user.username && (
-            <p className="mt-0.5 text-xs text-muted-foreground font-mono">@{user.username}</p>
+            <p className="mt-0.5 text-base text-muted-foreground">@{user.username}</p>
           )}
 
           <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-border/60 bg-surface-2/60">
@@ -116,7 +116,7 @@ export function UserProfileSheet({
             className="flex flex-col items-center justify-center gap-1 rounded-xl p-2.5 hover:bg-surface-2 transition group"
             title="Voice call"
           >
-            <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition">
+            <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition">
               <Phone className="h-4 w-4" />
             </div>
             <span className="text-[11px] font-medium text-foreground">Audio</span>
@@ -130,7 +130,7 @@ export function UserProfileSheet({
             className="flex flex-col items-center justify-center gap-1 rounded-xl p-2.5 hover:bg-surface-2 transition group"
             title="Video call"
           >
-            <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition">
+            <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition">
               <Video className="h-4 w-4" />
             </div>
             <span className="text-[11px] font-medium text-foreground">Video</span>
@@ -173,7 +173,7 @@ export function UserProfileSheet({
         {/* Shared Media Section */}
         {conversationId && (
           <div className="py-4 border-b border-border/50">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
+            <h4 className="text-xs font-semibold text-muted-foreground mb-3">
               Shared Media & Files
             </h4>
             <SharedMediaGallery
@@ -191,7 +191,7 @@ export function UserProfileSheet({
           <div className="rounded-2xl border border-border bg-surface-2/40 p-3.5 space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="text-[11px] font-semibold text-muted-foreground">
                   User ID
                 </p>
                 <p className="font-mono text-xs text-foreground truncate max-w-[240px]">
@@ -213,9 +213,9 @@ export function UserProfileSheet({
               <Lock className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-foreground">Privacy & Protection</p>
+              <p className="text-xs font-semibold text-foreground">Privacy & Protection</p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                Voice and video calls connect peer-to-peer and are encrypted in transit (DTLS-SRTP). Messages are protected and never indexed.
+                Voice and video calls connect peer-to-peer and are encrypted in transit (DTLS-SRTP). Messages are encrypted in transit; end-to-end encryption for messages is not enabled yet.
               </p>
             </div>
           </div>

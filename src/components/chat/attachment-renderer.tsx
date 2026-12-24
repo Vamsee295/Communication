@@ -231,7 +231,7 @@ export const VideoAttachment = memo(function VideoAttachment({
           type="button"
           onClick={togglePlay}
           className={[
-            "pointer-events-auto grid h-12 w-12 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm shadow-ink-sm transition-transform hover:scale-105 active:scale-95",
+            "pointer-events-auto grid h-12 w-12 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm shadow-sm transition-transform hover:scale-105 active:scale-95",
             isPlaying ? "opacity-0 group-hover:opacity-100" : "opacity-100",
           ].join(" ")}
           aria-label={isPlaying ? "Pause video" : "Play video"}
@@ -242,7 +242,7 @@ export const VideoAttachment = memo(function VideoAttachment({
 
       {/* Bottom control pills */}
       <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between pointer-events-none">
-        <div className="flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white/95 backdrop-blur-sm shadow">
+        <div className="flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white/95 backdrop-blur-sm shadow">
           <span>{duration > 0 ? formatDuration(duration) : "Video"}</span>
         </div>
 
@@ -385,7 +385,7 @@ export const AudioAttachment = memo(function AudioAttachment({
 
   if (loading) {
     return (
-      <div className={["flex items-center gap-2.5 rounded-2xl px-4 py-2.5 w-64 max-w-full text-xs font-medium shadow-sm", mine ? "bg-primary text-primary-foreground" : "bg-card text-foreground border border-border/60", className].join(" ")}>
+      <div className={["flex items-center gap-2.5 px-2 py-2.5 w-64 max-w-full text-sm", "text-foreground", className].join(" ")}>
         <Loader2 className="h-4 w-4 animate-spin shrink-0" />
         <span>Loading voice note…</span>
       </div>
@@ -394,7 +394,7 @@ export const AudioAttachment = memo(function AudioAttachment({
 
   if (error || audioError || !url) {
     return (
-      <div className={["flex items-center gap-2.5 p-3 rounded-2xl text-xs font-medium shadow-sm", mine ? "bg-primary text-primary-foreground" : "bg-card text-foreground border border-border/60", className].join(" ")}>
+      <div className={["flex items-center gap-2.5 p-2 text-sm", "text-foreground", className].join(" ")}>
         <FileAudio className="h-4 w-4 shrink-0 opacity-70" />
         <span>Audio unavailable</span>
         <button
@@ -404,7 +404,7 @@ export const AudioAttachment = memo(function AudioAttachment({
             setAudioError(false);
             void retry();
           }}
-          className={["ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors", mine ? "bg-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/30" : "bg-muted text-foreground hover:bg-muted/80"].join(" ")}
+          className={["ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors", "bg-foreground/10 text-foreground hover:bg-foreground/15"].join(" ")}
         >
           <RotateCw className="h-3 w-3" /> Retry
         </button>
@@ -416,12 +416,12 @@ export const AudioAttachment = memo(function AudioAttachment({
   const displayTime = duration > 0 ? (isPlaying || progress > 0 ? formatDuration(progress) : formatDuration(duration)) : (progress > 0 ? formatDuration(progress) : "0:00");
 
   return (
-    <div className="flex flex-col gap-1.5 w-68 sm:w-76 max-w-full">
+    <div className="flex flex-col gap-1.5 w-64 sm:w-72 max-w-full">
       <div
         onClick={(e) => e.stopPropagation()}
         className={[
-          "flex items-center gap-2.5 rounded-2xl px-3 py-2.5 w-full select-none shadow-sm transition-colors",
-          mine ? "bg-primary text-primary-foreground" : "bg-card text-foreground border border-border/60",
+          "flex items-center gap-2.5 px-1 py-2 w-full select-none",
+          "text-foreground",
           className,
         ].join(" ")}
       >
@@ -432,7 +432,7 @@ export const AudioAttachment = memo(function AudioAttachment({
           onClick={togglePlay}
           className={[
             "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-95 shadow-sm",
-            mine ? "bg-white text-primary hover:bg-white/90" : "bg-primary text-primary-foreground hover:bg-primary/90",
+            "bg-primary text-primary-foreground hover:bg-primary/90",
           ].join(" ")}
           aria-label={isPlaying ? "Pause" : "Play"}
         >
@@ -445,16 +445,16 @@ export const AudioAttachment = memo(function AudioAttachment({
 
         <div className="flex-1 cursor-pointer h-6 flex items-center group relative min-w-0" onClick={handleSeek}>
           {/* Track background */}
-          <div className={["h-1.5 w-full rounded-full overflow-hidden", mine ? "bg-white/30" : "bg-muted"].join(" ")}>
+          <div className={["h-1.5 w-full rounded-full overflow-hidden", "bg-foreground/15"].join(" ")}>
             {/* Progress fill */}
             <div
-              className={["h-full transition-all duration-75 ease-linear", mine ? "bg-white" : "bg-primary"].join(" ")}
+              className={["h-full transition-all duration-75 ease-linear", "bg-primary"].join(" ")}
               style={{ width: `${progressPercent}%` }}
             />
           </div>
           {/* Scrubber thumb */}
           <div
-            className={["absolute h-3 w-3 rounded-full top-1/2 -translate-y-1/2 -ml-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow", mine ? "bg-white" : "bg-primary"].join(" ")}
+            className={["absolute h-3 w-3 rounded-full top-1/2 -translate-y-1/2 -ml-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow", "bg-primary"].join(" ")}
             style={{ left: `${progressPercent}%` }}
           />
         </div>
@@ -464,15 +464,15 @@ export const AudioAttachment = memo(function AudioAttachment({
           type="button"
           onClick={cycleSpeed}
           className={[
-            "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tracking-tight transition-transform active:scale-90",
-            mine ? "bg-white/20 text-white hover:bg-white/30" : "bg-muted text-muted-foreground hover:text-foreground",
+            "shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tracking-tight transition-transform active:scale-90",
+            "bg-foreground/10 text-foreground/70 hover:text-foreground",
           ].join(" ")}
           title="Change playback speed"
         >
           {playbackRate}×
         </button>
 
-        <span className={["text-[11px] font-semibold shrink-0 tabular-nums min-w-[28px] text-right", mine ? "text-primary-foreground/90" : "text-muted-foreground"].join(" ")}>
+        <span className={["text-[11px] font-semibold shrink-0 tabular-nums min-w-[28px] text-right", "text-foreground/60"].join(" ")}>
           {displayTime}
         </span>
       </div>
@@ -512,19 +512,19 @@ export const FileAttachment = memo(function FileAttachment({
     <div
       onClick={(e) => e.stopPropagation()}
       className={[
-        "flex items-center gap-3 rounded-2xl p-3 border shadow-sm transition-all select-none w-64 sm:w-72 max-w-full",
-        mine ? "bg-primary text-primary-foreground border-primary-foreground/20" : "bg-card text-foreground border-border/70 hover:border-border",
+        "flex items-center gap-3 rounded-lg bg-foreground/5 p-2.5 select-none w-64 sm:w-72 max-w-full",
+        "text-foreground",
         className,
       ].join(" ")}
     >
-      <div className={["grid h-10 w-10 shrink-0 place-items-center rounded-xl", mine ? "bg-white/20 text-white" : "bg-primary/10 text-primary"].join(" ")}>
+      <div className={["grid h-10 w-10 shrink-0 place-items-center rounded-xl", "bg-primary text-primary-foreground"].join(" ")}>
         <Icon className="h-5 w-5" />
       </div>
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
-        <span className={["truncate text-xs font-semibold leading-tight", mine ? "text-white" : "text-foreground"].join(" ")}>
+        <span className={["truncate text-sm font-medium leading-tight", "text-foreground"].join(" ")}>
           {attachment.original_filename}
         </span>
-        <span className={["text-[10px] mt-0.5", mine ? "text-white/80" : "text-muted-foreground"].join(" ")}>
+        <span className={["text-[11px] mt-0.5", "text-foreground/60"].join(" ")}>
           {formatBytes(attachment.file_size)}
           {downloadError && " • Failed"}
         </span>
@@ -535,7 +535,7 @@ export const FileAttachment = memo(function FileAttachment({
         disabled={isDownloading}
         className={[
           "grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors",
-          mine ? "hover:bg-white/20 text-white" : "hover:bg-muted text-muted-foreground hover:text-foreground",
+          "text-foreground/70 hover:bg-foreground/10",
         ].join(" ")}
         aria-label={`Download ${attachment.original_filename}`}
       >
@@ -653,7 +653,7 @@ export const AttachmentRenderer = memo(function AttachmentRenderer({
               className="h-full w-full object-cover"
             />
             <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-xs transition-opacity group-hover:bg-black/70">
-              <span className="text-lg font-bold text-white tracking-wide">
+              <span className="text-lg font-semibold text-white tracking-wide">
                 +{imageAttachments.length - 3}
               </span>
             </div>

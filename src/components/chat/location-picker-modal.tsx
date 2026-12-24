@@ -61,7 +61,7 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm overflow-hidden rounded-t-3xl sm:rounded-2xl border-t sm:border border-border bg-card shadow-ink animate-in slide-in-from-bottom-6 duration-200 sm:animate-scale-in pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
+        className="w-full max-w-sm overflow-hidden rounded-t-3xl sm:rounded-2xl border-t sm:border border-border bg-card shadow-lg animate-in slide-in-from-bottom-6 duration-200 sm:animate-scale-in pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -71,7 +71,7 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
               <MapPin className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-foreground">Share Location</h3>
+              <h3 className="text-base font-semibold text-foreground">Share Location</h3>
               <p className="text-xs text-muted-foreground">Send your current coordinates</p>
             </div>
           </div>
@@ -121,7 +121,7 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
               </div>
 
               <div>
-                <label className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                <label className="text-[11px] font-medium text-muted-foreground">
                   Optional Label / Place Name
                 </label>
                 <input
@@ -136,7 +136,7 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
               <button
                 type="button"
                 onClick={handleSend}
-                className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-xs font-bold text-primary-foreground shadow glow-primary hover:opacity-95 transition active:scale-[0.99]"
+                className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-xs font-semibold text-primary-foreground shadow hover:opacity-95 transition active:scale-[0.99]"
               >
                 <Send className="h-4 w-4" /> Send Location
               </button>

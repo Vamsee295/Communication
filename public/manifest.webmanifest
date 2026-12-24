@@ -4,8 +4,8 @@
   "description": "Private messaging with peer-to-peer voice and video calls.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B1B33",
-  "theme_color": "#2587F5",
+  "background_color": "#ffffff",
+  "theme_color": "#008069",
   "orientation": "portrait",
   "icons": [
     {
