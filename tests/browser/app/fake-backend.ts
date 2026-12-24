@@ -35,6 +35,8 @@ export class FakeBackend {
   calls: { name: string; data: any }[] = [];
   /** Server functions that should fail as if the connection dropped. */
   offline = new Set<string>();
+  /** When I last read each chat, by number. Unset means it isn't known. */
+  lastRead: Record<number, string> = {};
   /** Leo has left the group. */
   leftGroup = false;
   private count = 0;
@@ -102,7 +104,9 @@ export class FakeBackend {
     listConversations: () => [1, 2, 3].map((n) => this.conversation(n)),
     getConversation: (d) => {
       const c = [1, 2, 3].map((n) => this.conversation(n)).find((x) => x.id === d.conversation_id)!;
-      return { conversation: c, members: c.members, other: c.other, my_role: c.my_role };
+      const n = Number(d.conversation_id.slice(-12));
+      const my_flags = { pinned: false, muted: false, archived: false, last_read_at: this.lastRead[n] ?? null };
+      return { conversation: c, members: c.members, other: c.other, my_role: c.my_role, my_flags };
     },
     listMessages: (d) =>
       this.messages[d.conversation_id]

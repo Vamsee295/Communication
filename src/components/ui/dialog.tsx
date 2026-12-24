@@ -26,6 +26,7 @@ export function Dialog({
   label,
   className = "",
   style,
+  behind,
   children,
 }: {
   onClose: () => void;
@@ -33,6 +34,8 @@ export function Dialog({
   label?: string;
   className?: string;
   style?: CSSProperties;
+  /** What the dialog is about, kept bright on top of the dimmed page. */
+  behind?: ReactNode;
   children: ReactNode;
 }) {
   // Radix only returns focus to its own trigger, and these open from anywhere.
@@ -40,9 +43,15 @@ export function Dialog({
   return (
     <Radix.Root open onOpenChange={(open) => !open && onClose()}>
       <Radix.Portal>
-        <Radix.Overlay className="fixed inset-0 z-[80] animate-fade-in bg-black/50" />
+        <Radix.Overlay className="fixed inset-0 z-[80] animate-fade-in bg-black/50">{behind}</Radix.Overlay>
         <Radix.Content
           aria-describedby={undefined}
+          onOpenAutoFocus={(e) => {
+            // A menu of choices: starting on the first would look as if it were already chosen.
+            if (!behind) return;
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).focus();
+          }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             // Unless what was chosen has already moved focus on, e.g. to a text box.

@@ -29,5 +29,9 @@ that isn't an action, an unread count or your own message.
   from the right.
 - **Bubbles:** `bubble-in` / `bubble-out`; text inside always uses `text-foreground`. One time per run
   of messages. Per-chat themes (`src/lib/chat-themes.ts`) only set `--out`.
+- **New messages line:** goes above the first unread message as of opening the chat, and leaves once you
+  answer (`src/lib/first-unread.ts`). A chat may only be marked read after `last_read_at` has loaded.
+- **Held message:** its menu passes the message to `Dialog` as `behind`, so it stays bright.
+- **Groups:** a small photo beside the last message of each person's turn.
 - **Ticks:** one = sent, two grey = delivered, two blue = read.
 - **Honesty:** message E2EE is not wired up, so the UI must not claim it.

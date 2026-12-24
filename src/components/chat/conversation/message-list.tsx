@@ -20,6 +20,7 @@ import { LinkButton } from "@/components/ui/button";
 import type { MessageRow } from "@/lib/chat.functions";
 import { useEvent } from "@/hooks/use-event";
 import { dayLabel } from "@/lib/chat-dates";
+import { firstUnreadId } from "@/lib/first-unread";
 import { groupMessages, type MessageGroup } from "@/lib/message-groups";
 
 /** Messages closer together than this share one time. */
@@ -53,6 +54,8 @@ export const MessageList = memo(function MessageList({
   meId,
   isGroup,
   nameOf,
+  photoOf,
+  readUpTo,
   typingNames,
   themeClass,
   initialId,
@@ -73,6 +76,9 @@ export const MessageList = memo(function MessageList({
   meId: string | undefined;
   isGroup: boolean;
   nameOf: (userId: string) => string | null;
+  photoOf: (userId: string) => string | null | undefined;
+  /** When I'd last read this chat, as it was on opening it. */
+  readUpTo: string | null | undefined;
   typingNames: string[];
   themeClass?: string;
   /** Message to open at, instead of the newest. */
@@ -274,9 +280,25 @@ export const MessageList = memo(function MessageList({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status.ready]);
 
+  // ── Where I'd stopped reading ──────────────────────────────────────────────
+  const [openedAt] = useState(() => Date.now());
+  const newFrom = useMemo(() => firstUnreadId(list, readUpTo, openedAt, meId), [list, readUpTo, openedAt, meId]);
+  useEffect(() => {
+    // Start there when it's above the screen, unless I'm already somewhere else.
+    const el = newFrom && !initialId && !scrolledUpRef.current && bubbles.current.get(newFrom);
+    if (el && el.getBoundingClientRect().top < HEADER * 2) el.scrollIntoView({ block: "center" });
+  }, [newFrom, initialId]);
+
   // ── Pressing and holding ───────────────────────────────────────────────────
   const openMenu = (m: MessageRow, x: number, y: number) =>
-    selecting ? onToggleSelect(m.id) : onMenu({ id: m.id, mine: m.sender_id === meId, x, y, msg: m });
+    selecting ? onToggleSelect(m.id) : onMenu({
+          id: m.id,
+          mine: m.sender_id === meId,
+          x,
+          y,
+          el: bubbles.current.get(m.id)?.querySelector<HTMLElement>("[data-bubble]") ?? null,
+          msg: m,
+        });
 
   const press = useRef<ReturnType<typeof setTimeout>>(undefined);
   const cancelPress = () => clearTimeout(press.current);
@@ -296,16 +318,24 @@ export const MessageList = memo(function MessageList({
     const mine = m.sender_id === meId;
     const day = dayLabel(m.created_at);
     const newDay = !prev || dayLabel(prev.created_at) !== day;
+    const firstNew = m.id === newFrom;
     const endsRun =
       !next ||
       next.sender_id !== m.sender_id ||
       Date.parse(next.created_at) - Date.parse(m.created_at) > RUN_GAP_MS ||
       dayLabel(next.created_at) !== day;
+    // One photo per person speaking, beside their last message in a row.
+    const lastInRow = !next || next.sender_id !== m.sender_id || dayLabel(next.created_at) !== day || next.id === newFrom;
     const parent = m.reply_to_id ? byId.get(m.reply_to_id) : undefined;
 
     return (
       <Fragment key={m.id}>
         {newDay && <li className="my-3 text-center text-[13px] text-muted-foreground">{day}</li>}
+        {firstNew && (
+          <li className="my-4 flex items-center gap-3 text-[13px] font-medium text-primary before:h-px before:flex-1 before:bg-primary/30 after:h-px after:flex-1 after:bg-primary/30">
+            New messages
+          </li>
+        )}
         {m.is_vanish && !prev?.is_vanish && (
           <li className="my-3 flex select-none items-center justify-center gap-1.5 text-xs text-muted-foreground">
             <Moon className="h-3 w-3" /> Vanish mode on
@@ -328,9 +358,16 @@ export const MessageList = memo(function MessageList({
             reply_to_id={m.reply_to_id}
             attachments={m.attachments}
             mine={mine}
-            grouped={!newDay && prev.sender_id === m.sender_id}
+            grouped={!newDay && !firstNew && prev.sender_id === m.sender_id}
             endsRun={endsRun}
             senderName={isGroup ? nameOf(m.sender_id) : undefined}
+            avatar={
+              !isGroup || mine
+                ? undefined
+                : lastInRow
+                  ? { userId: m.sender_id, name: nameOf(m.sender_id) ?? "?", url: photoOf(m.sender_id) }
+                  : null
+            }
             themeClass={mine ? themeClass : undefined}
             parent={
               parent
@@ -378,7 +415,7 @@ export const MessageList = memo(function MessageList({
   const drawnGroups = useMemo(
     () => new Map<string, React.ReactNode>(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [messages, meId, isGroup, nameOf, themeClass, selected, highlightedId],
+    [messages, meId, isGroup, nameOf, photoOf, newFrom, themeClass, selected, highlightedId],
   );
   const drawGroup = (g: MessageGroup) => {
     let nodes = drawnGroups.get(g.key);

@@ -1,6 +1,6 @@
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Check,
@@ -22,9 +22,44 @@ import { UserAvatar } from "@/components/user-avatar";
 import { copyImageToClipboard, downloadAuthenticatedAttachment } from "@/lib/authenticated-media";
 import type { ConversationSummary, MessageRow } from "@/lib/chat.functions";
 
-export type MenuState = { id: string; mine: boolean; x: number; y: number; msg: MessageRow } | null;
+/** `el` is the message as drawn, so it can stay bright while its menu is open. */
+export type MenuState = { id: string; mine: boolean; x: number; y: number; el: HTMLElement | null; msg: MessageRow } | null;
 
 const QUICK_EMOJI = ["❤️", "😂", "😮", "😢", "👍", "🔥"];
+
+/** A copy of the message above the dimmed page. On phones it moves up if the sheet would cover it. */
+function HeldMessage({ el, aboveSheet }: { el: HTMLElement; aboveSheet: boolean }) {
+  const holder = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = holder.current!;
+    const rect = el.getBoundingClientRect();
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.style.maxWidth = "none";
+    box.replaceChildren(copy);
+    // Bubbles are partly see-through: put the page's colour behind, not the dimming.
+    const bubble = copy.querySelector<HTMLElement>(".bubble-in, .bubble-out");
+    if (bubble) {
+      const tint = getComputedStyle(bubble).backgroundColor;
+      bubble.style.background = `linear-gradient(${tint}, ${tint}) var(--background)`;
+    }
+
+    const sheet = box.parentElement?.nextElementSibling as HTMLElement | null;
+    const floor = window.innerHeight - (aboveSheet && sheet ? sheet.offsetHeight : 0) - 12;
+    const top = Math.max(12, Math.min(rect.top, floor - rect.height));
+    Object.assign(box.style, { left: `${rect.left}px`, top: `${top}px`, width: `${rect.width}px`, maxHeight: `${floor - top}px` });
+    if (Math.abs(top - rect.top) < 1) return;
+
+    // It moved, so don't leave the original behind it as well.
+    el.style.visibility = "hidden";
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      box.animate([{ transform: `translateY(${rect.top - top}px)` }, { transform: "none" }], { duration: 220, easing: "ease-out" });
+    }
+    return () => {
+      el.style.visibility = "";
+    };
+  }, [el, aboveSheet]);
+  return <div ref={holder} inert className="pointer-events-none fixed overflow-hidden" />;
+}
 
 export function ContextMenu({
   menu,
@@ -71,8 +106,13 @@ export function ContextMenu({
 
   const W = 220;
   const H = 430;
-  const left = Math.max(12, Math.min(menu.x, (typeof window !== "undefined" ? window.innerWidth : 800) - W - 12));
-  const top = Math.max(12, Math.min(menu.y, (typeof window !== "undefined" ? window.innerHeight : 600) - H - 12));
+  // Beside the message where there's room, so it stays readable; otherwise where it was clicked.
+  const [rect] = useState(() => menu.el?.getBoundingClientRect());
+  const before = rect && rect.left - W - 8 >= 12 ? rect.left - W - 8 : undefined;
+  const after = rect && rect.right + 8 + W + 12 <= window.innerWidth ? rect.right + 8 : undefined;
+  const left =
+    (menu.mine ? (before ?? after) : (after ?? before)) ?? Math.max(12, Math.min(menu.x, window.innerWidth - W - 12));
+  const top = Math.max(12, Math.min(rect ? Math.max(rect.top, 12) : menu.y, window.innerHeight - H - 12));
 
   const attachments = menu.msg.attachments ?? [];
   const firstImage = attachments.find((a) => a.mime_type.startsWith("image/"));
@@ -123,7 +163,7 @@ export function ContextMenu({
   );
 
   return (
-    <Dialog onClose={onClose} label="Message options" layout={isMobile ? "sheet" : "free"} style={isMobile ? undefined : { left, top, width: W }} className={isMobile ? "p-4" : "rounded-2xl p-1.5"}>
+    <Dialog onClose={onClose} label="Message options" behind={menu.el && <HeldMessage el={menu.el} aboveSheet={isMobile} />} layout={isMobile ? "sheet" : "free"} style={isMobile ? undefined : { left, top, width: W }} className={isMobile ? "p-4" : "rounded-2xl p-1.5"}>
         <div className="flex justify-around px-1 py-1">
           {QUICK_EMOJI.map((e) => (
             <button

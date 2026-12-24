@@ -63,10 +63,12 @@ export function isPrivateIpOrHostname(urlStr: string): boolean {
   }
 }
 
+/** One capture group, so `text.split(LINK)` puts the links at odd positions. */
+export const LINK = /(https?:\/\/[^\s<]+[^<.,:;"')\]\s])/gi;
+
 export function extractUrls(text: string): string[] {
   if (!text) return [];
-  const urlRegex = /(https?:\/\/[^\s<]+[^<.,:;"')\]\s])/gi;
-  const matches = text.match(urlRegex);
+  const matches = text.match(LINK);
   if (!matches) return [];
   // Return unique valid URLs (max 3)
   const unique = Array.from(new Set(matches));

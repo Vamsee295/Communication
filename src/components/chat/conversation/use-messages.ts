@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
+  getConversation,
   getMessagesByIds,
   listMessages,
   listMyMessageReceipts,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/domain/message-ordering";
 
 const PAGE = 50;
+type ConversationDetails = Awaited<ReturnType<typeof getConversation>>;
 
 /** A message on screen. `pending` and `failed` only exist before the server has it. */
 export type ShownMessage = MessageRow & { pending?: boolean; failed?: boolean };
@@ -33,11 +35,14 @@ export function useMessages({
   conversationId,
   meId,
   vanishing,
+  readStateKnown,
 }: {
   conversationId: string;
   meId: string | undefined;
   /** Vanish-mode messages, which only live in memory. */
   vanishing: MessageRow[];
+  /** False until we know where I'd stopped reading; marking the chat read would erase it. */
+  readStateKnown: boolean;
 }) {
   const qc = useQueryClient();
   const fetchMessages = useServerFn(listMessages);
@@ -199,16 +204,21 @@ export function useMessages({
   const count = list.length;
   const newestAt = list[count - 1]?.created_at;
   useEffect(() => {
+    if (!readStateKnown) return;
     qc.setQueryData<ConversationSummary[]>(["conversations"], (old) =>
       old?.map((c) => (c.id === conversationId ? { ...c, unread: 0 } : c)),
     );
     const at = newestAt && !isNaN(Date.parse(newestAt)) ? new Date(newestAt) : new Date();
+    // Coming straight back shouldn't call these new again.
+    qc.setQueryData<ConversationDetails>(["conversation", conversationId], (old) =>
+      old?.my_flags ? { ...old, my_flags: { ...old.my_flags, last_read_at: at.toISOString() } } : old,
+    );
     doMarkRead({ data: { conversation_id: conversationId, up_to_created_at: at.toISOString() } })
       .then(() => qc.invalidateQueries({ queryKey: ["conversations"] }))
       .catch((err) => console.error("[Ghostline] markRead error:", err));
     // Once per change in what's shown, not per edit to the newest message.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count, conversationId, doMarkRead, qc]);
+  }, [count, readStateKnown, conversationId, doMarkRead, qc]);
 
   const { isPending: loading, isError: failed, isSuccess: ready, refetch: retry } = query;
   // One object per real change, so what's drawn from it can skip everything else.

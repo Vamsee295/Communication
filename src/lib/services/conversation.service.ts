@@ -471,6 +471,7 @@ export class ConversationService {
           pinned: Boolean(myFlagsRow.pinned),
           muted: Boolean(myFlagsRow.muted),
           archived: Boolean(myFlagsRow.archived),
+          last_read_at: myFlagsRow.last_read_at,
         }
       : null;
 

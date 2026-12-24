@@ -148,6 +148,12 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
     [members],
   );
 
+  const photoOf = useCallback((id: string) => members.find((x) => x.id === id)?.avatar_url, [members]);
+
+  // Where I'd stopped reading, kept from before opening the chat marks it read.
+  const [readUpTo, setReadUpTo] = useState<string | null>();
+  if (readUpTo === undefined && chat.data) setReadUpTo(chat.data.my_flags?.last_read_at ?? null);
+
   useEffect(() => {
     setActiveConversationId(conversationId);
     return () => setActiveConversationId(null);
@@ -160,7 +166,7 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
     myName: me.data?.display_name ?? me.data?.username ?? "Ghost",
     onRemoved: (id) => messages.forget(id),
   });
-  const messages = useMessages({ conversationId, meId, vanishing: live.vanishing });
+  const messages = useMessages({ conversationId, meId, vanishing: live.vanishing, readStateKnown: !chat.isPending });
   const uploads = useUploads({ conversationId, say });
   const box = useMessageBox({
     conversationId,
@@ -397,6 +403,8 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
         meId={meId}
         isGroup={isGroup}
         nameOf={nameOf}
+        photoOf={photoOf}
+        readUpTo={readUpTo}
         typingNames={live.typingNames}
         themeClass={CHAT_THEMES[theme.themeId]?.bubbleClass}
         initialId={jumpToMsg}

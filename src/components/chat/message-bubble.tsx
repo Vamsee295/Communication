@@ -4,7 +4,7 @@ import { UserAvatar } from "@/components/user-avatar";
 import type { Attachment } from "@/lib/domain/types";
 import { AttachmentRenderer, AudioAttachment, FileAttachment } from "./attachment-renderer";
 import { LinkPreviewCard } from "./link-preview-card";
-import { extractUrls } from "@/lib/link-preview.functions";
+import { extractUrls, LINK } from "@/lib/link-preview.functions";
 import { parseStickerMessage } from "@/lib/stickers";
 import { parseGifMessage } from "./gif-picker";
 import { parseContactMessage } from "./contact-picker-modal";
@@ -44,6 +44,8 @@ export interface MessageBubbleProps {
   themeClass?: string;
   /** Shown above the first bubble of a run in group chats. */
   senderName?: string | null;
+  /** Group chats: the sender's photo, or null to only leave room for it. */
+  avatar?: { userId: string; name: string; url?: string | null } | null;
   onToggleSelect: (id: string) => void;
   onOpenMenu: (e: React.MouseEvent | React.TouchEvent, msgId: string) => void;
   onImageClick?: (attachmentId: string) => void;
@@ -78,6 +80,7 @@ export const MessageBubble = memo(function MessageBubble({
   attachments,
   themeClass,
   senderName,
+  avatar,
   onToggleSelect,
   onOpenMenu,
   onImageClick,
@@ -184,7 +187,7 @@ export const MessageBubble = memo(function MessageBubble({
   const bubbleStyle = mine ? ({ "--solid": solid } as React.CSSProperties) : undefined;
 
   const sender = senderName && !mine && !grouped && (
-    <p className="mb-0.5 text-[13px] text-foreground/60">{senderName}</p>
+    <p className="mb-0.5 text-[13px] font-medium text-foreground/75">{senderName}</p>
   );
 
   const context = (
@@ -213,9 +216,26 @@ export const MessageBubble = memo(function MessageBubble({
     </>
   );
 
+  const words = body.split(LINK).map((part, i) =>
+    i % 2 && URL.canParse(part) ? (
+      <a
+        key={i}
+        href={part}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(e) => (selectMode ? e.preventDefault() : e.stopPropagation())}
+        className="text-primary underline decoration-primary/40 underline-offset-2 [overflow-wrap:anywhere] [-webkit-touch-callout:none]"
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+
   const text = (
     <div className="flow-root">
-      {body && <span className="whitespace-pre-wrap break-words">{body}</span>}
+      {body && <span className="whitespace-pre-wrap break-words">{words}</span>}
       {urls.map((u) => (
         <LinkPreviewCard key={u} url={u} />
       ))}
@@ -342,7 +362,19 @@ export const MessageBubble = memo(function MessageBubble({
       {swipeOffset > 20 && (
         <Reply aria-hidden className="absolute left-0 top-1/2 h-5 w-5 -translate-x-full -translate-y-1/2 text-primary" />
       )}
-      <div className={["flex min-w-0 max-w-[85%] flex-col sm:max-w-[70%]", mine ? "items-end" : "items-start"].join(" ")}>
+      {avatar !== undefined && (
+        <div className={["mr-2 w-7 shrink-0 self-end", reactions.length > 0 ? "mb-6" : ""].join(" ")}>
+          {avatar && (
+            <button type="button" aria-label={`View ${avatar.name}`} onClick={() => onViewContact?.(avatar.userId)} className="press block rounded-full">
+              <UserAvatar name={avatar.name} avatarUrl={avatar.url} size="h-7 w-7 text-[11px]" />
+            </button>
+          )}
+        </div>
+      )}
+      <div
+        data-bubble
+        className={["flex min-w-0 max-w-[85%] flex-col sm:max-w-[70%]", mine ? "items-end" : "items-start"].join(" ")}
+      >
         {content}
         {onRetry && (
           <button type="button" onClick={onRetry} className="px-1 py-1 text-xs font-medium text-destructive hover:underline">
