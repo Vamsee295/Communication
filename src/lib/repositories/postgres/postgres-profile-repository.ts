@@ -1,22 +1,12 @@
 import type { CallPeer, ChatProfile, FriendProfile, Profile } from "@/lib/domain/types";
 import type { ProfilePatch, ProfileRepository, UsernameAvailabilityResult } from "@/lib/repositories/ports";
+import { avatarLink } from "@/lib/repositories/postgres/avatar-link";
 import type { DbClient } from "@/lib/infra/postgres/client";
 import { ConflictError, ValidationError } from "@/lib/domain/errors";
 import { validateUsername, generateCandidateSuggestions } from "@/lib/username";
 
 export class PostgresProfileRepository implements ProfileRepository {
   constructor(private readonly db: DbClient) {}
-
-  /**
-   * An uploaded photo is kept in avatar_url as a small data URL. Readers get a link to it
-   * instead (served by avatars.api.ts), so lists don't carry every photo.
-   * ponytail: photos live in the profiles row; move to object storage if they outgrow ~100 KB.
-   */
-  private avatarLink() {
-    return this.db`CASE WHEN avatar_url LIKE 'data:%'
-      THEN '/api/avatars/' || id::text || '?v=' || md5(avatar_url)
-      ELSE avatar_url END AS avatar_url`;
-  }
 
   /**
    * JIT profile provisioning helper: ensures a row in profiles exists for the verified Supabase Auth user.
@@ -31,7 +21,7 @@ export class PostgresProfileRepository implements ProfileRepository {
 
   async getById(id: string): Promise<Profile | null> {
     const rows = await this.db<Profile[]>`
-      SELECT id, username, display_name, ${this.avatarLink()}, bio,
+      SELECT id, username, display_name, ${avatarLink(this.db, "/api/avatars/")}, bio,
              last_seen::text, created_at::text, updated_at::text
         FROM public.profiles
        WHERE id = ${id}
@@ -64,7 +54,7 @@ export class PostgresProfileRepository implements ProfileRepository {
         UPDATE public.profiles
            SET ${this.db(sets)}, updated_at = now()
          WHERE id = ${id}
-     RETURNING id, username, display_name, ${this.avatarLink()}, bio,
+     RETURNING id, username, display_name, ${avatarLink(this.db, "/api/avatars/")}, bio,
                last_seen::text, created_at::text, updated_at::text;
       `;
       if (!rows[0]) throw new Error("Profile not found");
@@ -99,7 +89,7 @@ export class PostgresProfileRepository implements ProfileRepository {
 
     const needle = `%${normalizedQuery.toLowerCase()}%`;
     const rows = await this.db<FriendProfile[]>`
-      SELECT id, username, display_name, ${this.avatarLink()}
+      SELECT id, username, display_name, ${avatarLink(this.db, "/api/avatars/")}
         FROM public.profiles
        WHERE id <> ${excludeId}
          AND (LOWER(COALESCE(username, '')) LIKE ${needle} OR LOWER(COALESCE(display_name, '')) LIKE ${needle})
@@ -111,7 +101,7 @@ export class PostgresProfileRepository implements ProfileRepository {
   async getChatProfiles(ids: string[]): Promise<ChatProfile[]> {
     if (ids.length === 0) return [];
     const rows = await this.db<ChatProfile[]>`
-      SELECT id, username, display_name, ${this.avatarLink()}, last_seen::text
+      SELECT id, username, display_name, ${avatarLink(this.db, "/api/avatars/")}, last_seen::text
         FROM public.profiles
        WHERE id = ANY(${ids});
     `;
@@ -120,7 +110,7 @@ export class PostgresProfileRepository implements ProfileRepository {
 
   async getCallPeer(id: string): Promise<CallPeer | null> {
     const rows = await this.db<CallPeer[]>`
-      SELECT id, display_name, username, ${this.avatarLink()}
+      SELECT id, display_name, username, ${avatarLink(this.db, "/api/avatars/")}
         FROM public.profiles
        WHERE id = ${id}
        LIMIT 1;

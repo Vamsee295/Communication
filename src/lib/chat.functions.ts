@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { photoSchema } from "@/lib/avatar";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireNotFrozen } from "@/lib/infra/write-gate";
 import type { AppSupabase } from "@/lib/infra/supabase/app-client";
@@ -95,7 +96,7 @@ export const updateGroupDescription = createServerFn({ method: "POST" })
 
 export const updateGroupAvatar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), avatar_url: z.string().nullable() }).parse(data))
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), avatar_url: photoSchema }).parse(data))
   .handler(async ({ data, context }) => app(context).conversations.updateGroupAvatar(data.conversation_id, data.avatar_url));
 
 export const getGroupPermissions = createServerFn({ method: "GET" })

@@ -10,6 +10,7 @@ import type {
   GroupPermissions,
   MemberRestriction,
 } from "@/lib/domain/types";
+import { avatarLink } from "@/lib/repositories/postgres/avatar-link";
 import { DEFAULT_GROUP_PERMISSIONS } from "@/lib/auth/group-permissions";
 import type { ConversationRepository, MemberRow } from "@/lib/repositories/ports";
 
@@ -465,7 +466,7 @@ export class PostgresConversationRepository implements ConversationRepository {
   async getSummaries(ids: string[]): Promise<Array<Conversation>> {
     if (ids.length === 0) return [];
     const rows = await this.db<Array<Conversation>>`
-      SELECT id, kind, title, description, avatar_url, created_by, created_at::text, last_message_at::text, disappearing_messages_enabled
+      SELECT id, kind, title, description, ${avatarLink(this.db, "/api/avatars/groups/")}, created_by, created_at::text, last_message_at::text, disappearing_messages_enabled
         FROM public.conversations
        WHERE id = ANY(${ids});
     `;
@@ -484,7 +485,7 @@ export class PostgresConversationRepository implements ConversationRepository {
 
   async getById(conversationId: string): Promise<Conversation> {
     const rows = await this.db<Conversation[]>`
-      SELECT id, kind, title, description, avatar_url, created_by, created_at::text, last_message_at::text, disappearing_messages_enabled
+      SELECT id, kind, title, description, ${avatarLink(this.db, "/api/avatars/groups/")}, created_by, created_at::text, last_message_at::text, disappearing_messages_enabled
         FROM public.conversations
        WHERE id = ${conversationId}
        LIMIT 1;

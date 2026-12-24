@@ -3,7 +3,6 @@ import { useEffect, useState, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Camera,
   Check,
   CheckCircle2,
   Loader2,
@@ -12,9 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { makeAvatar } from "@/lib/avatar";
-import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
-import { UserAvatar } from "@/components/user-avatar";
+import { PhotoPicker } from "@/components/photo-picker";
 import { AppShell, PageFrame } from "@/components/app-shell";
 import {
   getMyProfile,
@@ -192,29 +189,6 @@ function ProfilePage() {
   });
 
   const savePhoto = useServerFn(setMyPhoto);
-  const photoInput = useRef<HTMLInputElement>(null);
-  const [confirmRemove, setConfirmRemove] = useState(false);
-  const photo = useMutation({
-    mutationFn: async (file: File | null) => {
-      let data: string | null = null;
-      if (file) {
-        try {
-          data = await makeAvatar(file);
-        } catch {
-          throw new Error("That file can't be opened as a photo. Try a JPG or PNG.");
-        }
-      }
-      return savePhoto({ data: { photo: data } });
-    },
-    onSuccess: (updated, file) => {
-      qc.setQueryData(["me"], updated);
-      qc.invalidateQueries({ queryKey: ["my-profile"] });
-      qc.invalidateQueries({ queryKey: ["conversations"] });
-      toast.success(file ? "Photo updated" : "Photo removed");
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't save your photo"),
-  });
-  const hasPhoto = !!profile.data?.avatar_url;
 
   const signOut = async () => {
     clearMediaCache();
@@ -252,49 +226,17 @@ function ProfilePage() {
 
         {/* Avatar and current @handle display */}
         <div className="mt-4 flex flex-col items-center">
-          <button
-            type="button"
-            onClick={() => photoInput.current?.click()}
-            disabled={photo.isPending || !profile.data}
-            aria-label={hasPhoto ? "Change photo" : "Add photo"}
-            className="press relative rounded-full"
-          >
-            <UserAvatar
-              avatarUrl={profile.data?.avatar_url}
-              name={displayName || profile.data?.username || "?"}
-              size="h-28 w-28 text-4xl"
-            />
-            {photo.isPending && (
-              <span className="absolute inset-0 grid place-items-center rounded-full bg-black/50 text-white">
-                <Loader2 className="h-7 w-7 animate-spin" />
-              </span>
-            )}
-            <span className="absolute bottom-0 right-0 grid h-9 w-9 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground">
-              <Camera className="h-4 w-4" />
-            </span>
-          </button>
-          <input
-            ref={photoInput}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            aria-label="Choose a profile photo"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) photo.mutate(file);
+          <PhotoPicker
+            avatarUrl={profile.data?.avatar_url}
+            name={displayName || profile.data?.username || "?"}
+            removeHint="People will see the first letter of your name instead."
+            disabled={!profile.data}
+            onSave={async (photo) => {
+              qc.setQueryData(["me"], await savePhoto({ data: { photo } }));
+              qc.invalidateQueries({ queryKey: ["my-profile"] });
+              qc.invalidateQueries({ queryKey: ["conversations"] });
             }}
           />
-          {hasPhoto && (
-            <button
-              type="button"
-              onClick={() => setConfirmRemove(true)}
-              disabled={photo.isPending}
-              className="mt-2 px-3 py-1 text-sm font-medium text-destructive hover:underline"
-            >
-              Remove photo
-            </button>
-          )}
           <p className="mt-3 text-base text-muted-foreground">
             @{profile.data?.username ?? "…"}
           </p>
@@ -440,18 +382,6 @@ function ProfilePage() {
           </button>
         </div>
 
-        {confirmRemove && (
-          <ConfirmDialog
-            title="Remove your photo?"
-            body="People will see the first letter of your name instead."
-            action="Remove"
-            onCancel={() => setConfirmRemove(false)}
-            onConfirm={() => {
-              setConfirmRemove(false);
-              photo.mutate(null);
-            }}
-          />
-        )}
       </PageFrame>
     </AppShell>
   );

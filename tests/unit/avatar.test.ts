@@ -29,6 +29,13 @@ describe("profile photos", () => {
     expect((await res.arrayBuffer()).byteLength).toBe(20);
   });
 
+  it("looks up group photos in conversations, not profiles", async () => {
+    const db = vi.fn().mockResolvedValue([{ avatar_url: jpeg() }]);
+    const res = await handleAvatarRequest(get(`/api/avatars/groups/${id}?v=${md5(jpeg())}`), db as never);
+    expect(res.status).toBe(200);
+    expect(db.mock.calls[0][0].join("")).toContain("public.conversations");
+  });
+
   it("gives nothing for a user id without the photo's hash", async () => {
     const db = vi.fn();
     expect((await handleAvatarRequest(get(`/api/avatars/${id}`), db as never)).status).toBe(404);

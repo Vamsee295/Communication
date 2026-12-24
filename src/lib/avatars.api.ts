@@ -2,27 +2,33 @@ import { decodeAvatar } from "@/lib/avatar";
 import { getDb, type DbClient } from "@/lib/infra/postgres/client";
 import { logger } from "@/lib/infra/logger";
 
-const PATH = /^\/api\/avatars\/([0-9a-f-]{36})$/i;
+const PATH = /^\/api\/avatars\/(groups\/)?([0-9a-f-]{36})$/i;
 
 /**
- * GET /api/avatars/:userId?v=:hash
+ * GET /api/avatars/:userId?v=:hash and /api/avatars/groups/:conversationId?v=:hash
  *
  * <img> can't send an auth header, so the link itself is the key: `v` is a hash of the photo
- * and is only handed out with profiles the caller may see. A user id alone gets nothing.
+ * and is only handed out with profiles and groups the caller may see. An id alone gets nothing.
  */
 export async function handleAvatarRequest(request: Request, db: DbClient = getDb()): Promise<Response> {
   const url = new URL(request.url);
-  const userId = PATH.exec(url.pathname)?.[1];
+  const [, group, id] = PATH.exec(url.pathname) ?? [];
   const version = url.searchParams.get("v") ?? "";
   const notFound = () => new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
-  if (request.method !== "GET" || !userId || !/^[0-9a-f]{32}$/.test(version)) return notFound();
+  if (request.method !== "GET" || !id || !/^[0-9a-f]{32}$/.test(version)) return notFound();
 
   try {
-    const rows = await db<{ avatar_url: string }[]>`
-      SELECT avatar_url FROM public.profiles
-       WHERE id = ${userId} AND avatar_url LIKE 'data:%' AND md5(avatar_url) = ${version}
-       LIMIT 1;
-    `;
+    const rows = group
+      ? await db<{ avatar_url: string }[]>`
+          SELECT avatar_url FROM public.conversations
+           WHERE id = ${id} AND avatar_url LIKE 'data:%' AND md5(avatar_url) = ${version}
+           LIMIT 1;
+        `
+      : await db<{ avatar_url: string }[]>`
+          SELECT avatar_url FROM public.profiles
+           WHERE id = ${id} AND avatar_url LIKE 'data:%' AND md5(avatar_url) = ${version}
+           LIMIT 1;
+        `;
     const bytes = rows[0] && decodeAvatar(rows[0].avatar_url);
     if (!bytes) return notFound();
     return new Response(bytes as unknown as BodyInit, {

@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /** Photos are cropped to this square before upload. */
 export const AVATAR_SIZE = 320;
 /** Decoded size limit. A 320px JPEG is normally 15 to 40 KB. */
@@ -19,6 +21,12 @@ export function decodeAvatar(dataUrl: string): Uint8Array | null {
   const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
   return isJpeg && bytes.length <= AVATAR_MAX_BYTES ? bytes : null;
 }
+
+/** Server-side check for a submitted photo; null removes it. */
+export const photoSchema = z
+  .string()
+  .refine((v) => decodeAvatar(v) !== null, "That photo can't be used")
+  .nullable();
 
 /**
  * Centre-crops a picture to a small square JPEG in the browser. Redrawing it also drops

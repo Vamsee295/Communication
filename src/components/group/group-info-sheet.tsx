@@ -1,4 +1,5 @@
 import { useDialog } from "@/hooks/use-dialog";
+import { PhotoPicker } from "@/components/photo-picker";
 import { UserAvatar } from "@/components/user-avatar";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,6 +11,7 @@ import {
   updateGroupMemberRole,
   updateGroupTitle,
   updateGroupDescription,
+  updateGroupAvatar,
   getGroupPermissions,
   setGroupPermissions,
   listMemberRestrictions,
@@ -37,6 +39,7 @@ import {
   Check,
   Loader2,
   UserPlus,
+  UsersRound,
   Trash2,
   LogOut,
   Shield,
@@ -103,6 +106,7 @@ export function GroupInfoSheet({
   const doRemoveMember = useServerFn(removeGroupMember);
   const doUpdateRole = useServerFn(updateGroupMemberRole);
   const doUpdateTitle = useServerFn(updateGroupTitle);
+  const doUpdateAvatar = useServerFn(updateGroupAvatar);
   const doUpdateDescription = useServerFn(updateGroupDescription);
   const doGetPermissions = useServerFn(getGroupPermissions);
   const doSetPermissions = useServerFn(setGroupPermissions);
@@ -211,7 +215,7 @@ export function GroupInfoSheet({
     setLoading("title");
     try {
       await doUpdateTitle({ data: { conversation_id: conversationId, title: titleDraft.trim() } });
-      qc.invalidateQueries({ queryKey: ["conv", conversationId] });
+      qc.invalidateQueries({ queryKey: ["conversation", conversationId] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
       toast.success("Group name updated");
       setEditTitle(false);
@@ -230,7 +234,7 @@ export function GroupInfoSheet({
     setLoading("bio");
     try {
       await doUpdateDescription({ data: { conversation_id: conversationId, description: bioDraft.trim() } });
-      qc.invalidateQueries({ queryKey: ["conv", conversationId] });
+      qc.invalidateQueries({ queryKey: ["conversation", conversationId] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
       toast.success("Group description updated");
       setEditBio(false);
@@ -245,7 +249,7 @@ export function GroupInfoSheet({
     setLoading(`remove-${memberId}`);
     try {
       await doRemoveMember({ data: { conversation_id: conversationId, member_id: memberId } });
-      qc.invalidateQueries({ queryKey: ["conv", conversationId] });
+      qc.invalidateQueries({ queryKey: ["conversation", conversationId] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
       toast.success("Member removed");
       setConfirmRemove(null);
@@ -260,7 +264,7 @@ export function GroupInfoSheet({
     setLoading(`role-${memberId}`);
     try {
       await doUpdateRole({ data: { conversation_id: conversationId, member_id: memberId, role } });
-      qc.invalidateQueries({ queryKey: ["conv", conversationId] });
+      qc.invalidateQueries({ queryKey: ["conversation", conversationId] });
       toast.success(role === "admin" ? "Promoted to Admin" : "Demoted to Member");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not update role");
@@ -274,7 +278,7 @@ export function GroupInfoSheet({
     setLoading("add");
     try {
       await doAddMember({ data: { conversation_id: conversationId, member_id: pickedFriendId } });
-      qc.invalidateQueries({ queryKey: ["conv", conversationId] });
+      qc.invalidateQueries({ queryKey: ["conversation", conversationId] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
       toast.success("Member added to group");
       setAddMode(false);
@@ -474,17 +478,27 @@ export function GroupInfoSheet({
             <>
               {/* Group Identity Card */}
               <div className="flex flex-col items-center p-4 text-center">
-                <div className="relative mb-3">
-                  <UserAvatar avatarUrl={initialAvatarUrl} name={initialTitle} size="h-24 w-24 text-4xl" />
-                  {isOwner && (
-                    <div className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-amber-500 text-white shadow" title="You are the Owner">
-                      <Crown className="h-3.5 w-3.5" />
-                    </div>
-                  )}
-                  {!isOwner && isAdmin && (
-                    <div className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground shadow" title="You are an Admin">
-                      <Shield className="h-3.5 w-3.5" />
-                    </div>
+                <div className="mb-3">
+                  {canEditInfo ? (
+                    <PhotoPicker
+                      avatarUrl={initialAvatarUrl}
+                      name={initialTitle}
+                      fallback={<UsersRound className="h-12 w-12" aria-hidden="true" />}
+                      removeHint="Everyone in the group will see the group icon instead."
+                      onSave={async (photo) => {
+                        await doUpdateAvatar({ data: { conversation_id: conversationId, avatar_url: photo } });
+                        qc.invalidateQueries({ queryKey: ["conversations"] });
+                        qc.invalidateQueries({ queryKey: ["group-admin-actions", conversationId] });
+                        await qc.invalidateQueries({ queryKey: ["conversation", conversationId] });
+                      }}
+                    />
+                  ) : (
+                    <UserAvatar
+                      avatarUrl={initialAvatarUrl}
+                      name={initialTitle}
+                      size="h-28 w-28 text-4xl"
+                      fallback={<UsersRound className="h-12 w-12" aria-hidden="true" />}
+                    />
                   )}
                 </div>
 

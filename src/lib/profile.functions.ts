@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireNotFrozen } from "@/lib/infra/write-gate";
 import type { AppSupabase } from "@/lib/infra/supabase/app-client";
 import { createApp } from "@/lib/infra/create-app";
-import { decodeAvatar } from "@/lib/avatar";
+import { photoSchema } from "@/lib/avatar";
 import { normalizeUsername, validateUsername } from "@/lib/username";
 import type { UsernameAvailabilityResult } from "@/lib/repositories/ports";
 
@@ -44,12 +44,7 @@ export const setMyPhoto = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
   .validator((data: unknown) =>
     z
-      .object({
-        photo: z
-          .string()
-          .refine((v) => decodeAvatar(v) !== null, "That photo can't be used")
-          .nullable(),
-      })
+      .object({ photo: photoSchema })
       .parse(data),
   )
   .handler(async ({ data, context }) => app(context).profiles.updateMe({ avatar_url: data.photo }));
