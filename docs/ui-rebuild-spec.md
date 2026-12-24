@@ -28,6 +28,11 @@ that isn't an action, an unread count or your own message.
 - **Lists:** wrap in `LoadState` so an empty message never shows while loading or after an error.
 - **Type:** system fonts, sentence case. Six sizes, set in `styles.css`: `text-xs` 12, `sm` 14, `base` 16,
   `lg` 18, `xl` 24, `2xl` 40. No other size exists. Page titles use `PageTitle` (through `PageFrame`).
+- **Motion:** 140 to 260 ms, `--ease-out` or `--ease-drawer`, transform and opacity only. New messages glide up from
+  the message box, new reactions pop, panels and sheets follow the finger (`useDragToClose`). Switching chats
+  and pages is instant: people do it all day. Everything has a still or fading version for reduced motion.
+- **When something fails:** `beforeLoad` must never throw for a dropped request, or the whole app is replaced.
+  A page that breaks shows `PageError` in its own place.
 - **Fingers:** `Button`, `IconButton` and `LinkButton` accept a 44px touch whatever their size; give a hand-written
   small button the class `tap`. Use `pointer-coarse:` for touch sizes, never the screen width. Every control
   dims while pressed (`styles.css`). Never disable zoom.

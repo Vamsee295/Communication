@@ -58,11 +58,13 @@
   --font-mono: ui-monospace, "Cascadia Mono", Menlo, monospace;
 
   /* backwards, not both: an animation that stays applied would switch off the glass blur inside it. */
-  --animate-rise-in: rise-in 0.2s ease-out backwards;
-  --animate-slide-up: rise-in 0.2s ease-out backwards;
-  --animate-scale-in: scale-in 0.14s ease-out backwards;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-rise-in: rise-in 0.2s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  --animate-slide-up: sheet-in 0.26s cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  --animate-scale-in: scale-in 0.14s cubic-bezier(0.23, 1, 0.32, 1) backwards;
   --animate-fade-in: fade-in 0.15s ease backwards;
-  --animate-panel-in: panel-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-panel-in: panel-in 0.26s cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
 
 /* Light is pure white, dark is pure black. Greys are neutral; green is the only accent. */
@@ -178,6 +180,9 @@
 }
 @keyframes fade-in {
   from { opacity: 0; }
+}
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
 }
 @keyframes panel-in {
   from { transform: translateX(100%); }

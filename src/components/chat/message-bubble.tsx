@@ -59,6 +59,9 @@ export interface MessageBubbleProps {
   longPressProps?: Record<string, any>;
 }
 
+/** How far a message must be swiped for letting go to reply. */
+const REPLY_AT = 56;
+
 export const MessageBubble = memo(function MessageBubble({
   id,
   body,
@@ -96,34 +99,42 @@ export const MessageBubble = memo(function MessageBubble({
   const formattedTime = new Date(created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
   // Swipe to reply touch gesture
-  const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const swipe = useRef<{ x: number; y: number; on: boolean } | null>(null);
   const [swipeOffset, setSwipeOffset] = useState<number>(0);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     longPressProps?.onTouchStart?.(e);
     if (!selectMode && onSwipeReply) {
-      setTouchStartX(e.touches[0].clientX);
+      swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false };
     }
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     longPressProps?.onTouchMove?.(e);
-    if (touchStartX !== null && onSwipeReply) {
-      const currentX = e.touches[0].clientX;
-      const diff = currentX - touchStartX;
-      // Only allow swiping right
-      if (diff > 0 && diff < 80) {
-        setSwipeOffset(diff);
+    const s = swipe.current;
+    if (!s) return;
+    const [dx, dy] = [e.touches[0].clientX - s.x, Math.abs(e.touches[0].clientY - s.y)];
+    if (!s.on) {
+      if (Math.max(Math.abs(dx), dy) < 10) return;
+      // Scrolling, not swiping: leave this touch alone.
+      if (dx <= dy) {
+        swipe.current = null;
+        return;
       }
+      s.on = true;
     }
+    // Gets heavier past the point where letting go replies.
+    const next = dx <= REPLY_AT ? Math.max(0, dx - 10) : REPLY_AT - 10 + (dx - REPLY_AT) * 0.25;
+    if (next >= REPLY_AT - 10 && swipeOffset < REPLY_AT - 10) navigator.vibrate?.(10);
+    setSwipeOffset(Math.min(next, 72));
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
     longPressProps?.onTouchEnd?.(e);
-    if (swipeOffset > 45 && onSwipeReply) {
+    if (e.type === "touchend" && swipeOffset >= REPLY_AT - 10 && onSwipeReply) {
       onSwipeReply({ id, body, sender_id: mine ? "me" : "other" });
     }
-    setTouchStartX(null);
+    swipe.current = null;
     setSwipeOffset(0);
   };
 
@@ -170,6 +181,7 @@ export const MessageBubble = memo(function MessageBubble({
     onTouchStart: handleTouchStart,
     onTouchMove: handleTouchMove,
     onTouchEnd: handleTouchEnd,
+    onTouchCancel: handleTouchEnd,
   };
   const state = [
         failed ? "ring-1 ring-destructive" : "",
@@ -349,7 +361,9 @@ export const MessageBubble = memo(function MessageBubble({
     <li
       ref={bubbleRef}
       className={[
-        "relative flex px-2 transition-all duration-200 ease-out",
+        "relative flex px-2",
+        // Held by the finger: no easing behind it.
+        swipeOffset > 0 ? "" : "transition-[transform,scale,opacity,max-height] duration-200 ease-out",
         mine ? "justify-end" : "justify-start",
         grouped ? "mt-1" : "mt-4",
         removing ? "max-h-0 scale-95 overflow-hidden opacity-0" : "",
@@ -357,8 +371,11 @@ export const MessageBubble = memo(function MessageBubble({
       ].join(" ")}
       style={{ transform: swipeOffset > 0 ? `translateX(${swipeOffset}px)` : undefined }}
     >
-      {swipeOffset > 20 && (
-        <Reply aria-hidden className="absolute left-0 top-1/2 h-5 w-5 -translate-x-full -translate-y-1/2 text-primary" />
+      {swipeOffset > 8 && (
+        <Reply
+          aria-hidden
+          className={`absolute left-0 top-1/2 h-5 w-5 -translate-x-full -translate-y-1/2 ${swipeOffset >= REPLY_AT - 10 ? "text-primary" : "text-muted-foreground"}`}
+        />
       )}
       {avatar !== undefined && (
         <div className={["mr-2 w-7 shrink-0 self-end", reactions.length > 0 ? "mb-6" : ""].join(" ")}>
@@ -385,6 +402,7 @@ export const MessageBubble = memo(function MessageBubble({
               <button
                 key={r.emoji}
                 type="button"
+                data-emoji={r.emoji}
                 onClick={() => onReact(id, r.emoji)}
                 aria-pressed={r.mine}
                 className={[

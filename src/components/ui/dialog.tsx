@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import * as Radix from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { useDragToClose } from "@/hooks/use-drag-to-close";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { IconButton } from "@/components/ui/button";
 
@@ -47,11 +48,13 @@ export function Dialog({
     layout === "sheet" && keyboard > 0 && window.innerWidth < 640
       ? { bottom: keyboard, maxHeight: `calc(100dvh - ${keyboard}px)` }
       : undefined;
+  const drag = useDragToClose(layout === "side" ? "right" : layout === "sheet" ? "down" : null, onClose);
   return (
     <Radix.Root open onOpenChange={(open) => !open && onClose()}>
       <Radix.Portal>
         <Radix.Overlay className="fixed inset-0 z-[80] animate-fade-in bg-black/50">{behind}</Radix.Overlay>
         <Radix.Content
+          ref={drag}
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => {
             // A menu of choices: starting on the first would look as if it were already chosen.
@@ -67,6 +70,7 @@ export function Dialog({
           style={{ ...style, ...raised }}
           className={`glass fixed z-[80] flex max-h-dvh flex-col overflow-hidden border-foreground/10 text-foreground shadow-lg outline-none ${LAYOUT[layout]} ${className}`}
         >
+          {layout === "sheet" && <div aria-hidden className="mx-auto -mb-1 mt-2 h-1 w-10 shrink-0 rounded-full bg-foreground/20 sm:hidden" />}
           {label && <Radix.Title className="sr-only">{label}</Radix.Title>}
           {children}
           {/* Clears the phone's home bar without fighting the caller's padding. */}

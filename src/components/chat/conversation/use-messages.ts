@@ -235,13 +235,14 @@ export function useMessages({
     setOutbox,
     receiptOf,
     reactionsOf,
+    reactionsLoaded: reactions.isSuccess,
     starredIds,
     pinnedIds,
     pins: pins.data?.pins ?? [],
     pinnedMessages: pins.data?.messages ?? [],
   }), [
     list, byId, loading, failed, ready, retry, loadingOlder, loadOlder, fetchOne, leavingIds, forget,
-    receiptOf, reactionsOf, starredIds, pinnedIds, pins.data,
+    receiptOf, reactionsOf, reactions.isSuccess, starredIds, pinnedIds, pins.data,
   ]);
 }
 

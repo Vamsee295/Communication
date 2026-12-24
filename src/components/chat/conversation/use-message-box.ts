@@ -84,8 +84,8 @@ export function useMessageBox({
         await doSend({
           data: { conversation_id: conversationId, body, client_id: id, reply_to_id: parentId, is_vanish: false },
         });
-        void refresh();
-        setOutbox((prev) => prev.filter((m) => m.id !== id));
+        // Only once the server's copy is here, or the message would blink out in between.
+        void refresh().then(() => setOutbox((prev) => prev.filter((m) => m.id !== id)));
       } catch (err) {
         setOutbox((prev) => prev.map((m) => (m.id === id ? { ...m, pending: false, failed: true } : m)));
         throw err;

@@ -1,3 +1,4 @@
+import { useDragToClose } from "@/hooks/use-drag-to-close";
 import { LinkButton } from "@/components/ui/button";
 import React,{ useRef } from "react";
 import { Camera, Image, Paperclip, Mic, UserPlus, MapPin, Palette } from "lucide-react";
@@ -130,6 +131,8 @@ export function AttachmentActionMenu({
       : []),
   ];
 
+  const drag = useDragToClose("down", onClose);
+
   return (
     <>
       {/* Backdrop */}
@@ -141,9 +144,10 @@ export function AttachmentActionMenu({
 
       {/* Menu — bottom sheet on mobile, popover above composer on desktop */}
       <div
+        ref={drag}
         role="menu"
         aria-label="Attachment options"
-        className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-border glass p-4 shadow-lg pb-[max(1.25rem,env(safe-area-inset-bottom))] animate-in slide-in-from-bottom-6 duration-200 sm:absolute sm:inset-x-auto sm:bottom-full sm:left-0 sm:mb-2 sm:w-52 sm:rounded-xl sm:border sm:p-2 sm:shadow-lg sm:slide-in-from-bottom-2 sm:animate-scale-in"
+        className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-border glass p-4 shadow-lg pb-[max(1.25rem,env(safe-area-inset-bottom))] animate-slide-up sm:absolute sm:inset-x-auto sm:bottom-full sm:left-0 sm:mb-2 sm:w-52 sm:rounded-xl sm:border sm:p-2 sm:shadow-lg sm:animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile handle indicator */}

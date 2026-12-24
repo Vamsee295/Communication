@@ -57,6 +57,8 @@ export function useVanishMode(
 
   const getTouchHandlers = useCallback((channel?: RealtimeChannel | null) => ({
     onTouchStart: (e: React.TouchEvent) => {
+      // React also reports touches in panels opened from the chat. Dragging one away isn't this swipe.
+      if ((e.target as Element).closest('[role="dialog"], [role="menu"]')) return;
       const touch = e.touches[0];
       touchStartY.current = touch.clientY;
       touchStartScreenY.current = touch.clientY;

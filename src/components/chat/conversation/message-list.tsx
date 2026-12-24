@@ -18,6 +18,7 @@ import { EphemeralMessageBubble } from "@/components/chat/ephemeral-message-bubb
 import { MessageBubble } from "@/components/chat/message-bubble";
 import { LinkButton } from "@/components/ui/button";
 import type { MessageRow } from "@/lib/chat.functions";
+import { prefersReducedMotion } from "@/hooks/use-drag-to-close";
 import { useEvent } from "@/hooks/use-event";
 import { dayLabel } from "@/lib/chat-dates";
 import { firstUnreadId } from "@/lib/first-unread";
@@ -175,11 +176,20 @@ export const MessageList = memo(function MessageList({
     reading.current = best && { ...(best as { id: string; top: number }), scrollTop: el.scrollTop };
   };
 
+  /** The very bottom. Not scrollHeight: messages gliding in stick out below for a moment. */
+  const end = () => {
+    const [el, inner] = [scroller.current!, content.current!];
+    return inner.offsetTop + inner.offsetHeight + parseFloat(getComputedStyle(el).paddingBottom) - el.clientHeight;
+  };
+
+  /** The list's height when its place was last set. */
+  const height = useRef(0);
   const keepPlace = useEvent(() => {
     const el = scroller.current;
     if (!el) return;
+    height.current = el.clientHeight;
     if (!scrolledUpRef.current && !holdStill) {
-      el.scrollTop = el.scrollHeight;
+      el.scrollTop = end();
       return;
     }
     const was = reading.current;
@@ -203,6 +213,14 @@ export const MessageList = memo(function MessageList({
   const onScroll = () => {
     const el = scroller.current;
     if (!el) return;
+    // The keyboard changed the list's height: that isn't someone scrolling up.
+    if (el.clientHeight !== height.current) {
+      height.current = el.clientHeight;
+      if (!scrolledUpRef.current && !holdStill) {
+        el.scrollTop = end();
+        return;
+      }
+    }
     const up = el.scrollHeight - el.scrollTop - el.clientHeight > 240;
     scrolledUpRef.current = up;
     setScrolledUp(up);
@@ -210,6 +228,54 @@ export const MessageList = memo(function MessageList({
     noteReading();
     if (el.scrollTop < 100) void messages.loadOlder();
   };
+
+  // ── Motion ─────────────────────────────────────────────────────────────────
+  // A new message rises from the message box, taking the conversation up with it. Only when it's
+  // really new and you're at the bottom: not on opening, loading history, or when the server's copy
+  // replaces the one just sent.
+  const known = useRef<Set<string> | null>(null);
+  useLayoutEffect(() => {
+    const before = known.current;
+    if (!status.ready) return;
+    known.current = new Set(list.flatMap((m) => (m.client_id ? [m.id, m.client_id] : [m.id])));
+    if (!before || scrolledUpRef.current || holdStill) return;
+    let first = list.length;
+    while (first > 0 && !before.has(list[first - 1].id) && !before.has(list[first - 1].client_id ?? "")) first--;
+    const el = first > 0 && first < list.length ? bubbles.current.get(list[first].id) : undefined;
+    const inner = content.current;
+    if (!el || !inner) return;
+    if (prefersReducedMotion()) {
+      el.animate({ opacity: [0, 1] }, 150);
+      return;
+    }
+    const height = inner.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+    // Carry on from wherever the last one had got to.
+    const still = new DOMMatrixReadOnly(getComputedStyle(inner).transform).m42;
+    inner.getAnimations().forEach((a) => a.cancel());
+    inner.animate(
+      { transform: [`translateY(${Math.min(height + still, 160)}px)`, "translateY(0)"] },
+      { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+    );
+  }, [list, status.ready, holdStill]);
+
+  // A reaction pops when someone adds it, not when it's loaded or scrolled into view.
+  const reacted = useRef<Messages["reactionsOf"] | null>(null);
+  useLayoutEffect(() => {
+    const before = reacted.current;
+    if (!messages.reactionsLoaded) return;
+    reacted.current = messages.reactionsOf;
+    if (!before || before === messages.reactionsOf || prefersReducedMotion()) return;
+    for (const [id, all] of messages.reactionsOf) {
+      for (const r of all) {
+        if ((before.get(id)?.find((x) => x.emoji === r.emoji)?.count ?? 0) >= r.count) continue;
+        const pill = [...(bubbles.current.get(id)?.querySelectorAll<HTMLElement>("[data-emoji]") ?? [])].find((p) => p.dataset.emoji === r.emoji);
+        pill?.animate(
+          { transform: ["scale(0.6)", "scale(1.18)", "scale(1)"], offset: [0, 0.55, 1] },
+          { duration: 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+        );
+      }
+    }
+  }, [messages.reactionsOf, messages.reactionsLoaded]);
 
   // Count what arrives after the last message seen; older pages loading above don't count.
   const [newBelow, setNewBelow] = useState(0);
@@ -227,11 +293,20 @@ export const MessageList = memo(function MessageList({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list, meId]);
 
+  /** After moving in one step: the scroll event comes a frame later, and until then we'd still be pinned to the bottom. */
+  const jumped = () => {
+    const el = scroller.current;
+    if (!el) return;
+    scrolledUpRef.current = el.scrollHeight - el.scrollTop - el.clientHeight > 240;
+    noteReading();
+  };
+
   // ── Going to a message ─────────────────────────────────────────────────────
   const point = (el: HTMLLIElement) => {
     // Smooth only when close: a long glide passes the top and starts loading history mid-way.
     const far = Math.abs(el.getBoundingClientRect().top) > window.innerHeight * 2;
     el.scrollIntoView({ behavior: far ? "auto" : "smooth", block: "center" });
+    if (far) jumped();
     el.animate([{ boxShadow: "0 0 0 4px var(--primary)" }, { boxShadow: "0 0 0 0 transparent" }], {
       duration: 1600,
       easing: "ease-out",
@@ -271,7 +346,7 @@ export const MessageList = memo(function MessageList({
     const far = el.scrollHeight - el.scrollTop - el.clientHeight > el.clientHeight * 2;
     if (behavior === "smooth" && !far) return el.scrollTo({ top: el.scrollHeight, behavior });
     scrolledUpRef.current = false;
-    el.scrollTop = el.scrollHeight;
+    el.scrollTop = end();
   };
   useImperativeHandle(ref, () => ({ show, toBottom }));
 
@@ -291,7 +366,10 @@ export const MessageList = memo(function MessageList({
   useEffect(() => {
     // Start there when it's above the screen, unless I'm already somewhere else.
     const el = newFrom && !initialId && !scrolledUpRef.current && bubbles.current.get(newFrom);
-    if (el && el.getBoundingClientRect().top < HEADER * 2) el.scrollIntoView({ block: "center" });
+    if (!el || el.getBoundingClientRect().top >= HEADER * 2) return;
+    el.scrollIntoView({ block: "center" });
+    jumped();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newFrom, initialId]);
 
   // ── Pressing and holding ───────────────────────────────────────────────────
