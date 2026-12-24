@@ -235,6 +235,11 @@ export class MessageService {
     return { ok: true };
   }
 
+  /** My app has caught up, so the people who wrote to me can see their messages arrived. */
+  async markDelivered(): Promise<void> {
+    await this.messages.markReceiptsDelivered(this.userId, new Date().toISOString());
+  }
+
   async listMyReceipts(conversationId: string) {
     if (this.conversationPolicy) {
       await this.conversationPolicy.requireMembership(this.userId, conversationId);

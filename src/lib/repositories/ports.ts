@@ -159,6 +159,8 @@ export interface MessageRepository {
   listIdsCreatedAtLte(conversationId: string, createdAtLte: string): Promise<string[]>;
   listEdits(messageId: string): Promise<MessageEdit[]>;
   listReceipts(messageId: string): Promise<Array<{ user_id: string; delivered_at: string | null; read_at: string | null }>>;
+  /** Everything sent to this person so far has reached one of their devices. */
+  markReceiptsDelivered(userId: string, at: string): Promise<void>;
   markReceiptsRead(userId: string, messageIds: string[], at: string): Promise<void>;
   listReceiptsForMessages(messageIds: string[]): Promise<Array<{ message_id: string; delivered_at: string | null; read_at: string | null }>>;
   insertMany(rows: InsertMessage[]): Promise<void>;

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { photoSchema } from "@/lib/avatar";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireNotFrozen } from "@/lib/infra/write-gate";
+import { isWriteFreezeActive, requireNotFrozen } from "@/lib/infra/write-gate";
 import type { AppSupabase } from "@/lib/infra/supabase/app-client";
 import { createApp } from "@/lib/infra/create-app";
 import { getPostgresClient } from "@/lib/infra/postgres/client";
@@ -235,7 +235,15 @@ export const listConversations = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ConversationSummary[]> => {
     void cleanupVanishMessages();
-    return app(context).conversations.list();
+    const services = app(context);
+    const [list] = await Promise.all([
+      services.conversations.list(),
+      // Loading the list is how messages reach a device. If this fails, the list still matters more.
+      isWriteFreezeActive()
+        ? undefined
+        : services.messages.markDelivered().catch((err) => console.error("[Ghostline] markDelivered error:", err)),
+    ]);
+    return list;
   });
 
 export const getConversation = createServerFn({ method: "GET" })

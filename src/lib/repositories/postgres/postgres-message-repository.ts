@@ -292,11 +292,21 @@ export class PostgresMessageRepository implements MessageRepository {
     return rows;
   }
 
+  async markReceiptsDelivered(userId: string, at: string): Promise<void> {
+    await this.db`
+      UPDATE public.message_receipts
+         SET delivered_at = ${at}
+       WHERE user_id = ${userId}
+         AND delivered_at IS NULL;
+    `;
+  }
+
   async markReceiptsRead(userId: string, messageIds: string[], at: string): Promise<void> {
     if (messageIds.length === 0) return;
     await this.db`
       UPDATE public.message_receipts
-         SET read_at = ${at}
+         SET read_at = ${at},
+             delivered_at = COALESCE(delivered_at, ${at})
        WHERE user_id = ${userId}
          AND message_id = ANY(${messageIds})
          AND read_at IS NULL;
