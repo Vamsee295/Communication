@@ -63,7 +63,7 @@ export const ImageAttachment = memo(function ImageAttachment({
     return (
       <div className={`flex min-h-[180px] max-h-[300px] w-full max-w-[380px] flex-col items-center justify-center gap-2.5 rounded-2xl bg-foreground/5 p-4 text-center animate-pulse ${className}`}>
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground/60" />
-        <span className="text-[11px] font-medium text-muted-foreground">Loading image…</span>
+        <span className="text-xs font-medium text-muted-foreground">Loading image…</span>
       </div>
     );
   }
@@ -79,7 +79,7 @@ export const ImageAttachment = memo(function ImageAttachment({
             e.stopPropagation();
             void retry();
           }}
-          className="mt-1 flex items-center gap-1 rounded-full bg-background px-3 py-1 text-[11px] font-medium text-foreground shadow-sm hover:bg-muted border border-border/50 transition-colors"
+          className="mt-1 flex items-center gap-1 rounded-full bg-background px-3 py-1 text-xs font-medium text-foreground shadow-sm hover:bg-muted border border-border/50 transition-colors"
         >
           <RotateCw className="h-3 w-3" /> Retry
         </button>
@@ -161,7 +161,7 @@ export const VideoAttachment = memo(function VideoAttachment({
     return (
       <div className={`flex min-h-[180px] max-h-[300px] w-full max-w-[380px] flex-col items-center justify-center gap-2.5 rounded-2xl bg-foreground/5 p-4 text-center animate-pulse ${className}`}>
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground/60" />
-        <span className="text-[11px] font-medium text-muted-foreground">Loading video…</span>
+        <span className="text-xs font-medium text-muted-foreground">Loading video…</span>
       </div>
     );
   }
@@ -177,7 +177,7 @@ export const VideoAttachment = memo(function VideoAttachment({
             e.stopPropagation();
             void retry();
           }}
-          className="mt-1 flex items-center gap-1 rounded-full bg-background px-3 py-1 text-[11px] font-medium text-foreground shadow-sm hover:bg-muted border border-border/50 transition-colors"
+          className="mt-1 flex items-center gap-1 rounded-full bg-background px-3 py-1 text-xs font-medium text-foreground shadow-sm hover:bg-muted border border-border/50 transition-colors"
         >
           <RotateCw className="h-3 w-3" /> Retry
         </button>
@@ -242,7 +242,7 @@ export const VideoAttachment = memo(function VideoAttachment({
 
       {/* Bottom control pills */}
       <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between pointer-events-none">
-        <div className="flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white/95 backdrop-blur-sm shadow">
+        <div className="flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white/95 backdrop-blur-sm shadow">
           <span>{duration > 0 ? formatDuration(duration) : "Video"}</span>
         </div>
 
@@ -404,7 +404,7 @@ export const AudioAttachment = memo(function AudioAttachment({
             setAudioError(false);
             void retry();
           }}
-          className={["ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors", "bg-foreground/10 text-foreground hover:bg-foreground/15"].join(" ")}
+          className={["ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors", "bg-foreground/10 text-foreground hover:bg-foreground/15"].join(" ")}
         >
           <RotateCw className="h-3 w-3" /> Retry
         </button>
@@ -464,7 +464,7 @@ export const AudioAttachment = memo(function AudioAttachment({
           type="button"
           onClick={cycleSpeed}
           className={[
-            "shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tracking-tight transition-transform active:scale-90",
+            "shrink-0 rounded-full px-1.5 py-0.5 text-xs font-semibold tracking-tight transition-transform active:scale-90",
             "bg-foreground/10 text-foreground/70 hover:text-foreground",
           ].join(" ")}
           title="Change playback speed"
@@ -472,7 +472,7 @@ export const AudioAttachment = memo(function AudioAttachment({
           {playbackRate}×
         </button>
 
-        <span className={["text-[11px] font-semibold shrink-0 tabular-nums min-w-[28px] text-right", "text-foreground/60"].join(" ")}>
+        <span className={["text-xs font-semibold shrink-0 tabular-nums min-w-[28px] text-right", "text-foreground/60"].join(" ")}>
           {displayTime}
         </span>
       </div>
@@ -524,7 +524,7 @@ export const FileAttachment = memo(function FileAttachment({
         <span className={["truncate text-sm font-medium leading-tight", "text-foreground"].join(" ")}>
           {attachment.original_filename}
         </span>
-        <span className={["text-[11px] mt-0.5", "text-foreground/60"].join(" ")}>
+        <span className={["text-xs mt-0.5", "text-foreground/60"].join(" ")}>
           {formatBytes(attachment.file_size)}
           {downloadError && " • Failed"}
         </span>

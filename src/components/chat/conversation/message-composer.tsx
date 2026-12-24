@@ -74,7 +74,7 @@ export function MessageComposer({
     >
       {isDraggingOver && (
         <div className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] top-2 z-30 flex items-center justify-center rounded-2xl bg-accent/90 backdrop-blur-sm border-2 border-dashed border-primary animate-fade-in">
-          <p className="text-[13px] font-medium">Drop files to send</p>
+          <p className="text-sm font-medium">Drop files to send</p>
         </div>
       )}
       <div className="mx-auto max-w-3xl">
@@ -82,7 +82,7 @@ export function MessageComposer({
           <div className="mb-1.5 flex items-center gap-3 rounded-xl glass relative border-l-2 border-l-foreground/40 px-3 py-2">
             {editing ? <Pencil className="h-3.5 w-3.5 text-primary" /> : <Reply className="h-3.5 w-3.5 text-primary" />}
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-medium text-[11px] text-primary">
+              <p className="text-sm font-medium text-primary">
                 {editing ? "Editing" : "Replying to"}
               </p>
               <p className="truncate text-sm text-muted-foreground">{messagePreview((editing ?? replyTo)?.body ?? "")}</p>

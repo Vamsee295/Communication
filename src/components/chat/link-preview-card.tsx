@@ -49,7 +49,7 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({ url }: LinkPrevie
       )}
 
       <div className="p-2.5">
-        <div className="flex items-center gap-1.5 text-[11px] opacity-75">
+        <div className="flex items-center gap-1.5 text-xs opacity-75">
           {preview.favicon ? (
             <img src={preview.favicon} alt="" className="h-3 w-3 shrink-0 rounded-sm" />
           ) : (
@@ -66,7 +66,7 @@ export const LinkPreviewCard = memo(function LinkPreviewCard({ url }: LinkPrevie
         )}
 
         {preview.description && (
-          <p className="mt-0.5 line-clamp-2 text-[11px] opacity-80 leading-snug">
+          <p className="mt-0.5 line-clamp-2 text-xs opacity-80 leading-snug">
             {preview.description}
           </p>
         )}

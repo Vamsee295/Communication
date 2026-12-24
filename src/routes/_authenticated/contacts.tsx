@@ -6,6 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
 import { toast } from "sonner";
+import { Empty } from "@/components/empty";
 import { LoadState } from "@/components/load-state";
 import { AppShell, NothingSelected, PageFrame, TwoPanels } from "@/components/app-shell";
 import { PersonPanel, personName, type Person } from "@/components/person-panel";
@@ -129,7 +130,7 @@ function ContactsPage() {
               aria-selected={tab === t}
               onClick={() => setTab(t)}
               className={[
-                "h-12 flex-1 border-b-[3px] text-[15px] font-medium capitalize transition-colors",
+                "h-12 flex-1 border-b-[3px] text-base font-medium capitalize transition-colors",
                 tab === t ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
               ].join(" ")}
             >
@@ -147,7 +148,7 @@ function ContactsPage() {
           {tab === "friends" && (
             <LoadState query={friends}>
               {accepted.length === 0 ? (
-                <Empty text="No friends yet. Head to Find to add someone." />
+                <Empty title="No friends yet" action={<Button onClick={() => setTab("find")}>Find people</Button>} />
               ) : (
                 <ul>
                   {accepted.map((f) => {
@@ -179,7 +180,7 @@ function ContactsPage() {
             <div className="grid gap-4">
               <section>
                 <h2 className="mb-1 px-3 text-sm font-medium text-muted-foreground">Incoming</h2>
-                {incoming.length === 0 ? <Empty text="No incoming requests." /> : (
+                {incoming.length === 0 ? <Empty title="No new requests" /> : (
                   <ul>
                     {incoming.map((f) => {
                       const other = profiles[f.requester_id];
@@ -203,7 +204,7 @@ function ContactsPage() {
               </section>
               <section>
                 <h2 className="mb-1 px-3 text-sm font-medium text-muted-foreground">Sent</h2>
-                {outgoing.length === 0 ? <Empty text="No pending sent requests." /> : (
+                {outgoing.length === 0 ? <Empty title="No requests waiting for an answer" /> : (
                   <ul>
                     {outgoing.map((f) => {
                       const other = profiles[f.addressee_id];
@@ -245,7 +246,7 @@ function ContactsPage() {
                   </Row>
                 ))}
                 {q.trim().length >= 2 && !searching && results.length === 0 && (
-                  <Empty text="No one matched that." />
+                  <Empty title={`No one matches "${q.trim()}"`} />
                 )}
               </ul>
             </div>
@@ -264,7 +265,7 @@ function ContactsPage() {
           </Button>
         ) : link?.status === "pending" && link.addressee_id === meId ? (
           <>
-            <p className="mb-2 text-[15px] text-muted-foreground">Wants to be your friend</p>
+            <p className="mb-2 text-base text-muted-foreground">Wants to be your friend</p>
             <div className="flex gap-2">
               <Button onClick={() => respond.mutate({ friendship_id: link.id, action: "accept" })}>Accept</Button>
               <Button variant="secondary" onClick={() => respond.mutate({ friendship_id: link.id, action: "decline" })}>
@@ -274,7 +275,7 @@ function ContactsPage() {
           </>
         ) : link?.status === "pending" ? (
           <>
-            <p className="mb-2 text-[15px] text-muted-foreground">Friend request sent</p>
+            <p className="mb-2 text-base text-muted-foreground">Friend request sent</p>
             <Button variant="secondary" onClick={() => remove.mutate(link.id)}>
               Cancel request
             </Button>
@@ -287,7 +288,7 @@ function ContactsPage() {
       </div>
     </PersonPanel>
   ) : (
-    <NothingSelected title="Select someone to see their profile" />
+    <NothingSelected title={all.length > 0 ? "Select someone to see their profile" : "Your friends will show up here"} />
   );
 
   return (
@@ -347,8 +348,4 @@ function Row({
       <div className="flex items-center gap-1">{children}</div>
     </li>
   );
-}
-
-function Empty({ text }: { text: string }) {
-  return <p className="px-4 py-10 text-center text-sm text-muted-foreground">{text}</p>;
 }

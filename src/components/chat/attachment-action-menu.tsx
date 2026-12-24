@@ -168,7 +168,7 @@ export function AttachmentActionMenu({
                   role="menuitem"
                   type="button"
                   onClick={action.onClick}
-                  className="flex w-full flex-col items-center gap-1.5 rounded-lg py-1 text-[13px] text-foreground hover:bg-surface-2 sm:flex-row sm:gap-3 sm:px-3 sm:py-2.5 sm:text-sm"
+                  className="flex w-full flex-col items-center gap-1.5 rounded-lg py-1 text-sm text-foreground hover:bg-surface-2 sm:flex-row sm:gap-3 sm:px-3 sm:py-2.5 sm:text-sm"
                 >
                   <span className={["grid h-13 w-13 shrink-0 place-items-center rounded-full sm:h-5 sm:w-5 sm:bg-transparent", action.bg].join(" ")}>
                     <Icon className={["h-6 w-6 sm:h-5 sm:w-5", action.color].join(" ")} />

@@ -1,7 +1,7 @@
 import { Menu, type MenuItem } from "@/components/ui/menu";
 import { SearchField } from "@/components/ui/field";
-import { IconButton, LinkButton } from "@/components/ui/button";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Button, IconButton, LinkButton } from "@/components/ui/button";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,8 +21,9 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
-import { SIDE_PANEL } from "@/components/app-shell";
+import { PageTitle, SIDE_PANEL } from "@/components/app-shell";
 import { UserAvatar } from "@/components/user-avatar";
+import { Empty } from "@/components/empty";
 import { NewChatSheet } from "@/components/chat/new-chat-sheet";
 import { Ticks } from "@/components/chat/ticks";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
@@ -276,32 +277,20 @@ export function ChatListPane({ className = "" }: { className?: string }) {
           <span className="grid w-12 shrink-0 place-items-center text-muted-foreground">
             <Archive className="h-5 w-5" />
           </span>
-          <span className="flex-1 text-[15px] font-medium text-foreground">Archived</span>
+          <span className="flex-1 text-base font-medium text-foreground">Archived</span>
           <span className="text-xs text-muted-foreground">{archivedItems.length}</span>
         </button>
       )}
 
       {showArchivedView && filtered.length === 0 ? (
-        <div className="py-16 text-center text-muted-foreground">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-2 text-muted-foreground">
-            <Archive className="h-6 w-6" />
-          </div>
-          <p className="text-[14px] font-semibold text-foreground">No archived chats</p>
-          <p className="mt-1 text-[13px] text-muted-foreground">Archived conversations will appear here.</p>
-          <button
-            onClick={() => setShowArchivedView(false)}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary/10 px-4 py-2 text-xs font-semibold text-primary hover:bg-primary/15 transition cursor-pointer"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to active chats
-          </button>
-        </div>
+        <Empty title="No archived chats">Chats you archive are kept here.</Empty>
       ) : filtered.length === 0 && !trimmed && conversations.isSuccess ? (
         filter === "all" ? (
-          <EmptyState />
+          <Empty title="No chats yet" action={<Button onClick={() => setStartingChat(true)}>New chat</Button>}>
+            Pick a friend to start your first conversation.
+          </Empty>
         ) : (
-          <p className="py-16 text-center text-sm text-muted-foreground">
-            {filter === "unread" ? "No unread chats" : "No groups yet"}
-          </p>
+          <Empty title={filter === "unread" ? "No unread chats" : "No groups yet"} />
         )
       ) : (
         <>
@@ -320,7 +309,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
 
       {trimmed.length >= 2 && (globalHits.data ?? []).length > 0 && (
         <div className="mt-6">
-          <p className="text-[13px] font-medium mb-2 px-3 text-muted-foreground">Messages</p>
+          <p className="text-sm font-medium mb-2 px-3 text-muted-foreground">Messages</p>
           <ul className="grid gap-0.5">
             {(globalHits.data ?? []).map((h) => {
               const name = h.other?.display_name ?? h.other?.username ?? "Ghost";
@@ -337,12 +326,12 @@ export function ChatListPane({ className = "" }: { className?: string }) {
                     className="w-full rounded-xl px-3 py-2.5 text-left transition hover:bg-surface-2/70"
                   >
                     <div className="flex items-baseline justify-between gap-2">
-                      <p className="truncate text-[13px] font-semibold">{name}</p>
-                      <p className="shrink-0 text-[11px] text-muted-foreground">
+                      <p className="truncate text-sm font-semibold">{name}</p>
+                      <p className="shrink-0 text-xs text-muted-foreground">
                         {new Date(h.message.created_at).toLocaleDateString()}
                       </p>
                     </div>
-                    <p className="mt-0.5 line-clamp-2 text-[13px] text-muted-foreground">
+                    <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
                       {h.message.body}
                     </p>
                   </button>
@@ -356,7 +345,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
         globalHits.isSuccess &&
         (globalHits.data ?? []).length === 0 &&
         filtered.length === 0 && (
-          <p className="mt-10 text-center text-sm text-muted-foreground">No matches for "{trimmed}"</p>
+          <Empty title={`No matches for "${trimmed}"`} />
         )}
     </>
   );
@@ -377,11 +366,11 @@ export function ChatListPane({ className = "" }: { className?: string }) {
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </IconButton>
-                  <h1 className="text-[22px] font-semibold text-foreground">Archived</h1>
+                  <PageTitle>Archived</PageTitle>
                 </div>
               ) : (
                 <>
-                  <h1 className="text-[26px] font-semibold tracking-tight text-foreground">Chats</h1>
+                  <PageTitle>Chats</PageTitle>
                   <div className="-mr-2 flex items-center">
                     <IconButton onClick={() => setStartingChat(true)} label="New chat">
                       <SquarePen className="h-5 w-5" />
@@ -413,7 +402,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
                     onClick={() => setFilter(f.id)}
                     aria-pressed={filter === f.id}
                     className={[
-                      "h-8 text-[15px] transition-colors",
+                      "h-8 text-base transition-colors",
                       filter === f.id ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
                     ].join(" ")}
                   >
@@ -684,18 +673,3 @@ function ListSkeleton() {
   );
 }
 
-function EmptyState() {
-  return (
-    <div className="flex flex-col items-center px-6 py-16 text-center">
-      <h2 className="text-lg font-semibold text-foreground">No chats yet</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Add a friend to start your first conversation.</p>
-      <Link
-        to="/contacts"
-        search={{ tab: "find" }}
-        className="press mt-5 inline-flex h-11 items-center rounded-full bg-primary px-6 text-[15px] font-semibold text-primary-foreground"
-      >
-        Find friends
-      </Link>
-    </div>
-  );
-}

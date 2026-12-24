@@ -1,3 +1,4 @@
+import { Empty } from "@/components/empty";
 import { IconButton } from "@/components/ui/button";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -86,7 +87,7 @@ function FileRow({ attachment }: { attachment: Attachment }) {
           <p className="truncate text-xs font-semibold text-foreground">
             {attachment.original_filename}
           </p>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {formatBytes(attachment.file_size)}
           </span>
         </div>
@@ -202,10 +203,7 @@ export function SharedMediaGallery({
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-8 text-center text-xs text-muted-foreground">
-              <ImageIcon className="h-6 w-6 mb-1.5 opacity-40" />
-              <span>No photos or videos shared yet</span>
-            </div>
+            <Empty title="No photos or videos yet" />
           )
         ) : activeTab === "files" ? (
           fileAttachments.length > 0 ? (
@@ -215,10 +213,7 @@ export function SharedMediaGallery({
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-8 text-center text-xs text-muted-foreground">
-              <FileText className="h-6 w-6 mb-1.5 opacity-40" />
-              <span>No documents shared yet</span>
-            </div>
+            <Empty title="No documents yet" />
           )
         ) : (
           sharedLinks.length > 0 ? (
@@ -239,7 +234,7 @@ export function SharedMediaGallery({
                       <p className="truncate text-xs font-semibold text-primary group-hover:underline">
                         {l.url}
                       </p>
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {new Date(l.date).toLocaleDateString()}
                       </span>
                     </div>
@@ -249,10 +244,7 @@ export function SharedMediaGallery({
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-8 text-center text-xs text-muted-foreground">
-              <LinkIcon className="h-6 w-6 mb-1.5 opacity-40" />
-              <span>No shared links yet</span>
-            </div>
+            <Empty title="No links yet" />
           )
         )}
       </div>

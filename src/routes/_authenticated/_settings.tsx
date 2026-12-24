@@ -72,7 +72,7 @@ function areKeyBuffersEqual(buf1: ArrayBuffer | null | undefined, arr2: Uint8Arr
 function Section({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <section className="mt-9">
-      {title && <h2 className="mb-1 text-[15px] font-semibold">{title}</h2>}
+      {title && <h2 className="mb-1 text-base font-semibold">{title}</h2>}
       <div className="-mx-3">
         {children}
       </div>
@@ -352,15 +352,15 @@ function SettingsMenu() {
           to="/profile"
           className="group -mx-3 mt-2 flex items-center gap-4 rounded-xl px-3 py-3 lg:data-[status=active]:bg-foreground/10"
         >
-          <UserAvatar avatarUrl={me.data?.avatar_url} name={name} size="h-20 w-20 text-2xl" />
+          <UserAvatar avatarUrl={me.data?.avatar_url} name={name} size="h-20 w-20 text-xl" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-xl font-semibold text-foreground">{name}</span>
+            <span className="block truncate text-lg font-semibold text-foreground">{name}</span>
             {me.data?.username && (
               <span className="block truncate text-sm text-muted-foreground">@{me.data.username}</span>
             )}
             {me.data?.bio && <span className="mt-1 line-clamp-2 text-sm text-foreground/80">{me.data.bio}</span>}
           </span>
-          <span className="shrink-0 text-[15px] text-muted-foreground group-hover:text-foreground">Edit</span>
+          <span className="shrink-0 text-base text-muted-foreground group-hover:text-foreground">Edit</span>
         </Link>
 
         <Section title="Appearance">
@@ -372,7 +372,7 @@ function SettingsMenu() {
 
         <Section title="Notifications">
           <WebPushToggle />
-          <Info icon={BellOff} label="Mute one chat" hint="Open the chat, tap the menu, then Mute notifications" />
+          <Row to="/muted" icon={BellOff} label="Muted chats" hint="Chats that don't alert you" />
         </Section>
 
         <Section title="Chats">
@@ -393,9 +393,9 @@ function SettingsMenu() {
         <div className="hidden lg:block">
           <Section title="Keyboard shortcuts">
             {SHORTCUTS.map(([keys, what]) => (
-              <div key={keys} className="flex items-center justify-between gap-4 px-3 py-2.5 text-[15px]">
+              <div key={keys} className="flex items-center justify-between gap-4 px-3 py-2.5 text-base">
                 <span>{what}</span>
-                <kbd className="rounded-md border border-border bg-foreground/5 px-2 py-0.5 font-sans text-[13px] text-muted-foreground">
+                <kbd className="rounded-md border border-border bg-foreground/5 px-2 py-0.5 font-sans text-sm text-muted-foreground">
                   {keys}
                 </kbd>
               </div>

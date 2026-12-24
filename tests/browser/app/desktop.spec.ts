@@ -20,7 +20,7 @@ test("Settings keeps its menu while pages open beside it", async ({ app }) => {
   await expect(menu).toBeVisible();
   await expect(app.getByRole("heading", { name: "Profile" })).toBeVisible();
 
-  for (const [link, title, path] of [[/Starred messages/, "Starred", "/starred"], [/Blocked contacts/, "Blocked", "/blocked"], [/Change password/, "Change password", "/change-password"], [/Devices/, "Devices", "/devices"]] as const) {
+  for (const [link, title, path] of [[/Muted chats/, "Muted chats", "/muted"], [/Starred messages/, "Starred messages", "/starred"], [/Blocked contacts/, "Blocked contacts", "/blocked"], [/Change password/, "Change password", "/change-password"], [/Devices/, "Devices", "/devices"]] as const) {
     const item = app.getByRole("link", { name: link });
     await item.click();
     await expect(app).toHaveURL(new RegExp(`${path}$`));
@@ -79,7 +79,7 @@ test("a narrow window still shows one page at a time", async ({ app }) => {
   await app.goto("/settings");
   await expect(app).toHaveURL(/\/settings$/);
   await app.getByRole("link", { name: /Starred messages/ }).click();
-  await expect(app.getByRole("heading", { name: "Starred" })).toBeVisible();
+  await expect(app.getByRole("heading", { name: "Starred messages" })).toBeVisible();
   await expect(app.getByRole("heading", { name: "Settings", exact: true })).toBeHidden();
   await app.getByRole("link", { name: "Back" }).click();
   await expect(app.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();

@@ -144,7 +144,7 @@ export const MessageBubble = memo(function MessageBubble({
   const status = (overlay = false) => showStatus && (
     <span
       className={[
-        "flex select-none items-center gap-1 text-[11px] leading-none",
+        "flex select-none items-center gap-1 text-xs leading-none",
         overlay
           ? "absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-1 text-white"
           : "relative top-1 float-right ml-3 mt-1.5 text-foreground/60",
@@ -185,7 +185,7 @@ export const MessageBubble = memo(function MessageBubble({
   const bubbleStyle = mine ? ({ "--solid": solid } as React.CSSProperties) : undefined;
 
   const sender = senderName && !mine && !grouped && (
-    <p className="mb-0.5 text-[13px] font-medium text-foreground/75">{senderName}</p>
+    <p className="mb-0.5 text-sm font-medium text-foreground/75">{senderName}</p>
   );
 
   const context = (
@@ -203,7 +203,7 @@ export const MessageBubble = memo(function MessageBubble({
             e.stopPropagation();
             onScrollToParent?.(parent.id);
           }}
-          className="mb-1.5 block w-full border-l-2 border-foreground/40 pl-2.5 pr-2 py-1.5 text-left text-[13px]"
+          className="mb-1.5 block w-full border-l-2 border-foreground/40 pl-2.5 pr-2 py-1.5 text-left text-sm"
         >
           {parent.sender_name && <span className="block truncate font-medium">{parent.sender_name}</span>}
           <span className="line-clamp-2 text-foreground/70">
@@ -266,8 +266,8 @@ export const MessageBubble = memo(function MessageBubble({
         <div className="flex items-center gap-3">
           <UserAvatar name={contact.displayName} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-medium">{contact.displayName}</p>
-            <p className="truncate text-[13px] text-foreground/60">@{contact.username}</p>
+            <p className="truncate text-base font-medium">{contact.displayName}</p>
+            <p className="truncate text-sm text-foreground/60">@{contact.username}</p>
           </div>
         </div>
         <button
@@ -292,8 +292,8 @@ export const MessageBubble = memo(function MessageBubble({
             <MapPin className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-medium">{location.label || "Shared location"}</p>
-            <p className="truncate text-[13px] tabular-nums text-foreground/60">
+            <p className="truncate text-base font-medium">{location.label || "Shared location"}</p>
+            <p className="truncate text-sm tabular-nums text-foreground/60">
               {location.latitude.toFixed(4)}°, {location.longitude.toFixed(4)}°
             </p>
           </div>
@@ -331,7 +331,7 @@ export const MessageBubble = memo(function MessageBubble({
     );
   } else {
     content = (
-      <div {...interaction} style={bubbleStyle} title={new Date(created_at).toLocaleString()} className={`max-w-full select-none p-1.5 text-[15px] leading-[1.4] ${bubble}`}>
+      <div {...interaction} style={bubbleStyle} title={new Date(created_at).toLocaleString()} className={`max-w-full select-none p-1.5 text-base leading-[1.4] ${bubble}`}>
         {hasAttachments && (
           <div className="mb-1 overflow-hidden rounded-xl">
             <AttachmentRenderer attachments={attachments!} mine={mine} onImageClick={onImageClick} flush />
@@ -364,7 +364,7 @@ export const MessageBubble = memo(function MessageBubble({
         <div className={["mr-2 w-7 shrink-0 self-end", reactions.length > 0 ? "mb-6" : ""].join(" ")}>
           {avatar && (
             <button type="button" aria-label={`View ${avatar.name}`} onClick={() => onViewContact?.(avatar.userId)} className="press block rounded-full">
-              <UserAvatar name={avatar.name} avatarUrl={avatar.url} size="h-7 w-7 text-[11px]" />
+              <UserAvatar name={avatar.name} avatarUrl={avatar.url} size="h-7 w-7 text-xs" />
             </button>
           )}
         </div>
@@ -388,7 +388,7 @@ export const MessageBubble = memo(function MessageBubble({
                 onClick={() => onReact(id, r.emoji)}
                 aria-pressed={r.mine}
                 className={[
-                  "flex h-6 items-center gap-1 rounded-full border px-1.5 text-[13px] shadow-sm",
+                  "flex h-6 items-center gap-1 rounded-full border px-1.5 text-sm shadow-sm",
                   r.mine ? "border-primary bg-accent" : "border-border bg-card",
                 ].join(" ")}
               >

@@ -2,8 +2,10 @@ import { Button } from "@/components/ui/button";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { Star, StarOff } from "lucide-react";
+import { StarOff } from "lucide-react";
 import { toast } from "sonner";
+import { Empty } from "@/components/empty";
+import { messagePreview } from "@/lib/message-preview";
 import { LoadState } from "@/components/load-state";
 import { PageFrame } from "@/components/app-shell";
 import { listMyStarred, toggleStar } from "@/lib/chat.functions";
@@ -27,16 +29,10 @@ function StarredPage() {
   });
 
   return (
-      <PageFrame title="Starred" back="/settings">
+      <PageFrame title="Starred messages" back="/settings">
       <LoadState query={items}>
         {(items.data ?? []).length === 0 ? (
-          <div className="bg-card mt-2 flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
-            <Star className="h-8 w-8 fill-amber-500 text-amber-500" />
-            <h2 className="text-lg font-semibold">Nothing starred yet</h2>
-            <p className="max-w-xs text-sm text-muted-foreground">
-              Long-press a message and tap Star to keep it here.
-            </p>
-          </div>
+          <Empty title="Nothing starred yet">Press and hold a message, then choose Star, to keep it here.</Empty>
         ) : (
           <ul className="grid gap-2">
             {(items.data ?? []).map((item) => {
@@ -45,11 +41,11 @@ function StarredPage() {
                 <li key={item.message.id} className="rounded-xl bg-surface-2 px-4 py-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         {name} · {new Date(item.message.created_at).toLocaleString()}
                       </p>
-                      <p className="mt-1 whitespace-pre-wrap break-words text-[15px]">
-                        {item.message.body}
+                      <p className="mt-1 whitespace-pre-wrap break-words text-base">
+                        {messagePreview(item.message.body)}
                       </p>
                     </div>
                     <div className="flex flex-col gap-1">

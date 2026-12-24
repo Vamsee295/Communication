@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Check, UserPlus, UsersRound } from "lucide-react";
 import { toast } from "sonner";
+import { Empty } from "@/components/empty";
 import { LoadState } from "@/components/load-state";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog, DialogHeader } from "@/components/ui/dialog";
@@ -101,9 +102,11 @@ export function NewChatSheet({ onClose }: { onClose: () => void }) {
         )}
         <LoadState query={me.data ? friendships : me}>
           {shown.length === 0 ? (
-            <p className="px-3 py-10 text-center text-sm text-muted-foreground">
-              {needle ? `No friends match "${q.trim()}"` : "No friends yet. Find people to add your first."}
-            </p>
+            needle ? (
+              <Empty title={`No friends match "${q.trim()}"`} />
+            ) : (
+              <Empty title="No friends yet">Find people to add your first.</Empty>
+            )
           ) : (
             <ul aria-label="Friends">
               {shown.map((f) => {

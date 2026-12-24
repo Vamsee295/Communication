@@ -1,10 +1,11 @@
+import { PageFrame } from "@/components/app-shell";
+import { Empty } from "@/components/empty";
 import { Button, IconButton, LinkButton } from "@/components/ui/button";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
-  ArrowLeft,
   Smartphone,
   Laptop,
   Tablet,
@@ -13,7 +14,6 @@ import {
   CheckCircle2,
   Circle,
   X,
-  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
@@ -382,30 +382,16 @@ function DevicesPage() {
   return (
     <>
       <div
-        className={`mx-auto w-full max-w-2xl px-4 pb-12 pt-3 ${
-          isDragging ? "select-none touch-none" : ""
-        }`}
+        className={isDragging ? "touch-none select-none" : undefined}
         onPointerMove={handlePointerMoveContainer}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
       >
-        {/* Normal Header / Selection Mode Toolbar */}
-        {!isSelectionMode ? (
-          <header className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <Link
-                to="/settings"
-                className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-surface-2 lg:hidden"
-                aria-label="Back"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-              <div>
-                <h1 className="font-semibold tracking-tight text-[22px] text-foreground">Devices</h1>
-              </div>
-            </div>
-
-            {revokedDevices.length > 0 && (
+        <PageFrame
+          title="Devices"
+          back="/settings"
+          actions={
+            revokedDevices.length > 0 && (
               <Button variant="quiet" size="sm"
                 onClick={() =>
                   setConfirmModal({
@@ -422,11 +408,11 @@ function DevicesPage() {
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Clear signed out</span>
               </Button>
-            )}
-          </header>
-        ) : (
-          /* Active Selection Mode Sticky Toolbar */
-          <header className="sticky top-2 z-30 flex h-12 items-center justify-between gap-2 rounded-full bg-accent px-2 text-accent-foreground shadow-sm">
+            )
+          }
+          toolbar={
+            isSelectionMode ? (
+              <header className="sticky top-2 z-30 flex h-12 items-center justify-between gap-2 rounded-full bg-accent px-2 text-accent-foreground shadow-sm">
             <div className="flex items-center gap-2.5">
               <IconButton size="sm"
                 onClick={cancelSelection}
@@ -468,9 +454,10 @@ function DevicesPage() {
               </Button>
             </div>
           </header>
-        )}
-
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            ) : undefined
+          }
+        >
+        <p className="text-sm leading-relaxed text-muted-foreground">
           Every device that has signed in. Sign out anywhere you don't recognise.
         </p>
 
@@ -478,8 +465,8 @@ function DevicesPage() {
         {/* Section 1: Active Devices */}
         {activeDevices.length > 0 && (
           <div className="mt-6">
-            <h2 className="text-[13px] font-medium mb-2.5 flex items-center gap-1.5 text-muted-foreground">
-              <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Signed in ({activeDevices.length})
+            <h2 className="mb-1 text-sm font-medium text-muted-foreground">
+              Signed in ({activeDevices.length})
             </h2>
             <ul className="divide-y divide-border">
               {activeDevices.map((d) => {
@@ -495,7 +482,7 @@ function DevicesPage() {
                       {getDeviceIcon(d.platform, d.user_agent)}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-1.5 truncate font-semibold text-sm text-foreground">
+                      <p className="flex items-center gap-1.5 truncate text-base font-medium text-foreground">
                         <span className="truncate">{d.device_name || "Unknown Device"}</span>
                         {isThis && (
                           <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
@@ -503,7 +490,7 @@ function DevicesPage() {
                           </span>
                         )}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground mt-0.5">
+                      <p className="mt-0.5 truncate text-sm text-muted-foreground">
                         {platformLabel(d.platform)} · last active{" "}
                         {new Date(d.last_seen_at).toLocaleDateString([], {
                           month: "short",
@@ -539,10 +526,10 @@ function DevicesPage() {
               aria-expanded={revokedOpen}
               className="mb-2.5 flex w-full items-center justify-between rounded-lg py-1 text-left"
             >
-              <h2 className="text-[13px] font-medium text-muted-foreground">
+              <h2 className="text-sm font-medium text-muted-foreground">
                 Signed out ({revokedDevices.length})
               </h2>
-              <span className="text-[13px] font-medium flex items-center gap-1 text-[11px] text-muted-foreground">
+              <span className="flex items-center gap-1 text-sm text-muted-foreground">
                 {revokedOpen ? "Hide" : "Show"}
                 <ChevronDown className={`h-3.5 w-3.5 transition-transform ${revokedOpen ? "rotate-180" : ""}`} />
               </span>
@@ -602,10 +589,10 @@ function DevicesPage() {
 
                     {/* Device Details */}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold text-sm text-foreground/80">
+                      <p className="truncate text-base font-medium text-foreground/80">
                         {d.device_name || "Device"}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground mt-0.5">
+                      <p className="mt-0.5 truncate text-sm text-muted-foreground">
                         {platformLabel(d.platform)} · revoked{" "}
                         {d.revoked_at
                           ? new Date(d.revoked_at).toLocaleDateString([], {
@@ -652,15 +639,10 @@ function DevicesPage() {
 
         {/* Empty State */}
         {allDevices.length === 0 && (
-          <div className="bg-card rounded-2xl px-6 py-12 text-center text-muted-foreground border border-border/50 mt-6">
-            <Smartphone className="mx-auto h-8 w-8 text-muted-foreground/40 mb-2" />
-            <p className="text-sm font-semibold text-foreground">No devices yet</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Devices you sign into Ghostline with will appear here.
-            </p>
-          </div>
+          <Empty title="No devices yet">Devices you sign in on appear here.</Empty>
         )}
         </LoadState>
+        </PageFrame>
       </div>
 
       {/* Confirmation Dialog */}

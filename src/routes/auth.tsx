@@ -225,7 +225,7 @@ function AuthPage() {
       {/* OAuth Divider */}
       <div className="mt-7 flex items-center gap-4">
         <div className="h-px flex-1 bg-border" />
-        <span className="text-[13px] text-muted-foreground">Or continue with</span>
+        <span className="text-sm text-muted-foreground">Or continue with</span>
         <div className="h-px flex-1 bg-border" />
       </div>
 
@@ -241,12 +241,12 @@ function AuthPage() {
           {googleLoading ? (
             <>
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-              <span className="text-[14px] font-medium text-foreground">Connecting...</span>
+              <span className="text-sm font-medium text-foreground">Connecting...</span>
             </>
           ) : (
             <>
               <GoogleIcon />
-              <span className="text-[14px] font-semibold text-foreground">Google</span>
+              <span className="text-sm font-semibold text-foreground">Google</span>
             </>
           )}
         </button>
@@ -261,12 +261,12 @@ function AuthPage() {
           {githubLoading ? (
             <>
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-              <span className="text-[14px] font-medium text-foreground">Connecting...</span>
+              <span className="text-sm font-medium text-foreground">Connecting...</span>
             </>
           ) : (
             <>
               <GithubIcon />
-              <span className="text-[14px] font-semibold text-foreground">GitHub</span>
+              <span className="text-sm font-semibold text-foreground">GitHub</span>
             </>
           )}
         </button>

@@ -27,10 +27,10 @@ export function EphemeralMessageBubble({ message, mine, showName }: EphemeralMes
       className={["mt-1 flex animate-rise-in px-2", mine ? "justify-end" : "justify-start"].join(" ")}
       aria-label={`Vanish message from ${mine ? "you" : message.sender_name}: ${message.body}`}
     >
-      <div className="flow-root max-w-[85%] rounded-[10px] bg-foreground px-2.5 pb-1.5 pt-1 text-[15px] leading-[1.4] text-background shadow-sm sm:max-w-[70%]">
-        {showName && !mine && <p className="text-[13px] font-semibold opacity-80">{message.sender_name}</p>}
+      <div className="flow-root max-w-[85%] rounded-[10px] bg-foreground px-2.5 pb-1.5 pt-1 text-base leading-[1.4] text-background shadow-sm sm:max-w-[70%]">
+        {showName && !mine && <p className="text-sm font-semibold opacity-80">{message.sender_name}</p>}
         <span className="whitespace-pre-wrap break-words">{message.body}</span>
-        <span className="relative top-1 float-right ml-3 mt-1.5 flex items-center gap-1 text-[11px] leading-none opacity-70">
+        <span className="relative top-1 float-right ml-3 mt-1.5 flex items-center gap-1 text-xs leading-none opacity-70">
           <Moon className="h-3 w-3" aria-hidden /> {time}
         </span>
       </div>

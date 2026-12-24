@@ -76,7 +76,7 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
               </div>
               <div>
                 <p className="text-xs font-semibold text-foreground">Location access failed</p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">{error}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{error}</p>
               </div>
               <button
                 type="button"
@@ -93,13 +93,13 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
                   <MapPin className="h-4 w-4 text-primary" />
                   <span>Coordinates Detected</span>
                 </div>
-                <p className="mt-1 text-[11px] font-mono text-muted-foreground">
+                <p className="mt-1 text-xs font-mono text-muted-foreground">
                   {coords.latitude.toFixed(5)}°, {coords.longitude.toFixed(5)}°
                 </p>
               </div>
 
               <div>
-                <label className="text-[11px] font-medium text-muted-foreground">
+                <label className="text-xs font-medium text-muted-foreground">
                   Optional Label / Place Name
                 </label>
                 <input

@@ -293,7 +293,7 @@ export function MediaViewerModal({
                 <img src={urls[att.id]} alt="" className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-white/10">
-                  <span className="text-[11px] text-white/80 font-semibold">
+                  <span className="text-xs text-white/80 font-semibold">
                     {att.mime_type.split("/")[1]?.toUpperCase().slice(0, 3)}
                   </span>
                 </div>

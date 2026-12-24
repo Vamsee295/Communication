@@ -375,7 +375,7 @@ export function VoiceRecorder({ onSend, onCancel }: VoiceRecorderProps) {
         <>
           <div className="fixed inset-0 z-40" onClick={() => setShowDeviceMenu(false)} />
           <div className="glass absolute bottom-14 left-12 z-50 w-72 overflow-hidden rounded-2xl border border-border bg-popover/95 p-2 shadow-lg backdrop-blur-xl animate-scale-in">
-            <p className="px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+            <p className="px-2.5 py-1 text-xs font-semibold text-muted-foreground">
               Select Microphone
             </p>
             <div className="flex flex-col gap-1 mt-1 max-h-60 overflow-y-auto">
@@ -440,7 +440,7 @@ export function VoiceRecorder({ onSend, onCancel }: VoiceRecorderProps) {
             <button
               type="button"
               onClick={() => setShowDeviceMenu(!showDeviceMenu)}
-              className="flex items-center gap-1 rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-foreground/10 transition max-w-[130px]"
+              className="flex items-center gap-1 rounded-full bg-foreground/5 px-2 py-0.5 text-xs text-muted-foreground hover:bg-foreground/10 transition max-w-[130px]"
               title={`Selected: ${activeDeviceLabel}`}
             >
               <Mic className="h-2.5 w-2.5 shrink-0" />

@@ -310,7 +310,7 @@ function ProfilePage() {
                   {availability.suggestions &&
                     availability.suggestions.length > 0 && (
                       <div className="pt-1">
-                        <p className="text-[11px] font-semibold text-muted-foreground mb-1.5">
+                        <p className="text-xs font-semibold text-muted-foreground mb-1.5">
                           Available suggestions
                         </p>
                         <div className="flex flex-wrap gap-1.5">

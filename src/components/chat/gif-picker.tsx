@@ -133,7 +133,7 @@ export function GifPicker({ onSelectGif }: GifPickerProps) {
             type="button"
             onClick={() => setActiveCategory(c.id)}
             className={[
-              "rounded-lg px-2 py-0.5 text-[11px] font-medium shrink-0 transition",
+              "rounded-lg px-2 py-0.5 text-xs font-medium shrink-0 transition",
               activeCategory === c.id
                 ? "bg-primary text-primary-foreground font-semibold"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -165,7 +165,7 @@ export function GifPicker({ onSelectGif }: GifPickerProps) {
                   loading="lazy"
                   className="h-full w-full object-cover"
                 />
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-1.5 text-[11px] text-white opacity-0 transition group-hover:opacity-100 truncate text-left">
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-1.5 text-xs text-white opacity-0 transition group-hover:opacity-100 truncate text-left">
                   {gif.title}
                 </span>
               </button>

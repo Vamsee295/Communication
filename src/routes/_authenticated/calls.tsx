@@ -1,6 +1,6 @@
 import { SearchField } from "@/components/ui/field";
 import { Button, IconButton, LinkButton } from "@/components/ui/button";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,7 +16,8 @@ import {
   Circle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { AppShell, NothingSelected, TwoPanels } from "@/components/app-shell";
+import { Empty } from "@/components/empty";
+import { AppShell, NothingSelected, PageFrame, TwoPanels } from "@/components/app-shell";
 import { PersonPanel } from "@/components/person-panel";
 import { useIsDesktop } from "@/hooks/use-is-desktop";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
@@ -84,6 +85,7 @@ function CallsPage() {
   const doClearHistory = useServerFn(clearCallHistory);
 
   const { startCall } = useCalls();
+  const navigate = useNavigate();
   const qc = useQueryClient();
 
   const [q, setQ] = useState("");
@@ -346,19 +348,15 @@ function CallsPage() {
 
   const list = (
       <div
-        className={`mx-auto w-full max-w-2xl px-4 pb-12 pt-3 ${
-          isDragging ? "select-none touch-none" : ""
-        }`}
+        className={isDragging ? "touch-none select-none" : undefined}
         onPointerMove={handlePointerMoveContainer}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
       >
-        {/* Header / Selection Toolbar */}
-        {!isSelectionMode ? (
-          <header>
-            <div className="flex items-center justify-between gap-3">
-              <h1 className="font-semibold tracking-tight text-[22px] text-foreground">Calls</h1>
-              {allCalls.length > 0 && (
+        <PageFrame
+          title="Calls"
+          actions={
+            allCalls.length > 0 && (
                 <Button variant="quiet" size="sm"
                   onClick={() =>
                     setConfirmModal({
@@ -375,14 +373,11 @@ function CallsPage() {
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Clear all</span>
                 </Button>
-              )}
-            </div>
-
-            <SearchField className="mt-2" value={q} onChange={setQ} placeholder="Search calls" />
-          </header>
-        ) : (
-          /* Selection Mode Sticky Toolbar */
-          <header className="sticky top-2 z-30 flex h-12 items-center justify-between gap-2 rounded-full bg-accent px-2 text-accent-foreground shadow-sm">
+              )
+          }
+          toolbar={
+            isSelectionMode ? (
+              <header className="sticky top-2 z-30 flex h-12 items-center justify-between gap-2 rounded-full bg-accent px-2 text-accent-foreground shadow-sm">
             <div className="flex items-center gap-2.5">
               <IconButton size="sm"
                 onClick={cancelSelection}
@@ -424,32 +419,21 @@ function CallsPage() {
               </Button>
             </div>
           </header>
-        )}
+            ) : undefined
+          }
+        >
+        {!isSelectionMode && <SearchField value={q} onChange={setQ} placeholder="Search calls" />}
 
         {/* Call Items List / Empty State */}
         <LoadState query={calls}>
         {items.length === 0 ? (
-          <div className="bg-card mt-8 flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/20 shadow-xs">
-              <Phone className="h-6 w-6" />
-            </div>
-            <h2 className="text-base font-semibold text-foreground">
-              {q ? "No matching calls" : "No calls yet"}
-            </h2>
-            <p className="max-w-xs text-sm text-muted-foreground">
-              {q
-                ? "Try searching for another contact name or clear the search filter."
-                : "Start a voice or video call from any conversation. Calls are peer-to-peer and never recorded."}
-            </p>
-            {!q && (
-              <Link
-                to="/chats"
-                className="press mt-2 inline-flex h-10 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-xs"
-              >
-                Open chats
-              </Link>
-            )}
-          </div>
+          q ? (
+            <Empty title="No matching calls" />
+          ) : (
+            <Empty title="No calls yet" action={<Button onClick={() => navigate({ to: "/chats" })}>Open chats</Button>}>
+              Start a voice or video call from any chat. Calls are never recorded.
+            </Empty>
+          )
         ) : (
           <div className="mt-3">
             <h2 className="mb-1 px-3 text-sm font-medium text-muted-foreground">Recent</h2>
@@ -569,13 +553,14 @@ function CallsPage() {
           </div>
         )}
         </LoadState>
+        </PageFrame>
       </div>
   );
 
   const opened = allCalls.find((c) => c.id === openId);
   const detail = opened?.peer ? (
     <PersonPanel person={opened.peer} canReach conversationId={convByPeer.get(opened.peer.id) ?? opened.conversation_id}>
-      <h3 className="mb-1 mt-10 text-[15px] font-semibold">Calls</h3>
+      <h3 className="mb-1 mt-10 text-base font-semibold">Calls</h3>
       <ul aria-label="Calls with this person">
         {allCalls
           .filter((c) => c.peer?.id === opened.peer?.id)
@@ -600,7 +585,7 @@ function CallsPage() {
       </ul>
     </PersonPanel>
   ) : (
-    <NothingSelected title="Select a call to see the details" />
+    <NothingSelected title={allCalls.length > 0 ? "Select a call to see the details" : "Your calls will show up here"} />
   );
 
   return (

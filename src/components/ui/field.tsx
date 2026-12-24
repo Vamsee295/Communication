@@ -69,7 +69,7 @@ export function SearchField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground sm:text-[15px]"
+        className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
         {...props}
       />
       {value ? (

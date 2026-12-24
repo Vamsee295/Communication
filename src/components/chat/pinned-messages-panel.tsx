@@ -1,3 +1,4 @@
+import { messagePreview } from "@/lib/message-preview";
 import { Dialog, DialogHeader } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/button";
 import React,{ useCallback } from "react";
@@ -75,12 +76,12 @@ export function PinnedMessagesPanel({
           className="flex min-w-0 flex-1 flex-col justify-center px-3 py-2 text-left"
           aria-label={`Jump to pinned message ${activePinIndex + 1} of ${total}`}
         >
-          <span className="flex items-center gap-1.5 text-[11px] text-primary font-semibold">
+          <span className="flex items-center gap-1.5 text-xs text-primary font-semibold">
             <Pin className="h-2.5 w-2.5" />
             Pinned message {total > 1 ? `${activePinIndex + 1} / ${total}` : ""}
           </span>
           <p className="mt-0.5 truncate text-xs text-foreground">
-            {activeMessage?.body || "📎 Media attachment"}
+            {messagePreview(activeMessage?.body ?? "")}
           </p>
         </button>
 
@@ -140,7 +141,7 @@ export function PinnedMessagesPanel({
                       {/* Index indicator */}
                       <div
                         className={[
-                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
+                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
                           idx === activePinIndex
                             ? "bg-primary text-primary-foreground"
                             : "bg-foreground/10 text-muted-foreground",
@@ -159,9 +160,9 @@ export function PinnedMessagesPanel({
                         }}
                       >
                         <p className="line-clamp-3 text-sm text-foreground leading-snug">
-                          {msg?.body || "📎 Media attachment"}
+                          {messagePreview(msg?.body ?? "")}
                         </p>
-                        <p className="mt-1 text-[11px] text-muted-foreground">
+                        <p className="mt-1 text-xs text-muted-foreground">
                           Pinned {pinnedDate}
                           {msgTime && ` · sent at ${msgTime}`}
                         </p>

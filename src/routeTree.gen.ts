@@ -24,6 +24,7 @@ import { Route as AuthenticatedChatsConversationIdRouteImport } from './routes/_
 import { Route as AuthenticatedSettingsStarredRouteImport } from './routes/_authenticated/_settings.starred'
 import { Route as AuthenticatedSettingsSettingsRouteImport } from './routes/_authenticated/_settings.settings'
 import { Route as AuthenticatedSettingsProfileRouteImport } from './routes/_authenticated/_settings.profile'
+import { Route as AuthenticatedSettingsMutedRouteImport } from './routes/_authenticated/_settings.muted'
 import { Route as AuthenticatedSettingsDevicesRouteImport } from './routes/_authenticated/_settings.devices'
 import { Route as AuthenticatedSettingsChangePasswordRouteImport } from './routes/_authenticated/_settings.change-password'
 import { Route as AuthenticatedSettingsBlockedRouteImport } from './routes/_authenticated/_settings.blocked'
@@ -105,6 +106,12 @@ const AuthenticatedSettingsProfileRoute =
     path: '/profile',
     getParentRoute: () => AuthenticatedSettingsRoute,
   } as any)
+const AuthenticatedSettingsMutedRoute =
+  AuthenticatedSettingsMutedRouteImport.update({
+    id: '/muted',
+    path: '/muted',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
 const AuthenticatedSettingsDevicesRoute =
   AuthenticatedSettingsDevicesRouteImport.update({
     id: '/devices',
@@ -136,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/blocked': typeof AuthenticatedSettingsBlockedRoute
   '/change-password': typeof AuthenticatedSettingsChangePasswordRoute
   '/devices': typeof AuthenticatedSettingsDevicesRoute
+  '/muted': typeof AuthenticatedSettingsMutedRoute
   '/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings': typeof AuthenticatedSettingsSettingsRoute
   '/starred': typeof AuthenticatedSettingsStarredRoute
@@ -153,6 +161,7 @@ export interface FileRoutesByTo {
   '/blocked': typeof AuthenticatedSettingsBlockedRoute
   '/change-password': typeof AuthenticatedSettingsChangePasswordRoute
   '/devices': typeof AuthenticatedSettingsDevicesRoute
+  '/muted': typeof AuthenticatedSettingsMutedRoute
   '/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings': typeof AuthenticatedSettingsSettingsRoute
   '/starred': typeof AuthenticatedSettingsStarredRoute
@@ -174,6 +183,7 @@ export interface FileRoutesById {
   '/_authenticated/_settings/blocked': typeof AuthenticatedSettingsBlockedRoute
   '/_authenticated/_settings/change-password': typeof AuthenticatedSettingsChangePasswordRoute
   '/_authenticated/_settings/devices': typeof AuthenticatedSettingsDevicesRoute
+  '/_authenticated/_settings/muted': typeof AuthenticatedSettingsMutedRoute
   '/_authenticated/_settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/_authenticated/_settings/settings': typeof AuthenticatedSettingsSettingsRoute
   '/_authenticated/_settings/starred': typeof AuthenticatedSettingsStarredRoute
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/blocked'
     | '/change-password'
     | '/devices'
+    | '/muted'
     | '/profile'
     | '/settings'
     | '/starred'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/blocked'
     | '/change-password'
     | '/devices'
+    | '/muted'
     | '/profile'
     | '/settings'
     | '/starred'
@@ -231,6 +243,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_settings/blocked'
     | '/_authenticated/_settings/change-password'
     | '/_authenticated/_settings/devices'
+    | '/_authenticated/_settings/muted'
     | '/_authenticated/_settings/profile'
     | '/_authenticated/_settings/settings'
     | '/_authenticated/_settings/starred'
@@ -353,6 +366,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsProfileRouteImport
       parentRoute: typeof AuthenticatedSettingsRoute
     }
+    '/_authenticated/_settings/muted': {
+      id: '/_authenticated/_settings/muted'
+      path: '/muted'
+      fullPath: '/muted'
+      preLoaderRoute: typeof AuthenticatedSettingsMutedRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
     '/_authenticated/_settings/devices': {
       id: '/_authenticated/_settings/devices'
       path: '/devices'
@@ -381,6 +401,7 @@ interface AuthenticatedSettingsRouteChildren {
   AuthenticatedSettingsBlockedRoute: typeof AuthenticatedSettingsBlockedRoute
   AuthenticatedSettingsChangePasswordRoute: typeof AuthenticatedSettingsChangePasswordRoute
   AuthenticatedSettingsDevicesRoute: typeof AuthenticatedSettingsDevicesRoute
+  AuthenticatedSettingsMutedRoute: typeof AuthenticatedSettingsMutedRoute
   AuthenticatedSettingsProfileRoute: typeof AuthenticatedSettingsProfileRoute
   AuthenticatedSettingsSettingsRoute: typeof AuthenticatedSettingsSettingsRoute
   AuthenticatedSettingsStarredRoute: typeof AuthenticatedSettingsStarredRoute
@@ -391,6 +412,7 @@ const AuthenticatedSettingsRouteChildren: AuthenticatedSettingsRouteChildren = {
   AuthenticatedSettingsChangePasswordRoute:
     AuthenticatedSettingsChangePasswordRoute,
   AuthenticatedSettingsDevicesRoute: AuthenticatedSettingsDevicesRoute,
+  AuthenticatedSettingsMutedRoute: AuthenticatedSettingsMutedRoute,
   AuthenticatedSettingsProfileRoute: AuthenticatedSettingsProfileRoute,
   AuthenticatedSettingsSettingsRoute: AuthenticatedSettingsSettingsRoute,
   AuthenticatedSettingsStarredRoute: AuthenticatedSettingsStarredRoute,

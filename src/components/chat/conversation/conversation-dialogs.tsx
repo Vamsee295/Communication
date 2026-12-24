@@ -153,7 +153,7 @@ export function ContextMenu({
       type="button"
       onClick={() => { onClick(); onClose(); }}
       className={[
-        "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs sm:text-sm font-medium transition hover:bg-muted active:scale-[0.98]",
+        "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium transition hover:bg-muted active:scale-[0.98]",
         danger ? "text-destructive hover:bg-destructive/10" : "text-foreground",
       ].join(" ")}
     >
@@ -305,7 +305,7 @@ export function InfoDialog({
                 <ul className="mt-2 grid gap-1.5 max-h-40 overflow-y-auto">
                   {info.data.edits.map((e, i) => (
                     <li key={i} className="rounded-lg border border-border p-2 text-xs">
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {new Date(e.edited_at).toLocaleString()}
                       </p>
                       <p className="mt-0.5 line-clamp-2">{e.previous_body}</p>
@@ -386,7 +386,7 @@ export function ForwardSheet({
                       <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
                         <span className="truncate">{title}</span>
                       </p>
-                      <p className="truncate text-[11px] text-muted-foreground">{subtitle}</p>
+                      <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
                     </div>
                     {on && <Check className="h-4 w-4 text-primary" />}
                   </button>
@@ -448,7 +448,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
             disabled={busy}
             className={[
-              "h-10 rounded-full px-5 text-[15px] font-semibold text-destructive-foreground transition active:scale-95 disabled:opacity-60",
+              "h-10 rounded-full px-5 text-base font-semibold text-destructive-foreground transition active:scale-95 disabled:opacity-60",
               danger ? "bg-destructive hover:bg-destructive/90" : "bg-primary hover:bg-primary/90",
             ].join(" ")}
           >

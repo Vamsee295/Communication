@@ -89,7 +89,7 @@ export function ContactPickerModal({ onClose, onSendContact }: ContactPickerModa
                     <div className="flex items-center gap-3 min-w-0">
                       <UserAvatar name={c.displayName} />
                       <div className="flex flex-col min-w-0">
-                        <span className="truncate text-[15px] font-medium">
+                        <span className="truncate text-base font-medium">
                           {c.displayName}
                         </span>
                         <span className="truncate text-sm text-muted-foreground">

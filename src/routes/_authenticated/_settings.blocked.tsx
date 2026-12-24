@@ -2,9 +2,9 @@ import { Button } from "@/components/ui/button";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldBan } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/user-avatar";
+import { Empty } from "@/components/empty";
 import { LoadState } from "@/components/load-state";
 import { PageFrame } from "@/components/app-shell";
 import { listBlockedContacts, unblockContact } from "@/lib/chat.functions";
@@ -43,30 +43,24 @@ function BlockedPage() {
   const items = blocked.data ?? [];
 
   return (
-      <PageFrame title="Blocked" back="/settings">
+      <PageFrame title="Blocked contacts" back="/settings">
 
         <LoadState query={blocked}>
         {items.length === 0 ? (
-          <div className="bg-card mt-2 flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/20">
-              <ShieldBan className="h-6 w-6" />
-            </div>
-            <h2 className="text-base font-semibold">Nobody is blocked</h2>
-            <p className="max-w-xs text-sm text-muted-foreground">
-              Blocked people can't message or call you. You can block someone from the chat list menu.
-            </p>
-          </div>
+          <Empty title="Nobody is blocked">
+            Blocked people can't message or call you. You can block someone from their chat's menu.
+          </Empty>
         ) : (
-          <ul className="mt-6 grid gap-0.5">
+          <ul className="-mx-3">
             {items.map((p) => {
               const name = p.display_name ?? p.username ?? "Ghost";
               return (
                 <li key={p.id} className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-surface-2/70">
                   <UserAvatar avatarUrl={p.avatar_url} name={name} size="h-12 w-12" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold">{name}</p>
+                    <p className="truncate text-base font-medium">{name}</p>
                     {p.username && (
-                      <p className="truncate text-[13px] text-muted-foreground">@{p.username}</p>
+                      <p className="truncate text-sm text-muted-foreground">@{p.username}</p>
                     )}
                   </div>
                   <Button variant="secondary" size="sm"

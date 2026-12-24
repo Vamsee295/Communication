@@ -53,7 +53,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
         <div className="max-h-[70vh] overflow-y-auto p-5 flex flex-col gap-5">
           {/* Themes list */}
           <div>
-            <label className="text-[11px] font-semibold text-muted-foreground">
+            <label className="text-xs font-semibold text-muted-foreground">
               Colour
             </label>
             <div className="mt-2 grid grid-cols-2 gap-2">
@@ -85,7 +85,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
 
           {/* Wallpapers */}
           <div>
-            <label className="text-[11px] font-semibold text-muted-foreground">
+            <label className="text-xs font-semibold text-muted-foreground">
               Wallpaper
             </label>
             <div className="mt-2 grid grid-cols-3 gap-2">
@@ -104,7 +104,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
                     ].join(" ")}
                   >
                     <ImageIcon className="h-4 w-4" />
-                    <span className="text-[11px] truncate w-full">{wp.name}</span>
+                    <span className="text-xs truncate w-full">{wp.name}</span>
                   </button>
                 );
               })}
@@ -114,7 +114,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
           {/* Wallpaper Opacity */}
           {selectedWallpaper !== "plain" && (
             <div>
-              <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
+              <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
                 <span>Strength</span>
                 <span className="font-mono">{Math.round(opacity * 100)}%</span>
               </div>
@@ -132,7 +132,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
 
           {/* Live Preview Card */}
           <div>
-            <label className="text-[11px] font-semibold text-muted-foreground">
+            <label className="text-xs font-semibold text-muted-foreground">
               Preview
             </label>
             <div className="mt-2 flex flex-col gap-2 rounded-2xl bg-chat p-4">

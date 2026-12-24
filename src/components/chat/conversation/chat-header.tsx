@@ -114,7 +114,7 @@ export function ChatHeader({
         />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-base font-medium text-foreground">{title}</span>
-          <span className="block truncate text-[13px] text-muted-foreground">{subtitle}</span>
+          <span className="block truncate text-sm text-muted-foreground">{subtitle}</span>
         </span>
       </button>
 
@@ -151,7 +151,7 @@ export function ChatHeader({
       {privacyOpen && (
         <Dialog onClose={() => setPrivacyOpen(false)} layout="center" className="p-5">
           <DialogTitle>How this chat is protected</DialogTitle>
-          <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+          <p className="mt-2 text-base leading-relaxed text-muted-foreground">
             Calls go directly between devices when possible, are encrypted on the way, and are never recorded.
             Messages are encrypted on the way to our server, and only people in this chat can open them.
             End-to-end encryption for messages isn't available yet.

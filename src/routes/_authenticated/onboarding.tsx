@@ -111,8 +111,8 @@ function Onboarding() {
           <GhostMark className="h-9 w-9" />
         </div>
         <div>
-          <h1 className="text-center text-2xl font-semibold text-foreground">Set up your profile</h1>
-          <p className="mt-1.5 text-center text-[15px] text-muted-foreground">
+          <h1 className="text-center text-xl font-semibold text-foreground">Set up your profile</h1>
+          <p className="mt-1.5 text-center text-base text-muted-foreground">
             This is how friends will find you.
           </p>
 

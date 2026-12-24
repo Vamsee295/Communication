@@ -56,7 +56,7 @@ export function UserAvatar({
       ) : null}
       {/* Letter fallback — always in DOM, hidden when the image loads */}
       <div
-        className={`${size} rounded-full bg-foreground/10 place-items-center ${size.includes("text-") ? "" : "text-[15px]"} font-medium text-foreground/75 ${avatarUrl ? "hidden" : "grid"}`}
+        className={`${size} rounded-full bg-foreground/10 place-items-center ${size.includes("text-") ? "" : "text-base"} font-medium text-foreground/75 ${avatarUrl ? "hidden" : "grid"}`}
         aria-hidden={!!avatarUrl}
       >
         {fallback ?? initials(name)}

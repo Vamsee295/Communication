@@ -1,3 +1,4 @@
+import { Empty } from "@/components/empty";
 import { SearchField } from "@/components/ui/field";
 import { Row } from "@/components/ui/row";
 import { Switch } from "@/components/ui/switch";
@@ -492,7 +493,7 @@ export function GroupInfoSheet({
                     <UserAvatar
                       avatarUrl={initialAvatarUrl}
                       name={initialTitle}
-                      size="h-28 w-28 text-4xl"
+                      size="h-28 w-28 text-2xl"
                       fallback={<UsersRound className="h-12 w-12" aria-hidden="true" />}
                     />
                   )}
@@ -555,8 +556,8 @@ export function GroupInfoSheet({
                   </div>
                 ) : (
                   <div className="flex items-center justify-center gap-1.5 mt-0.5">
-                    <p className="text-xs text-muted-foreground max-w-sm">
-                      {bioDraft ? bioDraft : <span className="italic">No group description yet</span>}
+                    <p className="max-w-sm text-sm text-muted-foreground">
+                      {bioDraft ? bioDraft : "No description yet"}
                     </p>
                     {canEditInfo && (
                       <IconButton size="sm"
@@ -590,7 +591,7 @@ export function GroupInfoSheet({
               {/* Members Section */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-semibold text-muted-foreground">
+                  <h4 className="text-sm font-medium text-muted-foreground">
                     Members ({members.length})
                   </h4>
                   {canPerformGroupAction(myRole, "add_members", groupPermissions) && !addMode && (
@@ -698,7 +699,7 @@ export function GroupInfoSheet({
                                 </span>
                               )}
                             </div>
-                            {m.username && <p className="truncate text-[11px] text-muted-foreground">@{m.username}</p>}
+                            {m.username && <p className="truncate text-xs text-muted-foreground">@{m.username}</p>}
                           </div>
                         </div>
 
@@ -776,7 +777,7 @@ export function GroupInfoSheet({
 
               {/* Shared media Section */}
               <div className="pt-2 border-t border-border/50">
-                <h4 className="text-xs font-semibold text-muted-foreground mb-3">
+                <h4 className="text-sm font-medium text-muted-foreground mb-3">
                   Shared media
                 </h4>
                 <SharedMediaGallery
@@ -842,7 +843,7 @@ export function GroupInfoSheet({
                     <div key={action} className="flex items-center justify-between p-3.5">
                       <div className="min-w-0 pr-3">
                         <p className="text-sm font-semibold text-foreground">{info.label}</p>
-                        <p className="text-[11px] text-muted-foreground">{info.description}</p>
+                        <p className="text-xs text-muted-foreground">{info.description}</p>
                       </div>
                       <Switch
                         label={info.label}
@@ -894,7 +895,7 @@ export function GroupInfoSheet({
                             </div>
                             <div>
                               <p className="text-sm font-semibold text-foreground">{name}</p>
-                              <p className="text-[11px] text-muted-foreground">
+                              <p className="text-xs text-muted-foreground">
                                 {res.restricted_until
                                   ? isExpired
                                     ? "Expired"
@@ -926,7 +927,7 @@ export function GroupInfoSheet({
                             {restrictedActions.map((act) => (
                               <span
                                 key={act}
-                                className="px-2 py-0.5 rounded-full bg-destructive/10 text-destructive text-[11px] font-medium"
+                                className="px-2 py-0.5 rounded-full bg-destructive/10 text-destructive text-xs font-medium"
                               >
                                 No {ACTION_LABELS[act].label}
                               </span>
@@ -958,7 +959,7 @@ export function GroupInfoSheet({
 
               {/* Duration selector */}
               <div>
-                <label className="text-xs font-semibold text-muted-foreground block mb-2">
+                <label className="text-sm font-medium text-muted-foreground block mb-2">
                   Duration
                 </label>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -1082,7 +1083,7 @@ export function GroupInfoSheet({
                           )}
                         </div>
 
-                        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
                           <span>Uses: <strong>{link.use_count}</strong> {link.max_uses ? `/ ${link.max_uses}` : ""}</span>
                           {isRevoked && <span className="text-destructive font-semibold">Revoked</span>}
                           {isExpired && !isRevoked && <span className="text-amber-600 font-semibold">Expired</span>}
@@ -1102,7 +1103,7 @@ export function GroupInfoSheet({
               <p className="text-xs text-muted-foreground">Recent administrative events in this group.</p>
 
               {adminActions.length === 0 ? (
-                <div className="text-center py-8 text-xs text-muted-foreground">No administrative actions logged yet</div>
+                <Empty title="Nothing has changed yet" />
               ) : (
                 <ul className="space-y-2">
                   {adminActions.map((act) => {
@@ -1133,7 +1134,7 @@ export function GroupInfoSheet({
                           <p className="text-foreground">
                             <strong className="font-semibold">{actorName}</strong> {actionText}
                           </p>
-                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                          <p className="text-xs text-muted-foreground mt-0.5">
                             {new Date(act.created_at).toLocaleString()}
                           </p>
                         </div>

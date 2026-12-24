@@ -1,4 +1,4 @@
-import { expect, test } from "./fake-backend";
+import { chat, expect, test } from "./fake-backend";
 
 const background = (page: import("@playwright/test").Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -40,4 +40,13 @@ test("a profile photo is cropped small, and unsaved text survives", async ({ app
   }, photo);
   expect(size).toEqual([320, 320]);
   await expect(name).toHaveValue("Vik (unsaved)");
+});
+
+test("muted chats are listed, and can be unmuted there", async ({ app, backend }) => {
+  backend.muted.add(3);
+  await app.goto("/muted");
+  await expect(app.getByRole("button", { name: /^Unmute/ })).toHaveCount(1);
+  await app.getByRole("button", { name: "Unmute Weekend trip" }).click();
+  await expect(app.getByText("No muted chats")).toBeVisible();
+  expect(backend.callsTo("setConversationFlags")).toEqual([{ conversation_id: chat(3), muted: false }]);
 });

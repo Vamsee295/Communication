@@ -20,8 +20,8 @@ export function AuthCard({
       <div className="w-full max-w-[360px] relative">
         <GhostMark className="mb-6 h-12 w-12 text-foreground" />
         <div className="mb-7">
-          <h1 className="text-[28px] font-semibold tracking-tight text-foreground">{title}</h1>
-          <p className="mt-1.5 break-words text-[15px] text-muted-foreground">{subtitle}</p>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{title}</h1>
+          <p className="mt-1.5 break-words text-base text-muted-foreground">{subtitle}</p>
         </div>
         {children}
       </div>

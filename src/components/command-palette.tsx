@@ -127,7 +127,7 @@ export function CommandPalette() {
             placeholder="Search chats or type a command"
             className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
-          <kbd className="rounded border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">
+          <kbd className="rounded border border-border px-1.5 py-0.5 text-xs text-muted-foreground">
             Esc
           </kbd>
         </div>
@@ -149,7 +149,7 @@ export function CommandPalette() {
                 >
                   <Icon className="h-4 w-4 shrink-0" />
                   <span className="flex-1 truncate font-medium">{c.label}</span>
-                  {c.hint && <span className="text-[11px] text-muted-foreground">{c.hint}</span>}
+                  {c.hint && <span className="text-xs text-muted-foreground">{c.hint}</span>}
                 </button>
               </li>
             );

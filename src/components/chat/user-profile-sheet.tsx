@@ -69,7 +69,7 @@ export function UserProfileSheet({
             <UserAvatar
               avatarUrl={user.avatar_url}
               name={name}
-              size="h-28 w-28 text-4xl"
+              size="h-28 w-28 text-2xl"
               online={isOnline}
             />
           </div>
@@ -103,7 +103,7 @@ export function UserProfileSheet({
             <div className="grid h-10 w-10 place-items-center rounded-full bg-foreground/10 text-foreground group-hover:bg-foreground/15 transition">
               <Phone className="h-4 w-4" />
             </div>
-            <span className="text-[11px] font-medium text-foreground">Call</span>
+            <span className="text-xs font-medium text-foreground">Call</span>
           </button>
 
           <button
@@ -117,7 +117,7 @@ export function UserProfileSheet({
             <div className="grid h-10 w-10 place-items-center rounded-full bg-foreground/10 text-foreground group-hover:bg-foreground/15 transition">
               <Video className="h-4 w-4" />
             </div>
-            <span className="text-[11px] font-medium text-foreground">Video</span>
+            <span className="text-xs font-medium text-foreground">Video</span>
           </button>
 
           <button
@@ -131,7 +131,7 @@ export function UserProfileSheet({
             <div className="grid h-10 w-10 place-items-center rounded-full bg-foreground/10 text-foreground group-hover:bg-foreground/15 transition">
               <Search className="h-4 w-4" />
             </div>
-            <span className="text-[11px] font-medium text-foreground">Search</span>
+            <span className="text-xs font-medium text-foreground">Search</span>
           </button>
 
           <button
@@ -148,7 +148,7 @@ export function UserProfileSheet({
             >
               {isMuted ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
             </div>
-            <span className="text-[11px] font-medium text-foreground">
+            <span className="text-xs font-medium text-foreground">
               {isMuted ? "Muted" : "Mute"}
             </span>
           </button>
@@ -157,7 +157,7 @@ export function UserProfileSheet({
         {/* Shared media Section */}
         {conversationId && (
           <div className="py-4 border-b border-border/50">
-            <h4 className="text-xs font-semibold text-muted-foreground mb-3">
+            <h4 className="text-sm font-medium text-muted-foreground mb-3">
               Shared media
             </h4>
             <SharedMediaGallery
@@ -175,7 +175,7 @@ export function UserProfileSheet({
           <div className="border-t border-foreground/10 pt-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[11px] font-semibold text-muted-foreground">
+                <p className="text-sm font-medium text-muted-foreground">
                   User ID
                 </p>
                 <p className="font-mono text-xs text-foreground truncate max-w-[240px]">
@@ -197,7 +197,7 @@ export function UserProfileSheet({
             </div>
             <div>
               <p className="text-xs font-semibold text-foreground">How this chat is protected</p>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                 Voice and video calls connect peer-to-peer and are encrypted in transit (DTLS-SRTP). Messages are encrypted in transit; end-to-end encryption for messages is not enabled yet.
               </p>
             </div>

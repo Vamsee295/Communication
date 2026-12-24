@@ -50,8 +50,8 @@ export function PersonPanel({
   return (
     <section aria-label={name} className="mx-auto w-full max-w-lg px-6 pb-12 pt-20">
       <div className="flex flex-col items-center text-center">
-        <UserAvatar avatarUrl={person.avatar_url} name={name} size="h-28 w-28 text-4xl" />
-        <h2 className="mt-5 max-w-full truncate text-2xl font-semibold tracking-tight">{name}</h2>
+        <UserAvatar avatarUrl={person.avatar_url} name={name} size="h-28 w-28 text-2xl" />
+        <h2 className="mt-5 max-w-full truncate text-xl font-semibold tracking-tight">{name}</h2>
         {person.username && <p className="max-w-full truncate text-base text-muted-foreground">@{person.username}</p>}
         {isUserOnline(person.id) && <p className="mt-1 text-sm text-primary">Online</p>}
       </div>

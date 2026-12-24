@@ -10,7 +10,7 @@ function peerName(peer: CallPeer | null) {
 
 function Avatar({ peer, size = "lg" }: { peer: CallPeer | null; size?: "lg" | "md" }) {
   return (
-    <UserAvatar avatarUrl={peer?.avatar_url} name={peerName(peer)} size={size === "lg" ? "h-32 w-32 text-5xl" : "h-24 w-24 text-4xl"} />
+    <UserAvatar avatarUrl={peer?.avatar_url} name={peerName(peer)} size={size === "lg" ? "h-32 w-32 text-2xl" : "h-24 w-24 text-2xl"} />
   );
 }
 
@@ -41,7 +41,7 @@ export function IncomingCallDialog({
       aria-labelledby="incoming-call-title"
     >
       <div className="animate-rise-in w-full max-w-sm rounded-3xl glass relative p-7 text-center shadow-lg border border-border">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1 text-[11px] font-semibold text-primary">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1 text-xs font-semibold text-primary">
           <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
           Incoming {type} call
         </div>
@@ -55,11 +55,11 @@ export function IncomingCallDialog({
           </div>
         </div>
 
-        <h2 id="incoming-call-title" className="text-2xl font-semibold tracking-tight text-foreground">
+        <h2 id="incoming-call-title" className="text-xl font-semibold tracking-tight text-foreground">
           {peerName(peer)}
         </h2>
         {peer?.username && (
-          <p className="mt-0.5 text-[13px] font-medium text-muted-foreground">@{peer.username}</p>
+          <p className="mt-0.5 text-sm font-medium text-muted-foreground">@{peer.username}</p>
         )}
         <p className="mt-2 text-sm font-semibold text-primary animate-pulse">
           is calling you...
@@ -129,7 +129,7 @@ function PermissionHint({ error, isVideo }: { error: string | null; isVideo: boo
   return (
     <p
       className={[
-        "mx-auto mt-4 max-w-xs rounded-2xl px-4 py-3 text-[13px] leading-relaxed",
+        "mx-auto mt-4 max-w-xs rounded-2xl px-4 py-3 text-sm leading-relaxed",
         isVideo
           ? "border border-white/20 bg-black/70 text-slate-300"
           : "bg-surface-2 text-foreground",
@@ -283,7 +283,7 @@ export function CallOverlay({
           <Avatar peer={call.peer} size="lg" />
         </div>
 
-        <h2 className="text-3xl font-medium text-foreground">
+        <h2 className="text-xl font-medium text-foreground">
           {name}
         </h2>
         {call.peer?.username && (

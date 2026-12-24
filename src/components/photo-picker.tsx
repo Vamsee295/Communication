@@ -55,7 +55,7 @@ export function PhotoPicker({
         aria-label={avatarUrl ? "Change photo" : "Add photo"}
         className="press relative rounded-full"
       >
-        <UserAvatar avatarUrl={avatarUrl} name={name} size="h-28 w-28 text-4xl" fallback={fallback} />
+        <UserAvatar avatarUrl={avatarUrl} name={name} size="h-28 w-28 text-2xl" fallback={fallback} />
         {busy && (
           <span className="absolute inset-0 grid place-items-center rounded-full bg-black/50 text-white">
             <Loader2 className="h-7 w-7 animate-spin" />

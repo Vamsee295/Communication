@@ -13,7 +13,7 @@ const tabs = [
 /** Top-level tab routes show the mobile tab bar; pushed pages show a back button instead. */
 const TAB_ROOTS: readonly string[] = tabs.map((t) => t.to);
 
-const SETTINGS_PAGES = ["/profile", "/starred", "/blocked", "/change-password", "/devices"];
+const SETTINGS_PAGES = ["/profile", "/starred", "/blocked", "/change-password", "/devices", "/muted"];
 
 /** Solid at the top, fading out at the hem. Same path as scripts/make-icons.py. */
 export function GhostMark({ className = "h-5 w-5" }: { className?: string }) {
@@ -39,7 +39,7 @@ export function Wordmark() {
       <div className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground">
         <GhostMark className="h-6 w-6" />
       </div>
-      <span className="text-xl font-semibold text-foreground">Ghostline</span>
+      <span className="text-lg font-semibold text-foreground">Ghostline</span>
     </div>
   );
 }
@@ -181,10 +181,15 @@ export function NothingSelected({ title, children }: { title: string; children?:
   return (
     <section className="hidden h-full flex-1 flex-col items-center justify-center gap-3 bg-background px-10 text-center lg:flex">
       <GhostMark className="h-20 w-20 text-muted-foreground/50" />
-      <h2 className="mt-2 text-2xl font-normal text-foreground">{title}</h2>
-      {children && <p className="text-[15px] text-muted-foreground">{children}</p>}
+      <h2 className="mt-2 text-xl font-normal text-foreground">{title}</h2>
+      {children && <p className="text-base text-muted-foreground">{children}</p>}
     </section>
   );
+}
+
+/** The title of a page or panel. */
+export function PageTitle({ children }: { children: ReactNode }) {
+  return <h1 className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight text-foreground">{children}</h1>;
 }
 
 /**
@@ -195,15 +200,19 @@ export function PageFrame({
   title,
   back,
   actions,
+  toolbar,
   children,
 }: {
   title: ReactNode;
   back?: LinkProps["to"];
   actions?: ReactNode;
+  /** Takes the header's place, e.g. while selecting. */
+  toolbar?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="mx-auto w-full max-w-2xl px-4 pb-12">
+      {toolbar ?? (
       <header className="sticky top-0 z-20 -mx-4 mb-2 flex h-16 items-center gap-2 fade-top px-4">
         {back && (
           <Link
@@ -214,9 +223,10 @@ export function PageFrame({
             <ArrowLeft className="h-5 w-5" />
           </Link>
         )}
-        <h1 className="min-w-0 flex-1 truncate text-[26px] font-semibold tracking-tight text-foreground">{title}</h1>
+        <PageTitle>{title}</PageTitle>
         {actions}
       </header>
+      )}
       {children}
     </div>
   );

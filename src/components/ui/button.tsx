@@ -12,7 +12,7 @@ const VARIANT = {
 };
 const SIZE = {
   sm: "h-9 px-4 text-sm",
-  md: "h-10 px-5 text-[15px]",
+  md: "h-10 px-5 text-base",
   lg: "h-12 px-6 text-base",
 };
 

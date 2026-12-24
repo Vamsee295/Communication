@@ -125,7 +125,7 @@ export function MediaPreviewBar({
               {activeFile?.file.name}
             </span>
           )}
-          <span className="text-[11px] text-muted-foreground/80">
+          <span className="text-xs text-muted-foreground/80">
             {formatBytes(activeFile?.file.size || 0)}
           </span>
         </div>

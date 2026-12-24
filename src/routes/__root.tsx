@@ -25,7 +25,7 @@ function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <p className="text-5xl font-semibold text-primary">404</p>
+        <p className="text-2xl font-semibold text-primary">404</p>
         <h1 className="mt-3 text-xl font-semibold">Page not found</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           This link doesn't lead anywhere.

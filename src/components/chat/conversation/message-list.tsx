@@ -330,9 +330,9 @@ export const MessageList = memo(function MessageList({
 
     return (
       <Fragment key={m.id}>
-        {newDay && <li className="my-3 text-center text-[13px] text-muted-foreground">{day}</li>}
+        {newDay && <li className="my-3 text-center text-sm text-muted-foreground">{day}</li>}
         {firstNew && (
-          <li className="my-4 flex items-center gap-3 text-[13px] font-medium text-primary before:h-px before:flex-1 before:bg-primary/30 after:h-px after:flex-1 after:bg-primary/30">
+          <li className="my-4 flex items-center gap-3 text-sm font-medium text-primary before:h-px before:flex-1 before:bg-primary/30 after:h-px after:flex-1 after:bg-primary/30">
             New messages
           </li>
         )}
@@ -448,7 +448,7 @@ export const MessageList = memo(function MessageList({
           )}
           {status.ready && list.length === 0 && (
             <div className="flex flex-1 items-center justify-center py-16 text-center">
-              <p className="max-w-xs text-[15px] text-muted-foreground">
+              <p className="max-w-xs text-base text-muted-foreground">
                 {isGroup
                   ? "Be the first to break the silence in this group."
                   : "Send the first message to start this conversation."}

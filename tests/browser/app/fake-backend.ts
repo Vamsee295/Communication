@@ -38,6 +38,8 @@ export class FakeBackend {
   offline = new Set<string>();
   /** When I last read each chat, by number. Unset means it isn't known. */
   lastRead: Record<number, string> = {};
+  /** Muted chats, by number. */
+  muted = new Set<number>();
   /** Leo has left the group. */
   leftGroup = false;
   private count = 0;
@@ -89,7 +91,7 @@ export class FakeBackend {
       other: group ? null : other,
       unread: 0,
       pinned: false,
-      muted: false,
+      muted: this.muted.has(n),
       archived: false,
       my_role: group ? "owner" : "member",
       disappearing_messages_enabled: false,
@@ -148,6 +150,12 @@ export class FakeBackend {
       friendships: [{ id: "f1", requester_id: user(1), addressee_id: user(2), status: "accepted" }],
       profiles: { [user(2)]: this.asha },
     }),
+    setConversationFlags: (d) => {
+      const n = Number(d.conversation_id.slice(-12));
+      if (d.muted === true) this.muted.add(n);
+      if (d.muted === false) this.muted.delete(n);
+      return { ok: true };
+    },
     openDirectConversation: () => ({ conversation_id: chat(1) }),
     createGroupConversation: () => ({ conversation_id: chat(3) }),
     listMyStarred: () => [{ message: this.messages[chat(1)][4], other: this.asha }],
