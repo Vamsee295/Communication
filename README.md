@@ -131,7 +131,10 @@ Run the comprehensive test suite (389+ tests):
 
 ```bash
 # Run unit and integration tests
-npx vitest run
+npm test
+
+# Run browser tests (uses your installed Chrome and a fake backend; no real data or accounts)
+npm run test:browser
 
 # Run production SSR build validation
 npm run build

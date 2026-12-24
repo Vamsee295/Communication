@@ -5,7 +5,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
-    exclude: ["node_modules", "dist", ".idea", ".git", ".cache", "tests/browser/**"],
+    // Only this project's tests: without it, packages and old worktrees get swept in too.
+    include: ["tests/unit/**/*.test.ts"],
   },
   resolve: {
     alias: {

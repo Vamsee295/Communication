@@ -7,6 +7,8 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  // Browser tests run their own server; a separate cache keeps it from disturbing yours.
+  ...(process.env.GHOSTLINE_VITE_CACHE ? { vite: { cacheDir: process.env.GHOSTLINE_VITE_CACHE } } : {}),
   nitro: {
     // Nitro regenerates .output/server/wrangler.json during every production build.
     // Keep Worker bindings here; never edit generated output.
