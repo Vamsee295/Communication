@@ -56,9 +56,14 @@ export const Route = createFileRoute("/_authenticated")({
     // 3. Fast cached profile check
     let profile = cachedProfile;
     if (!profile || profile.id !== user.id) {
-      profile = await getMyProfile();
-      if (profile) {
-        cachedProfile = profile;
+      try {
+        profile = await getMyProfile();
+        cachedProfile = profile ?? null;
+      } catch (err) {
+        // Only the username check below needs it, so a dropped request mustn't block the whole app.
+        // Pages load the profile themselves and keep trying; the chat list does this check again.
+        console.error("[Ghostline] Couldn't load the profile yet:", err);
+        return { user, profile: null };
       }
     }
 

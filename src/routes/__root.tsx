@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { PageError } from "@/components/page-error";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -13,7 +13,6 @@ import { useTheme, THEME_BOOT_SCRIPT } from "@/hooks/use-theme";
 import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { authService } from "@/lib/auth/session";
 import { PresenceProvider } from "@/components/presence-provider";
 import { CallProvider } from "@/components/calls/call-provider";
@@ -37,35 +36,6 @@ function NotFoundComponent() {
           >
             Go home
           </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
-  console.error(error);
-  const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
-
-  return (
-    <div className="flex min-h-dvh items-center justify-center px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold">Something went wrong</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Try again or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Button
-            onClick={() => { router.invalidate(); reset(); }}
-          >
-            Try again
-          </Button>
-          <a href="/" className="rounded-full border border-border px-5 py-2.5 text-sm font-semibold">
-            Go home
-          </a>
         </div>
       </div>
     </div>
@@ -104,7 +74,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
-  errorComponent: ErrorComponent,
+  errorComponent: PageError,
 });
 
 function RootShell({ children }: { children: ReactNode }) {

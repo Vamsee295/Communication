@@ -294,10 +294,10 @@ export function ChatListPane({ className = "" }: { className?: string }) {
         )
       ) : (
         <>
-          {conversations.isError && (
+          {(conversations.isError || profile.isError) && (
             <div className="py-12 text-center text-sm text-muted-foreground">
               <p>Couldn't load your chats.</p>
-              <LinkButton onClick={() => conversations.refetch()} className="mt-2">
+              <LinkButton onClick={() => void (profile.isError ? profile : conversations).refetch()} className="mt-2">
                 Try again
               </LinkButton>
             </div>
