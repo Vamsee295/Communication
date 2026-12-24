@@ -2,7 +2,7 @@
  * UserAvatar — the one avatar component for Ghostline.
  *
  * Shows an <img> when avatar_url is present; otherwise a letter (or `fallback`
- * node, e.g. a group icon) on a deterministic brand colour.
+ * node, e.g. a group icon) on a faint neutral disc.
  */
 
 import type { ReactNode } from "react";
@@ -22,20 +22,12 @@ interface UserAvatarProps {
   fallback?: ReactNode;
 }
 
-/** Deterministic colour from the name. All pass 4.5:1 with white text. */
-const COLORS = [
-  "bg-[#00796b]",
-  "bg-[#1f6fb2]",
-  "bg-[#7a4fb5]",
-  "bg-[#b0436e]",
-  "bg-[#a8551a]",
-  "bg-[#4a6572]",
-];
-
-function avatarColor(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  return COLORS[Math.abs(hash) % COLORS.length];
+/** "Asha Rao" -> "AR", "leo" -> "L". Array.from keeps emoji and accented letters whole. */
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const first = Array.from(words[0] ?? "?")[0];
+  const last = words.length > 1 ? Array.from(words[words.length - 1])[0] : "";
+  return (first + last).toUpperCase();
 }
 
 export function UserAvatar({
@@ -46,8 +38,6 @@ export function UserAvatar({
   online = false,
   fallback,
 }: UserAvatarProps) {
-  const initial = (name || "?").charAt(0).toUpperCase();
-
   return (
     <div key={avatarUrl ?? ""} className={`relative shrink-0 ${className}`}>
       {avatarUrl ? (
@@ -66,10 +56,10 @@ export function UserAvatar({
       ) : null}
       {/* Letter fallback — always in DOM, hidden when the image loads */}
       <div
-        className={`${size} ${avatarColor(name)} rounded-full place-items-center ${size.includes("text-") ? "" : "text-[17px]"} font-medium text-white ${avatarUrl ? "hidden" : "grid"}`}
+        className={`${size} rounded-full bg-foreground/10 place-items-center ${size.includes("text-") ? "" : "text-[15px]"} font-medium text-foreground/75 ${avatarUrl ? "hidden" : "grid"}`}
         aria-hidden={!!avatarUrl}
       >
-        {fallback ?? initial}
+        {fallback ?? initials(name)}
       </div>
       {online && (
         <span

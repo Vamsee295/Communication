@@ -71,25 +71,18 @@ function areKeyBuffersEqual(buf1: ArrayBuffer | null | undefined, arr2: Uint8Arr
 
 function Section({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <section className="mt-6">
-      {title && <h2 className="mb-2 px-4 text-sm font-medium text-muted-foreground">{title}</h2>}
-      <div className="glass relative divide-y divide-border overflow-hidden rounded-2xl border border-border">
+    <section className="mt-9">
+      {title && <h2 className="mb-1 text-[15px] font-semibold">{title}</h2>}
+      <div className="-mx-3">
         {children}
       </div>
     </section>
   );
 }
 
-function IconTile({ icon: Icon, danger = false }: { icon: LucideIcon; danger?: boolean }) {
+function RowIcon({ icon: Icon, danger = false }: { icon: LucideIcon; danger?: boolean }) {
   return (
-    <span
-      className={[
-        "grid h-9 w-9 shrink-0 place-items-center rounded-xl",
-        danger ? "bg-destructive/15 text-destructive" : "bg-foreground/10 text-foreground",
-      ].join(" ")}
-    >
-      <Icon className="h-[18px] w-[18px]" />
-    </span>
+    <Icon className={`h-[22px] w-[22px] shrink-0 ${danger ? "" : "text-foreground/60"}`} strokeWidth={1.75} />
   );
 }
 
@@ -104,8 +97,8 @@ function RowText({ label, hint }: { label: string; hint?: string }) {
 
 function Row({ to, icon, label, hint }: { to: LinkProps["to"]; icon: LucideIcon; label: string; hint?: string }) {
   return (
-    <Link to={to} className="flex items-center gap-4 px-4 py-3 hover:bg-foreground/5">
-      <IconTile icon={icon} />
+    <Link to={to} className="flex items-center gap-4 rounded-xl px-3 py-3 hover:bg-foreground/5">
+      <RowIcon icon={icon} />
       <RowText label={label} hint={hint} />
       <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
     </Link>
@@ -115,8 +108,8 @@ function Row({ to, icon, label, hint }: { to: LinkProps["to"]; icon: LucideIcon;
 /** Explains something; nothing to tap. */
 function Info({ icon, label, hint }: { icon: LucideIcon; label: string; hint: string }) {
   return (
-    <div className="flex items-start gap-4 px-4 py-3">
-      <IconTile icon={icon} />
+    <div className="flex items-start gap-4 px-3 py-3">
+      <RowIcon icon={icon} />
       <RowText label={label} hint={hint} />
     </div>
   );
@@ -280,9 +273,9 @@ function WebPushToggle() {
       aria-checked={subscribed}
       onClick={subscribed ? disablePush : enablePush}
       disabled={loading || !supported || blocked}
-      className="flex w-full items-center gap-4 px-4 py-3 text-left enabled:hover:bg-foreground/5"
+      className="flex w-full items-center gap-4 rounded-xl px-3 py-3 text-left enabled:hover:bg-foreground/5"
     >
-      <IconTile icon={BellRing} />
+      <RowIcon icon={BellRing} />
       <RowText label="New message alerts" hint={hint} />
       {loading ? (
         <Loader2 className="h-5 w-5 shrink-0 animate-spin text-muted-foreground" />
@@ -314,7 +307,7 @@ const THEME_OPTIONS: { value: ThemeMode; label: string; previews: ("light" | "da
 function ThemePicker() {
   const { theme, setTheme } = useTheme();
   return (
-    <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-3 p-4">
+    <div role="radiogroup" aria-label="Theme" className="grid max-w-md grid-cols-3 gap-4 px-3 pt-3">
       {THEME_OPTIONS.map((opt) => {
         const active = theme === opt.value;
         return (
@@ -375,9 +368,9 @@ function SettingsPage() {
       <PageFrame title="Settings">
         <Link
           to="/profile"
-          className="glass press relative flex items-center gap-4 rounded-2xl border border-border p-4"
+          className="group mt-2 flex items-center gap-5"
         >
-          <UserAvatar avatarUrl={me.data?.avatar_url} name={name} size="h-16 w-16 text-2xl" />
+          <UserAvatar avatarUrl={me.data?.avatar_url} name={name} size="h-20 w-20 text-2xl" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-xl font-semibold text-foreground">{name}</span>
             {me.data?.username && (
@@ -385,11 +378,14 @@ function SettingsPage() {
             )}
             {me.data?.bio && <span className="mt-1 line-clamp-2 text-sm text-foreground/80">{me.data.bio}</span>}
           </span>
-          <span className="shrink-0 rounded-full bg-foreground/10 px-4 py-2 text-sm font-semibold">Edit</span>
+          <span className="shrink-0 text-[15px] text-muted-foreground group-hover:text-foreground">Edit</span>
         </Link>
 
         <Section title="Appearance">
           <ThemePicker />
+          <p className="max-w-md px-3 pt-4 text-sm text-muted-foreground">
+            Your messages start see-through, firm up when they're delivered, and turn solid once they've been read.
+          </p>
         </Section>
 
         <Section title="Notifications">
@@ -415,7 +411,7 @@ function SettingsPage() {
         <div className="hidden lg:block">
           <Section title="Keyboard shortcuts">
             {SHORTCUTS.map(([keys, what]) => (
-              <div key={keys} className="flex items-center justify-between gap-4 px-4 py-3 text-[15px]">
+              <div key={keys} className="flex items-center justify-between gap-4 px-3 py-2.5 text-[15px]">
                 <span>{what}</span>
                 <kbd className="rounded-md border border-border bg-foreground/5 px-2 py-0.5 font-sans text-[13px] text-muted-foreground">
                   {keys}
@@ -428,9 +424,9 @@ function SettingsPage() {
         <Section>
           <button
             onClick={() => setConfirmingLogout(true)}
-            className="flex w-full items-center gap-4 px-4 py-3.5 text-base text-destructive hover:bg-destructive/10"
+            className="flex w-full items-center gap-4 rounded-xl px-3 py-3 text-base text-destructive hover:bg-destructive/10"
           >
-            <IconTile icon={LogOut} danger /> Log out
+            <RowIcon icon={LogOut} danger /> Log out
           </button>
         </Section>
         <p className="mt-6 text-center text-xs text-muted-foreground">Ghostline 1.0</p>

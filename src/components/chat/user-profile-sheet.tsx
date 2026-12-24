@@ -97,7 +97,7 @@ export function UserProfileSheet({
             <p className="mt-0.5 text-base text-muted-foreground">@{user.username}</p>
           )}
 
-          <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-border/60 bg-surface-2/60">
+          <div className="mt-2.5 inline-flex items-center gap-1.5 text-sm">
             <span
               className={`h-2 w-2 rounded-full ${
                 isOnline ? "bg-success animate-pulse" : "bg-muted-foreground/40"
@@ -119,7 +119,7 @@ export function UserProfileSheet({
             className="flex flex-col items-center justify-center gap-1 rounded-xl p-2.5 hover:bg-surface-2 transition group"
             title="Voice call"
           >
-            <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition">
+            <div className="grid h-10 w-10 place-items-center rounded-full bg-foreground/10 text-foreground group-hover:bg-foreground/15 transition">
               <Phone className="h-4 w-4" />
             </div>
             <span className="text-[11px] font-medium text-foreground">Audio</span>
@@ -133,7 +133,7 @@ export function UserProfileSheet({
             className="flex flex-col items-center justify-center gap-1 rounded-xl p-2.5 hover:bg-surface-2 transition group"
             title="Video call"
           >
-            <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition">
+            <div className="grid h-10 w-10 place-items-center rounded-full bg-foreground/10 text-foreground group-hover:bg-foreground/15 transition">
               <Video className="h-4 w-4" />
             </div>
             <span className="text-[11px] font-medium text-foreground">Video</span>
@@ -147,7 +147,7 @@ export function UserProfileSheet({
             className="flex flex-col items-center justify-center gap-1 rounded-xl p-2.5 hover:bg-surface-2 transition group"
             title="Search in chat"
           >
-            <div className="grid h-10 w-10 place-items-center rounded-full bg-surface-2 text-foreground group-hover:bg-primary/20 transition">
+            <div className="grid h-10 w-10 place-items-center rounded-full bg-foreground/10 text-foreground group-hover:bg-foreground/15 transition">
               <Search className="h-4 w-4" />
             </div>
             <span className="text-[11px] font-medium text-foreground">Search</span>
@@ -161,8 +161,8 @@ export function UserProfileSheet({
             <div
               className={`grid h-10 w-10 place-items-center rounded-full transition ${
                 isMuted
-                  ? "bg-amber-500/15 text-amber-500"
-                  : "bg-surface-2 text-foreground group-hover:bg-primary/20"
+                  ? "bg-foreground text-background"
+                  : "bg-foreground/10 text-foreground group-hover:bg-foreground/15"
               }`}
             >
               {isMuted ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
@@ -173,11 +173,11 @@ export function UserProfileSheet({
           </button>
         </div>
 
-        {/* Shared Media Section */}
+        {/* Shared media Section */}
         {conversationId && (
           <div className="py-4 border-b border-border/50">
             <h4 className="text-xs font-semibold text-muted-foreground mb-3">
-              Shared Media & Files
+              Shared media
             </h4>
             <SharedMediaGallery
               conversationId={conversationId}
@@ -191,7 +191,7 @@ export function UserProfileSheet({
 
         {/* Details section */}
         <div className="space-y-4 py-4">
-          <div className="rounded-2xl border border-border bg-surface-2/40 p-3.5 space-y-3">
+          <div className="border-t border-foreground/10 pt-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-[11px] font-semibold text-muted-foreground">
@@ -211,12 +211,12 @@ export function UserProfileSheet({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-surface-2/40 p-3.5 flex items-start gap-3">
-            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+          <div className="border-t border-foreground/10 pt-4 flex items-start gap-3">
+            <div className="mt-0.5 shrink-0 text-muted-foreground">
               <Lock className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-xs font-semibold text-foreground">Privacy & Protection</p>
+              <p className="text-xs font-semibold text-foreground">How this chat is protected</p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
                 Voice and video calls connect peer-to-peer and are encrypted in transit (DTLS-SRTP). Messages are encrypted in transit; end-to-end encryption for messages is not enabled yet.
               </p>

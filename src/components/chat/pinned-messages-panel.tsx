@@ -63,7 +63,7 @@ export function PinnedMessagesPanel({
   return (
     <>
       {/* Compact banner — always visible when pins exist */}
-      <div className="glass-bar relative z-20 flex w-full items-stretch border-b border-border">
+      <div className="glass relative z-20 mx-3 flex items-stretch overflow-hidden rounded-xl">
         {/* Left: Active indicator bar */}
         <div className="w-0.5 shrink-0 rounded-r bg-primary" />
 
@@ -137,7 +137,7 @@ export function PinnedMessagesPanel({
             <div className="flex items-center gap-2 border-b border-border px-4 py-3 shrink-0">
               <Pin className="h-4 w-4 text-primary shrink-0" />
               <h2 className="flex-1 font-semibold text-sm text-foreground">
-                Pinned Messages
+                Pinned messages
                 <span className="ml-2 text-xs font-normal text-muted-foreground">
                   {total} {total === 1 ? "message" : "messages"}
                 </span>

@@ -70,15 +70,13 @@
 
   --chat: #ffffff;
   --doodle: #000000;
-  --bubble-in: #f0f0f0;
-  --bubble-out: #d9fdd3;
+  --bubble-in: rgb(0 0 0 / 0.055);
+  --bubble-out: #c2f0ca;
   /* Green text inside bubbles, where the normal green is too faint. */
   --bubble-primary: #00604f;
   --tick: #0a78b5;
 
-  --glass: rgb(255 255 255 / 0.9);
-  --glass-bar: rgb(255 255 255 / 0.7);
-  --glass-shine: rgb(255 255 255 / 0.9);
+  --glass: rgb(255 255 255 / 0.78);
 }
 
 .dark {
@@ -99,14 +97,12 @@
 
   --chat: #000000;
   --doodle: #ffffff;
-  --bubble-in: #222222;
+  --bubble-in: rgb(255 255 255 / 0.12);
   --bubble-out: #005c4b;
   --bubble-primary: #7be0c4;
   --tick: #5cc4f2;
 
-  --glass: rgb(30 30 30 / 0.66);
-  --glass-bar: rgb(0 0 0 / 0.55);
-  --glass-shine: rgb(255 255 255 / 0.1);
+  --glass: rgb(24 24 24 / 0.6);
 }
 
 @layer base {
@@ -161,66 +157,56 @@
     z-index: -1;
     border-radius: inherit;
     background: var(--glass);
-    backdrop-filter: blur(24px) saturate(180%);
-    box-shadow: inset 0 1px 0 var(--glass-shine);
+    backdrop-filter: blur(28px) saturate(160%);
     pointer-events: none;
   }
 }
-/* Edge-to-edge bars: thinner tint, no bright edge. */
-@utility glass-bar {
+/*
+ * Headers and the tab bar have no edge: content fades out as it passes beneath them.
+ * The fade runs a little past the bar itself.
+ */
+@utility fade-top {
   isolation: isolate;
   &::before {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: 0 0 -28px;
     z-index: -1;
-    background: var(--glass-bar);
-    backdrop-filter: blur(20px) saturate(180%);
+    background: linear-gradient(to bottom, var(--background) 55%, transparent);
+    pointer-events: none;
+  }
+}
+@utility fade-bottom {
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -28px 0 0;
+    z-index: -1;
+    background: linear-gradient(to top, var(--background) 60%, transparent);
     pointer-events: none;
   }
 }
 
-/* Message bubbles. Outgoing text is always the normal text colour. */
+/*
+ * Message bubbles. Yours starts faint and becomes solid as it is sent, delivered and read:
+ * --solid is set per message. A chat theme swaps --out.
+ */
 @utility bubble-out {
   --primary: var(--bubble-primary);
   position: relative;
-  background: var(--bubble-out);
+  background: color-mix(in srgb, var(--out, var(--bubble-out)) var(--solid, 100%), transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--out, var(--bubble-out)) 85%, var(--foreground));
   color: var(--foreground);
-  border-radius: 10px;
+  border-radius: 18px;
+  transition: background-color 0.5s ease;
 }
 @utility bubble-in {
   --primary: var(--bubble-primary);
   position: relative;
   background: var(--bubble-in);
   color: var(--foreground);
-  border-radius: 10px;
-}
-/* Tail on the first bubble of a run; inherits the bubble colour. */
-@utility tail-out {
-  border-top-right-radius: 0;
-  &::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: -8px;
-    width: 9px;
-    height: 12px;
-    background: inherit;
-    clip-path: polygon(0 0, 100% 0, 0 100%);
-  }
-}
-@utility tail-in {
-  border-top-left-radius: 0;
-  &::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: -8px;
-    width: 9px;
-    height: 12px;
-    background: inherit;
-    clip-path: polygon(0 0, 100% 0, 100% 100%);
-  }
+  border-radius: 18px;
 }
 
 /* Ghostline's own doodle wallpaper (ghosts, bubbles, locks, hearts), tinted by the theme. */
@@ -243,8 +229,8 @@
 
 @media (prefers-reduced-transparency: reduce) {
   :root,
-  .light { --glass: #ffffff; --glass-bar: #ffffff; }
-  .dark { --glass: #141414; --glass-bar: #000000; }
+  .light { --glass: #ffffff; }
+  .dark { --glass: #141414; }
 }
 
 @media (prefers-reduced-motion: reduce) {

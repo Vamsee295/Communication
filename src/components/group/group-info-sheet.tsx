@@ -70,9 +70,9 @@ const ACTION_LABELS: Record<GroupAction, { label: string; description: string }>
   send_voice: { label: "Send Voice Notes", description: "Allow members to record and send audio" },
   send_links: { label: "Embed Links", description: "Allow members to send links with rich previews" },
   create_polls: { label: "Create Polls", description: "Allow members to create and share polls" },
-  add_members: { label: "Add Members", description: "Allow members to invite or add other users" },
+  add_members: { label: "Add members", description: "Allow members to invite or add other users" },
   pin_messages: { label: "Pin Messages", description: "Allow members to pin messages in the group" },
-  change_group_info: { label: "Change Group Info", description: "Allow members to edit group name and bio" },
+  change_group_info: { label: "Change group info", description: "Allow members to edit group name and bio" },
 };
 
 export function GroupInfoSheet({
@@ -457,11 +457,11 @@ export function GroupInfoSheet({
                 <ArrowLeft className="h-4 w-4" />
               </button>
             )}
-            <h3 className="text-lg font-semibold text-foreground capitalize">
-              {currentView === "overview" && "Group Info"}
-              {currentView === "permissions" && "Group Permissions"}
-              {currentView === "restrictions" && "Member Exceptions"}
-              {currentView === "links" && "Invite Links"}
+            <h3 className="text-lg font-semibold text-foreground">
+              {currentView === "overview" && "Group info"}
+              {currentView === "permissions" && "Group permissions"}
+              {currentView === "restrictions" && "Member exceptions"}
+              {currentView === "links" && "Invite links"}
               {currentView === "actions" && "Recent Admin Actions"}
               {currentView === "edit-restriction" && "Edit Member Restriction"}
             </h3>
@@ -575,30 +575,23 @@ export function GroupInfoSheet({
                   </div>
                 )}
 
-                <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-                  <span className="px-2.5 py-0.5 rounded-full bg-surface-2 border border-border/40">
-                    {members.length} {members.length === 1 ? "member" : "members"}
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-surface-2 border border-border/40">
-                    Role: <strong className="text-primary capitalize">{myRole}</strong>
-                  </span>
-                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {members.length} {members.length === 1 ? "member" : "members"}. You're {myRole === "owner" ? "the owner" : myRole === "admin" ? "an admin" : "a member"}.
+                </p>
               </div>
 
               {/* Admin Management Navigation Rows */}
               {canManage && (
-                <div className="rounded-2xl border border-border/50 bg-surface-2/30 overflow-hidden divide-y divide-border/40">
+                <div>
                   <button
                     onClick={() => setCurrentView("permissions")}
-                    className="flex w-full items-center justify-between p-3.5 hover:bg-surface-2/60 transition text-left"
+                    className="flex w-full items-center justify-between rounded-xl py-3 pr-1 text-left hover:bg-foreground/5"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary/15 text-primary">
-                        <Lock className="h-4 w-4" />
-                      </div>
+                    <div className="flex items-center gap-4">
+                      <Lock className="h-5 w-5 shrink-0 text-muted-foreground" />
                       <div>
-                        <p className="text-sm font-semibold text-foreground">Group Permissions</p>
-                        <p className="text-xs text-muted-foreground">Configure what standard members can do</p>
+                        <p className="text-[15px] text-foreground">Group permissions</p>
+                        <p className="text-xs text-muted-foreground">What members can do</p>
                       </div>
                     </div>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -606,14 +599,12 @@ export function GroupInfoSheet({
 
                   <button
                     onClick={() => setCurrentView("restrictions")}
-                    className="flex w-full items-center justify-between p-3.5 hover:bg-surface-2/60 transition text-left"
+                    className="flex w-full items-center justify-between rounded-xl py-3 pr-1 text-left hover:bg-foreground/5"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-amber-500/15 text-amber-600">
-                        <Ban className="h-4 w-4" />
-                      </div>
+                    <div className="flex items-center gap-4">
+                      <Ban className="h-5 w-5 shrink-0 text-muted-foreground" />
                       <div>
-                        <p className="text-sm font-semibold text-foreground">Member Exceptions</p>
+                        <p className="text-[15px] text-foreground">Member exceptions</p>
                         <p className="text-xs text-muted-foreground">
                           {memberRestrictions.length} individual {memberRestrictions.length === 1 ? "restriction" : "restrictions"}
                         </p>
@@ -624,15 +615,13 @@ export function GroupInfoSheet({
 
                   <button
                     onClick={() => setCurrentView("links")}
-                    className="flex w-full items-center justify-between p-3.5 hover:bg-surface-2/60 transition text-left"
+                    className="flex w-full items-center justify-between rounded-xl py-3 pr-1 text-left hover:bg-foreground/5"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary/15 text-primary">
-                        <LinkIcon className="h-4 w-4" />
-                      </div>
+                    <div className="flex items-center gap-4">
+                      <LinkIcon className="h-5 w-5 shrink-0 text-muted-foreground" />
                       <div>
-                        <p className="text-sm font-semibold text-foreground">Invite Links</p>
-                        <p className="text-xs text-muted-foreground">Create and manage join links</p>
+                        <p className="text-[15px] text-foreground">Invite links</p>
+                        <p className="text-xs text-muted-foreground">Links people can join with</p>
                       </div>
                     </div>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -640,15 +629,13 @@ export function GroupInfoSheet({
 
                   <button
                     onClick={() => setCurrentView("actions")}
-                    className="flex w-full items-center justify-between p-3.5 hover:bg-surface-2/60 transition text-left"
+                    className="flex w-full items-center justify-between rounded-xl py-3 pr-1 text-left hover:bg-foreground/5"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-purple-500/15 text-purple-600">
-                        <History className="h-4 w-4" />
-                      </div>
+                    <div className="flex items-center gap-4">
+                      <History className="h-5 w-5 shrink-0 text-muted-foreground" />
                       <div>
-                        <p className="text-sm font-semibold text-foreground">Recent Actions</p>
-                        <p className="text-xs text-muted-foreground">View audit log of admin activities</p>
+                        <p className="text-[15px] text-foreground">Recent actions</p>
+                        <p className="text-xs text-muted-foreground">What admins changed</p>
                       </div>
                     </div>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -667,12 +654,12 @@ export function GroupInfoSheet({
                       onClick={() => setAddMode(true)}
                       className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
                     >
-                      <UserPlus className="h-3.5 w-3.5" /> Add Member
+                      <UserPlus className="h-3.5 w-3.5" /> Add member
                     </button>
                   )}
                 </div>
 
-                {/* Add Member Panel */}
+                {/* Add member Panel */}
                 {addMode && (
                   <div className="p-3.5 rounded-2xl bg-surface-2/60 border border-border space-y-3">
                     <p className="text-xs font-semibold text-foreground">Select a friend to add:</p>
@@ -718,7 +705,7 @@ export function GroupInfoSheet({
                         disabled={!pickedFriendId || loading === "add"}
                         className="flex-1 h-8 rounded-xl bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-40"
                       >
-                        {loading === "add" ? "Adding…" : "Add Member"}
+                        {loading === "add" ? "Adding…" : "Add member"}
                       </button>
                     </div>
                   </div>
@@ -749,7 +736,7 @@ export function GroupInfoSheet({
                           <div className="relative">
                             <UserAvatar avatarUrl={m.avatar_url} name={name} />
                             {memberRole === "owner" && (
-                              <div className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-amber-500 text-white" title="Owner">
+                              <div className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-foreground text-background" title="Owner">
                                 <Crown className="h-2.5 w-2.5" />
                               </div>
                             )}
@@ -765,12 +752,12 @@ export function GroupInfoSheet({
                                 {name} {isMe && <span className="text-xs text-muted-foreground font-normal">(you)</span>}
                               </p>
                               {memberRole === "owner" && (
-                                <span className="rounded-full bg-amber-500/15 text-amber-600 px-1.5 py-0.2 text-[11px] font-semibold">
+                                <span className="text-xs text-muted-foreground">
                                   Owner
                                 </span>
                               )}
                               {memberRole === "admin" && (
-                                <span className="rounded-full bg-primary/15 text-primary px-1.5 py-0.2 text-[11px] font-semibold">
+                                <span className="text-xs text-muted-foreground">
                                   Admin
                                 </span>
                               )}
@@ -855,10 +842,10 @@ export function GroupInfoSheet({
                 )}
               </div>
 
-              {/* Shared Media Section */}
+              {/* Shared media Section */}
               <div className="pt-2 border-t border-border/50">
                 <h4 className="text-xs font-semibold text-muted-foreground mb-3">
-                  Shared Media & Files
+                  Shared media
                 </h4>
                 <SharedMediaGallery
                   conversationId={conversationId}
@@ -869,14 +856,14 @@ export function GroupInfoSheet({
                 />
               </div>
 
-              {/* Leave Group Button */}
+              {/* Leave group Button */}
               <div className="pt-2">
                 {!confirmLeave ? (
                   <button
                     onClick={() => setConfirmLeave(true)}
                     className="flex w-full items-center justify-center gap-2 h-10 rounded-xl border border-destructive/30 text-destructive text-xs font-semibold hover:bg-destructive/10 transition"
                   >
-                    <LogOut className="h-3.5 w-3.5" /> Leave Group
+                    <LogOut className="h-3.5 w-3.5" /> Leave group
                   </button>
                 ) : (
                   <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 space-y-2">
@@ -897,7 +884,7 @@ export function GroupInfoSheet({
                         disabled={loading === "leave"}
                         className="flex-1 h-8 rounded-lg bg-destructive text-destructive-foreground text-xs font-semibold"
                       >
-                        {loading === "leave" ? "Leaving..." : "Leave Group"}
+                        {loading === "leave" ? "Leaving..." : "Leave group"}
                       </button>
                     </div>
                   </div>
@@ -1139,7 +1126,7 @@ export function GroupInfoSheet({
                     disabled={loading === "create-link"}
                     className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                   >
-                    <Sparkles className="h-3 w-3" /> Create New
+                    <Sparkles className="h-3 w-3" /> Create link
                   </button>
                 )}
               </div>

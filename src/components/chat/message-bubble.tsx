@@ -27,6 +27,8 @@ export interface MessageBubbleProps {
   reply_to_id?: string | null;
   mine: boolean;
   grouped: boolean;
+  /** Last of a run by the same person: the only one that shows its time. */
+  endsRun?: boolean;
   removing: boolean;
   isSelected: boolean;
   selectMode: boolean;
@@ -61,6 +63,7 @@ export const MessageBubble = memo(function MessageBubble({
   forwarded_from_id,
   mine,
   grouped,
+  endsRun = true,
   removing,
   isSelected,
   selectMode,
@@ -131,7 +134,9 @@ export const MessageBubble = memo(function MessageBubble({
   const location = parseLocationMessage(body);
   const urls = extractUrls(body);
 
-  const status = (overlay = false) => (
+  // Things worth saying on any message; the plain time only closes a run.
+  const showStatus = endsRun || isStarred || Boolean(edited_at) || failed || pending;
+  const status = (overlay = false) => showStatus && (
     <span
       className={[
         "flex select-none items-center gap-1 text-[11px] leading-none",
@@ -166,18 +171,20 @@ export const MessageBubble = memo(function MessageBubble({
     onTouchEnd: handleTouchEnd,
   };
   const state = [
-    pending ? "opacity-70" : "",
-    failed ? "ring-1 ring-destructive" : "",
+        failed ? "ring-1 ring-destructive" : "",
     isSearchHit ? "ring-2 ring-primary" : "",
   ].join(" ");
   const bubble = [
     mine ? `bubble-out ${themeClass ?? ""}` : "bubble-in",
-    grouped ? "" : mine ? "tail-out" : "tail-in",
     state,
   ].join(" ");
 
+  // Faint until it reaches them, solid once read.
+  const solid = pending || failed ? "15%" : receipt?.read_at ? "100%" : receipt?.delivered_at ? "60%" : "35%";
+  const bubbleStyle = mine ? ({ "--solid": solid } as React.CSSProperties) : undefined;
+
   const sender = senderName && !mine && !grouped && (
-    <p className="mb-0.5 text-[13px] font-semibold text-primary">{senderName}</p>
+    <p className="mb-0.5 text-[13px] text-foreground/60">{senderName}</p>
   );
 
   const context = (
@@ -195,9 +202,9 @@ export const MessageBubble = memo(function MessageBubble({
             e.stopPropagation();
             onScrollToParent?.(parent.id);
           }}
-          className="mb-1.5 block w-full rounded-md border-l-4 border-primary bg-foreground/5 px-2.5 py-1.5 text-left text-[13px]"
+          className="mb-1.5 block w-full border-l-2 border-foreground/40 pl-2.5 pr-2 py-1.5 text-left text-[13px]"
         >
-          {parent.sender_name && <span className="block truncate font-semibold text-primary">{parent.sender_name}</span>}
+          {parent.sender_name && <span className="block truncate font-medium">{parent.sender_name}</span>}
           <span className="line-clamp-2 text-foreground/70">
             {parent.body || (parent.media_type ? parent.media_type : "Attachment")}
           </span>
@@ -236,7 +243,7 @@ export const MessageBubble = memo(function MessageBubble({
     );
   } else if (contact) {
     content = (
-      <div {...interaction} className={`flow-root w-64 max-w-full select-none p-3 ${bubble}`}>
+      <div {...interaction} style={bubbleStyle} title={new Date(created_at).toLocaleString()} className={`flow-root w-64 max-w-full select-none p-3 ${bubble}`}>
         {sender}
         <div className="flex items-center gap-3">
           <UserAvatar name={contact.displayName} />
@@ -260,10 +267,10 @@ export const MessageBubble = memo(function MessageBubble({
     );
   } else if (location) {
     content = (
-      <div {...interaction} className={`flow-root w-64 max-w-full select-none p-3 ${bubble}`}>
+      <div {...interaction} style={bubbleStyle} title={new Date(created_at).toLocaleString()} className={`flow-root w-64 max-w-full select-none p-3 ${bubble}`}>
         {sender}
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-foreground/10">
             <MapPin className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
@@ -287,9 +294,9 @@ export const MessageBubble = memo(function MessageBubble({
     );
   } else if (isPureImage) {
     content = (
-      <div {...interaction} className={`select-none p-1 ${bubble}`}>
+      <div {...interaction} style={bubbleStyle} title={new Date(created_at).toLocaleString()} className={`select-none p-1 ${bubble}`}>
         {sender}
-        <div className="relative overflow-hidden rounded-lg">
+        <div className="relative overflow-hidden rounded-[13px]">
           <AttachmentRenderer attachments={attachments!} mine={mine} onImageClick={onImageClick} />
           {status(true)}
         </div>
@@ -298,7 +305,7 @@ export const MessageBubble = memo(function MessageBubble({
   } else if (isPureAudio || isPureFile) {
     const Media = isPureAudio ? AudioAttachment : FileAttachment;
     content = (
-      <div {...interaction} className={`flow-root select-none px-2 pb-2 pt-1 ${bubble}`}>
+      <div {...interaction} style={bubbleStyle} title={new Date(created_at).toLocaleString()} className={`flow-root select-none px-2 pb-2 pt-1 ${bubble}`}>
         {sender}
         <Media attachment={attachments![0]} mine={mine} />
         {status()}
@@ -306,13 +313,13 @@ export const MessageBubble = memo(function MessageBubble({
     );
   } else {
     content = (
-      <div {...interaction} className={`max-w-full select-none p-1 text-[15px] leading-[1.4] ${bubble}`}>
+      <div {...interaction} style={bubbleStyle} title={new Date(created_at).toLocaleString()} className={`max-w-full select-none p-1.5 text-[15px] leading-[1.4] ${bubble}`}>
         {hasAttachments && (
-          <div className="mb-1 overflow-hidden rounded-lg">
+          <div className="mb-1 overflow-hidden rounded-xl">
             <AttachmentRenderer attachments={attachments!} mine={mine} onImageClick={onImageClick} flush />
           </div>
         )}
-        <div className="px-1.5 pb-1 pt-0.5">
+        <div className="px-2 pb-0.5">
           {context}
           {text}
         </div>
@@ -326,7 +333,7 @@ export const MessageBubble = memo(function MessageBubble({
       className={[
         "relative flex px-2 transition-all duration-200 ease-out",
         mine ? "justify-end" : "justify-start",
-        grouped ? "mt-0.5" : "mt-2",
+        grouped ? "mt-1" : "mt-4",
         removing ? "max-h-0 scale-95 overflow-hidden opacity-0" : "",
         isSelected ? "rounded-md bg-primary/20" : "",
       ].join(" ")}

@@ -53,7 +53,7 @@ export function DesktopRail() {
   return (
     <nav
       aria-label="Main"
-      className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col items-center gap-1 glass-bar border-r border-border py-3 lg:flex"
+      className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col items-center gap-1 py-3 lg:flex"
     >
       {tabs.map((tab) => {
         const active = isActive(tab.to);
@@ -68,7 +68,7 @@ export function DesktopRail() {
             className={[
               "grid h-11 w-11 place-items-center rounded-full transition-colors",
               tab.to === "/settings" ? "mt-auto" : "",
-              active ? "bg-foreground/10 text-primary" : "text-muted-foreground hover:bg-foreground/5",
+              active ? "text-foreground" : "text-foreground/55 hover:text-foreground",
             ].join(" ")}
           >
             <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} />
@@ -85,7 +85,7 @@ function MobileTabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 glass-bar border-t border-border pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 fade-bottom pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <div className="mx-auto flex h-16 max-w-md items-center justify-around">
         {tabs.map((tab) => {
@@ -104,7 +104,7 @@ function MobileTabBar() {
               <span
                 className={[
                   "grid h-8 w-14 place-items-center rounded-full transition-colors",
-                  active ? "bg-accent text-accent-foreground" : "",
+                  active ? "bg-foreground/10" : "",
                 ].join(" ")}
               >
                 <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} />
@@ -156,7 +156,7 @@ export function PageFrame({
 }) {
   return (
     <div className="mx-auto w-full max-w-2xl px-4 pb-12">
-      <header className="sticky top-0 z-20 -mx-4 mb-2 flex h-16 items-center gap-2 glass-bar px-4">
+      <header className="sticky top-0 z-20 -mx-4 mb-2 flex h-16 items-center gap-2 fade-top px-4">
         {back && (
           <Link
             to={back}
@@ -166,7 +166,7 @@ export function PageFrame({
             <ArrowLeft className="h-5 w-5" />
           </Link>
         )}
-        <h1 className="min-w-0 flex-1 truncate text-[22px] font-semibold text-foreground">{title}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-[26px] font-semibold tracking-tight text-foreground">{title}</h1>
         {actions}
       </header>
       {children}

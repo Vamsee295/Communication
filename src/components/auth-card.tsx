@@ -16,12 +16,10 @@ export function AuthCard({
 }) {
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-5 py-10">
-      <div className="w-full max-w-[420px] relative sm:glass sm:rounded-3xl sm:border sm:border-border sm:p-8">
-        <div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground">
-          <GhostMark className="h-9 w-9" />
-        </div>
-        <div className="mb-7 text-center">
-          <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
+      <div className="w-full max-w-[360px] relative">
+        <GhostMark className="mb-6 h-12 w-12 text-foreground" />
+        <div className="mb-7">
+          <h1 className="text-[28px] font-semibold tracking-tight text-foreground">{title}</h1>
           <p className="mt-1.5 break-words text-[15px] text-muted-foreground">{subtitle}</p>
         </div>
         {children}

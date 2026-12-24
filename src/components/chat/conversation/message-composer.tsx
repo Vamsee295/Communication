@@ -115,12 +115,12 @@ export function MessageComposer({
     >
       {isDraggingOver && (
         <div className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] top-2 z-30 flex items-center justify-center rounded-2xl bg-accent/90 backdrop-blur-sm border-2 border-dashed border-primary animate-fade-in">
-          <p className="text-[13px] font-semibold text-primary">Drop files to send</p>
+          <p className="text-[13px] font-medium">Drop files to send</p>
         </div>
       )}
       <div className="mx-auto max-w-3xl">
         {!vanishActive && (replyTo || editing) && (
-          <div className="mb-1.5 flex items-center gap-3 rounded-xl border-l-4 border-l-primary bg-card px-3 py-2 shadow-sm">
+          <div className="mb-1.5 flex items-center gap-3 rounded-xl glass relative border-l-2 border-l-foreground/40 px-3 py-2">
             {editing ? <Pencil className="h-3.5 w-3.5 text-primary" /> : <Reply className="h-3.5 w-3.5 text-primary" />}
             <div className="min-w-0 flex-1">
               <p className="text-[13px] font-medium text-[11px] text-primary">
@@ -168,7 +168,7 @@ export function MessageComposer({
           />
         ) : (
           <div className="relative flex items-end gap-2">
-            <div className="flex min-w-0 flex-1 items-end rounded-3xl glass relative shadow-sm border border-border">
+            <div className="flex min-w-0 flex-1 items-end rounded-3xl glass relative border border-foreground/10">
             {!editing && (
               <div className="relative shrink-0 self-end pb-1 pl-1">
                 <button
@@ -276,7 +276,7 @@ export function MessageComposer({
               <button
                 type="button"
                 onClick={() => { setShowVoiceRecorder(true); setShowAttachMenu(false); setShowEmojiPicker(false); }}
-                className="press grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm"
+                className="press grid h-12 w-12 shrink-0 place-items-center rounded-full text-foreground/70 hover:bg-foreground/5"
                 aria-label="Voice message"
               >
                 <Mic className="h-5 w-5" />

@@ -1322,7 +1322,7 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
   };
 
 
-  const wallpaperId = appearanceSettings?.wallpaperId ?? "doodle";
+  const wallpaperId = appearanceSettings?.wallpaperId ?? "plain";
   const wallpaper = CHAT_WALLPAPERS[wallpaperId] ?? CHAT_WALLPAPERS.doodle;
 
   return (
@@ -1495,7 +1495,7 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
       <div
         ref={scrollerRef}
         onScroll={handleScroll}
-        className="relative z-10 -mb-16 -mt-16 flex-1 overflow-y-auto px-2 pb-[4.75rem] pt-[4.75rem] sm:px-6"
+        className="relative z-10 -mb-16 -mt-16 flex-1 overflow-y-auto px-2 pb-[5.25rem] pt-[5.5rem] sm:px-6"
       >
         <ul className="mx-auto flex min-h-full max-w-4xl flex-col">
           {messages.isPending && (
@@ -1520,6 +1520,13 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
             const day = dayLabel(m.created_at);
             const newDay = !prev || dayLabel(prev.created_at) !== day;
             const grouped = !newDay && prev.sender_id === m.sender_id;
+            const next = rendered[i + 1];
+            // One time per run of messages, on the last one.
+            const endsRun =
+              !next ||
+              next.sender_id !== m.sender_id ||
+              Date.parse(next.created_at) - Date.parse(m.created_at) > 5 * 60_000 ||
+              dayLabel(next.created_at) !== day;
             const nameOf = (uid: string) => {
               const mb = conv.data?.members?.find((x) => x.id === uid);
               return mb?.display_name ?? mb?.username ?? null;
@@ -1537,12 +1544,12 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
               <Fragment key={m.id}>
                 {newDay && (
                   <li className="my-3 flex justify-center">
-                    <span className="rounded-lg bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm border border-border">{day}</span>
+                    <span className="text-[13px] text-muted-foreground">{day}</span>
                   </li>
                 )}
                 {isFirstVanish && (
                   <li className="my-3 flex select-none justify-center text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 shadow-sm border border-border"><Moon className="h-3 w-3" /> Vanish mode on</span>
+                    <span className="flex items-center gap-1.5"><Moon className="h-3 w-3" /> Vanish mode on</span>
                   </li>
                 )}
                 {m.is_vanish ? (
@@ -1562,6 +1569,7 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
                     reply_to_id={m.reply_to_id}
                     mine={mine}
                     grouped={Boolean(grouped)}
+                    endsRun={endsRun}
                     removing={removing}
                     isSelected={isSelected}
                     selectMode={selectMode}
@@ -1613,7 +1621,7 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
           })}
           {messages.isSuccess && rendered.length === 0 && (
             <li className="flex flex-1 flex-col items-center justify-center py-16 text-center">
-              <p className="rounded-lg glass relative px-4 py-2 text-sm text-muted-foreground shadow-sm border border-border">
+              <p className="max-w-xs text-center text-[15px] text-muted-foreground">
                 {isGroup
                   ? "Be the first to break the silence in this group."
                   : "Send the first message to start this conversation."}
@@ -1622,7 +1630,7 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
           )}
           {typingUsers.size > 0 && (
             <li className="flex justify-start">
-              <div className="bubble-in tail-in ml-2 mt-2 flex items-center gap-1 px-3 py-2.5">
+              <div className="bubble-in ml-2 mt-2 flex items-center gap-1 px-3 py-2.5">
                 <TypingDot delay="0ms" />
                 <TypingDot delay="150ms" />
                 <TypingDot delay="300ms" />
@@ -1934,9 +1942,9 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
           }
           action={
             confirmAction === "clear"
-              ? "Clear Chat"
+              ? "Clear chat"
               : confirmAction === "delete"
-              ? "Delete Chat"
+              ? "Delete chat"
               : confirmAction === "block"
               ? "Block"
               : "Leave"

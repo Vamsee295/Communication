@@ -49,7 +49,7 @@ function ChangePasswordPage() {
   return (
     <AppShell>
       <PageFrame title="Change password" back="/settings">
-        <form onSubmit={handleSubmit} className="glass relative mt-2 grid gap-4 rounded-2xl border border-border p-5">
+        <form onSubmit={handleSubmit} className="mt-2 grid max-w-md gap-4">
           <AuthField
             id="current-password"
             label="Current password"

@@ -1,21 +1,25 @@
 # Ghostline UI
 
-WhatsApp-style messenger layout with Ghostline's own name, mark and wallpaper.
-Replaces the "Paper & Ink" design (see git history).
+**The idea: transparency means something.** Your message starts see-through and becomes solid as it is
+sent, delivered and read (`--solid` in `message-bubble.tsx`). Content fades out beneath headers and
+the tab bar instead of being cut by a line. Everything else stays quiet.
+
+Avoid, because they made earlier versions look templated: cards around every group, icons in tinted
+squares, coloured initials, doodle wallpaper by default, a time on every message, green for anything
+that isn't an action, an unread count or your own message.
 
 - **Entry:** no landing page. `/` goes to `/chats`, or to the sign-in card at `/auth`.
 - **Theme:** every colour is a token in `src/styles.css` (light + `.dark`). Screens use
   `bg-card`, `text-muted-foreground`, `bg-primary` and so on, never raw colours.
-- **Glass:** `glass` (panels, menus, dialogs, cards) and `glass-bar` (headers, rail, tab bar) on
-  pure black or white. Both need a positioned element. Bubbles stay solid so text is easy to read.
+- **Glass:** `glass` is for things that float: menus, dialogs, side panels, the message box.
+  `fade-top` / `fade-bottom` are for headers and the tab bar. All need a positioned element.
 - **Popups:** spread `useDialog(onClose)` on the outer element for Escape, focus trap and restore.
 - **Lists:** wrap in `LoadState` so an empty message never shows while loading or after an error.
 - **Type:** system fonts, sentence case. Nothing below 11px; 11px only for bubble times.
 - **Layout:** ≥1024px is icon rail │ chat list (400px) │ conversation. Below that, one screen
   at a time with a bottom tab bar on the four top-level pages. Contact and group info slide in
   from the right.
-- **Bubbles:** `bubble-in` / `bubble-out`, plus `tail-in` / `tail-out` on the first of a run.
-  Both are light tints, so text inside a bubble always uses `text-foreground`.
-  Per-chat themes (`src/lib/chat-themes.ts`) only swap the outgoing tint.
+- **Bubbles:** `bubble-in` / `bubble-out`; text inside always uses `text-foreground`. One time per run
+  of messages. Per-chat themes (`src/lib/chat-themes.ts`) only set `--out`.
 - **Ticks:** one = sent, two grey = delivered, two blue = read.
 - **Honesty:** message E2EE is not wired up, so the UI must not claim it.

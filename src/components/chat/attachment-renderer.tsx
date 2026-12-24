@@ -517,7 +517,7 @@ export const FileAttachment = memo(function FileAttachment({
         className,
       ].join(" ")}
     >
-      <div className={["grid h-10 w-10 shrink-0 place-items-center rounded-xl", "bg-primary text-primary-foreground"].join(" ")}>
+      <div className={["grid h-10 w-10 shrink-0 place-items-center rounded-lg", "bg-foreground/10 text-foreground"].join(" ")}>
         <Icon className="h-5 w-5" />
       </div>
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">

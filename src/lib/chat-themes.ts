@@ -34,37 +34,37 @@ export const CHAT_THEMES: Record<ChatThemeId, ChatThemeConfig> = {
     id: "midnight",
     name: "Blue",
     accentColor: "#1f6fb2",
-    bubbleClass: "bg-[#d8eafc] dark:bg-[#123f66]",
+    bubbleClass: "[--out:#d8eafc] dark:[--out:#123f66]",
   },
   ocean: {
     id: "ocean",
     name: "Teal",
     accentColor: "#0b8793",
-    bubbleClass: "bg-[#d2f1f4] dark:bg-[#0c4a52]",
+    bubbleClass: "[--out:#d2f1f4] dark:[--out:#0c4a52]",
   },
   lavender: {
     id: "lavender",
     name: "Lavender",
     accentColor: "#7a4fb5",
-    bubbleClass: "bg-[#e9defa] dark:bg-[#43306a]",
+    bubbleClass: "[--out:#e9defa] dark:[--out:#43306a]",
   },
   sunset: {
     id: "sunset",
     name: "Rose",
     accentColor: "#c04468",
-    bubbleClass: "bg-[#fde0e7] dark:bg-[#662a3d]",
+    bubbleClass: "[--out:#fde0e7] dark:[--out:#662a3d]",
   },
   forest: {
     id: "forest",
     name: "Lime",
     accentColor: "#5b8c1f",
-    bubbleClass: "bg-[#e6f4cf] dark:bg-[#36511a]",
+    bubbleClass: "[--out:#e6f4cf] dark:[--out:#36511a]",
   },
   minimal: {
     id: "minimal",
     name: "Grey",
     accentColor: "#5b6b75",
-    bubbleClass: "bg-[#dcdcdc] dark:bg-[#3d3d3d]",
+    bubbleClass: "[--out:#dcdcdc] dark:[--out:#3d3d3d]",
   },
 };
 
@@ -114,7 +114,7 @@ export function getConversationAppearance(conversationId: string): ChatAppearanc
       }
     }
   } catch {}
-  return { themeId: "default", wallpaperId: "doodle", wallpaperOpacity: 0.08 };
+  return { themeId: "default", wallpaperId: "plain", wallpaperOpacity: 0.08 };
 }
 
 export function saveConversationAppearance(conversationId: string, settings: ChatAppearanceSettings): void {

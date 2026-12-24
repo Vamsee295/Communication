@@ -272,7 +272,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
           onClick={() => setShowArchivedView(true)}
           className="flex w-full items-center gap-4 rounded-xl px-3 py-3 text-left hover:bg-surface-2"
         >
-          <span className="grid w-12 shrink-0 place-items-center text-primary">
+          <span className="grid w-12 shrink-0 place-items-center text-muted-foreground">
             <Archive className="h-5 w-5" />
           </span>
           <span className="flex-1 text-[15px] font-medium text-foreground">Archived</span>
@@ -364,11 +364,11 @@ export function ChatListPane({ className = "" }: { className?: string }) {
     <>
         <section
           className={[
-            "relative min-w-0 flex-1 flex-col bg-background lg:h-dvh lg:max-w-[400px] lg:flex-none lg:basis-[400px] lg:overflow-y-auto lg:border-r lg:border-border",
+            "relative min-w-0 flex-1 flex-col bg-background lg:h-dvh lg:max-w-[400px] lg:flex-none lg:basis-[400px] lg:overflow-y-auto lg:border-r lg:border-foreground/10",
             className,
           ].join(" ")}
         >
-          <header className="glass-bar z-20 shrink-0 border-b border-border px-4 pb-3 pt-3 sticky top-0">
+          <header className="fade-top sticky top-0 z-20 shrink-0 px-4 pb-1 pt-3">
             <div className="flex h-10 items-center justify-between">
               {showArchivedView ? (
                 <div className="flex items-center gap-3">
@@ -383,7 +383,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
                 </div>
               ) : (
                 <>
-                  <h1 className="text-[22px] font-semibold text-foreground">Chats</h1>
+                  <h1 className="text-[26px] font-semibold tracking-tight text-foreground">Chats</h1>
                   <div className="-mr-2 flex items-center">
                     <button
                       onClick={() => setShowNewGroup(true)}
@@ -435,17 +435,15 @@ export function ChatListPane({ className = "" }: { className?: string }) {
             </div>
 
             {!showArchivedView && (
-              <div className="mt-2.5 flex gap-2" role="group" aria-label="Filter chats">
+              <div className="mt-3 flex gap-5 px-1" role="group" aria-label="Filter chats">
                 {FILTERS.map((f) => (
                   <button
                     key={f.id}
                     onClick={() => setFilter(f.id)}
                     aria-pressed={filter === f.id}
                     className={[
-                      "h-8 rounded-full px-3.5 text-sm font-medium transition-colors",
-                      filter === f.id
-                        ? "bg-accent text-accent-foreground"
-                        : "bg-surface-2 text-muted-foreground hover:text-foreground",
+                      "h-8 text-[15px] transition-colors",
+                      filter === f.id ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
                     ].join(" ")}
                   >
                     {f.label}
@@ -473,7 +471,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
                   : "This will permanently delete this conversation and its message history.")
               : "They won't be able to message or call you until you unblock them."
           }
-          action={confirm.kind === "delete" ? (confirm.conv.kind === "group" ? "Leave" : "Delete Chat") : "Block"}
+          action={confirm.kind === "delete" ? (confirm.conv.kind === "group" ? "Leave" : "Delete chat") : "Block"}
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
             if (confirm.kind === "delete") {
@@ -642,7 +640,7 @@ function ChatRow({
         aria-current={active ? "page" : undefined}
         className={[
           "group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors",
-          active ? "bg-surface-2" : "hover:bg-surface-2/60 active:bg-surface-2",
+          active ? "bg-foreground/10" : "hover:bg-foreground/5",
         ].join(" ")}
       >
         <UserAvatar
@@ -656,13 +654,13 @@ function ChatRow({
         {/* Content */}
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <p className="flex min-w-0 items-center gap-1.5 text-base font-medium text-foreground">
-              <span className="truncate">{name}</span>
+            <p className="flex min-w-0 items-center gap-1.5 text-base text-foreground">
+              <span className={`truncate ${c.unread > 0 ? "font-semibold" : "font-medium"}`}>{name}</span>
             </p>
             <span
               className={[
                 "shrink-0 text-xs tabular-nums",
-                c.unread > 0 ? "font-semibold text-primary" : "text-muted-foreground",
+                c.unread > 0 ? "text-foreground" : "text-muted-foreground",
               ].join(" ")}
             >
               {ts}

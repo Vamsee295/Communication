@@ -48,8 +48,8 @@ export function AttachmentActionMenu({
       id: "camera",
       icon: Camera,
       label: "Camera",
-      color: "text-primary",
-      bg: "bg-primary/10",
+      color: "text-foreground/80",
+      bg: "bg-foreground/10",
       onClick: () => {
         onOpenCamera();
         onClose();
@@ -59,24 +59,24 @@ export function AttachmentActionMenu({
       id: "photos",
       icon: Image,
       label: "Photos",
-      color: "text-primary",
-      bg: "bg-primary/10",
+      color: "text-foreground/80",
+      bg: "bg-foreground/10",
       onClick: () => imageInputRef.current?.click(),
     },
     {
       id: "file",
       icon: Paperclip,
       label: "Document",
-      color: "text-amber-500",
-      bg: "bg-amber-500/10",
+      color: "text-foreground/80",
+      bg: "bg-foreground/10",
       onClick: () => fileInputRef.current?.click(),
     },
     {
       id: "voice",
       icon: Mic,
       label: "Voice note",
-      color: "text-purple-500",
-      bg: "bg-purple-500/10",
+      color: "text-foreground/80",
+      bg: "bg-foreground/10",
       onClick: () => {
         onStartVoice();
         onClose();
@@ -88,8 +88,8 @@ export function AttachmentActionMenu({
             id: "contact",
             icon: UserPlus,
             label: "Contact",
-            color: "text-amber-500",
-            bg: "bg-amber-500/10",
+            color: "text-foreground/80",
+            bg: "bg-foreground/10",
             onClick: () => {
               onShareContact();
               onClose();
@@ -103,8 +103,8 @@ export function AttachmentActionMenu({
             id: "location",
             icon: MapPin,
             label: "Location",
-            color: "text-rose-500",
-            bg: "bg-rose-500/10",
+            color: "text-foreground/80",
+            bg: "bg-foreground/10",
             onClick: () => {
               onShareLocation();
               onClose();
@@ -118,7 +118,7 @@ export function AttachmentActionMenu({
             id: "appearance",
             icon: Palette,
             label: "Chat theme",
-            color: "text-foreground",
+            color: "text-foreground/80",
             bg: "bg-foreground/10",
             onClick: () => {
               onOpenAppearance();

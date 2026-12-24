@@ -232,7 +232,7 @@ function DevicesPage() {
     },
   });
 
-  // Clear Revoked Mutation
+  // Clear signed out Mutation
   const clearAllRevoked = useMutation({
     mutationFn: () => doClearRevoked(),
     onMutate: async () => {
@@ -421,7 +421,7 @@ function DevicesPage() {
                 className="press flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                <span>Clear Revoked</span>
+                <span>Clear signed out</span>
               </button>
             )}
           </header>
