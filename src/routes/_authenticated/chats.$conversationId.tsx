@@ -1485,12 +1485,12 @@ function ChatRoom() {
               <Fragment key={m.id}>
                 {newDay && (
                   <li className="my-3 flex justify-center">
-                    <span className="rounded-lg bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm">{day}</span>
+                    <span className="rounded-lg bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm border border-border">{day}</span>
                   </li>
                 )}
                 {isFirstVanish && (
                   <li className="my-3 flex select-none justify-center text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 shadow-sm"><Moon className="h-3 w-3" /> Vanish mode on</span>
+                    <span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 shadow-sm border border-border"><Moon className="h-3 w-3" /> Vanish mode on</span>
                   </li>
                 )}
                 {m.is_vanish ? (
@@ -1560,7 +1560,7 @@ function ChatRoom() {
           })}
           {messages.isSuccess && rendered.length === 0 && (
             <li className="flex flex-1 flex-col items-center justify-center py-16 text-center">
-              <p className="rounded-lg bg-card px-4 py-2 text-sm text-muted-foreground shadow-sm">
+              <p className="rounded-lg bg-card px-4 py-2 text-sm text-muted-foreground shadow-sm border border-border">
                 {isGroup
                   ? "Be the first to break the silence in this group."
                   : "Send the first message to start this conversation."}

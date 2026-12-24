@@ -33,6 +33,8 @@ function applyTheme(mode: ThemeMode) {
   const html = document.documentElement;
   html.classList.toggle("dark", dark);
   html.style.colorScheme = dark ? "dark" : "light";
+  // Phone status bar follows the app theme.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#000000" : "#ffffff");
   // Clean up attributes from the old accent / blue-dim system.
   html.removeAttribute("data-accent");
   html.removeAttribute("data-theme");

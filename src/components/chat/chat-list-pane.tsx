@@ -687,7 +687,7 @@ function ChatRow({
             onOpenMenu(!menuOpen);
           }}
           aria-label={`Options for ${name}`}
-          className="absolute right-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-card text-foreground opacity-0 shadow-sm focus:opacity-100 group-hover:opacity-100 lg:grid"
+          className="absolute right-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-card text-foreground opacity-0 shadow-sm focus:opacity-100 group-hover:opacity-100 lg:grid border border-border"
         >
           <MoreVertical className="h-4 w-4" />
         </button>
@@ -805,7 +805,7 @@ function NewGroupSheet({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="rounded-2xl bg-card shadow-lg flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden !rounded-b-none p-4 animate-slide-up sm:!rounded-b-2xl"
+        className="rounded-2xl bg-card shadow-lg flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden !rounded-b-none p-4 animate-slide-up sm:!rounded-b-2xl border border-border"
       >
         <div className="flex items-center justify-between">
           <h3 className="font-semibold tracking-tight text-3xl">New group</h3>

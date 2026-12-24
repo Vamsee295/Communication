@@ -213,7 +213,7 @@ export function ConfirmDeleteDialog({
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 animate-fade-in sm:items-center" onClick={onCancel}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="rounded-2xl bg-card shadow-lg w-full max-w-sm p-5 animate-scale-in"
+        className="rounded-2xl bg-card shadow-lg w-full max-w-sm p-5 animate-scale-in border border-border"
       >
         <h3 className="font-semibold tracking-tight text-2xl">Delete message?</h3>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -270,7 +270,7 @@ export function InfoDialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="rounded-2xl bg-card shadow-lg w-full max-w-sm p-5 animate-scale-in"
+        className="rounded-2xl bg-card shadow-lg w-full max-w-sm p-5 animate-scale-in border border-border"
       >
         <h3 className="font-semibold tracking-tight text-2xl">Message info</h3>
         {!info.data ? (
@@ -344,7 +344,7 @@ export function ForwardSheet({
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 animate-fade-in" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="rounded-2xl bg-card shadow-lg w-full max-w-md !rounded-b-none p-4 animate-slide-up max-h-[80vh] overflow-hidden flex flex-col"
+        className="rounded-2xl bg-card shadow-lg w-full max-w-md !rounded-b-none p-4 animate-slide-up max-h-[80vh] overflow-hidden flex flex-col border border-border"
       >
         <div className="flex items-center justify-between">
           <h3 className="font-semibold tracking-tight text-2xl">Forward to…</h3>
@@ -448,7 +448,7 @@ export function ConfirmDialog({
 
   return (
     <div className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="rounded-2xl bg-card shadow-lg animate-rise-in w-full max-w-sm p-6">
+      <div className="rounded-2xl bg-card shadow-lg animate-rise-in w-full max-w-sm p-6 border border-border">
         <h2 className="font-semibold tracking-tight text-2xl text-foreground">{title}</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
         <div className="mt-5 flex justify-end gap-2.5">

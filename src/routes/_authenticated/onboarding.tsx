@@ -104,8 +104,8 @@ function Onboarding() {
   };
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-background px-5 py-10 sm:bg-surface-2">
-      <div className="w-full max-w-[420px] sm:rounded-2xl sm:bg-card sm:p-8 sm:shadow-sm">
+    <main className="grid min-h-dvh place-items-center bg-background px-5 py-10">
+      <div className="w-full max-w-[420px] sm:rounded-2xl sm:border sm:border-border sm:p-8">
         <div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground">
           <GhostMark className="h-9 w-9" />
         </div>

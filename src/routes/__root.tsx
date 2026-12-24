@@ -77,7 +77,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#008069" },
+      { name: "theme-color", content: "#ffffff" },
       { title: "Ghostline — Private Chats. Real Connections." },
       { name: "description", content: "Private messaging with peer-to-peer voice and video calls. Nothing recorded, nothing sold. Built for people who value privacy." },
       { property: "og:title", content: "Ghostline — Private Chats. Real Connections." },

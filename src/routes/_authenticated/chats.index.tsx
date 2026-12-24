@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_authenticated/chats/")({
 
 function NoChatSelected() {
   return (
-    <section className="hidden flex-1 flex-col items-center justify-center gap-3 bg-surface-2 px-10 text-center lg:flex">
+    <section className="hidden flex-1 flex-col items-center justify-center gap-3 bg-background px-10 text-center lg:flex">
       <GhostMark className="h-20 w-20 text-muted-foreground/50" />
       <h2 className="mt-2 text-2xl font-normal text-foreground">Select a chat to start messaging</h2>
       <p className="text-[15px] text-muted-foreground">

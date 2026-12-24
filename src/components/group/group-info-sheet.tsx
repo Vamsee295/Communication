@@ -437,7 +437,7 @@ export function GroupInfoSheet({
     <div className="fixed inset-0 z-50 flex justify-end bg-black/40 animate-fade-in" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full animate-panel-in flex-col overflow-hidden bg-card px-5 pb-4 pt-4 shadow-lg sm:max-w-[420px]"
+        className="flex h-full w-full animate-panel-in flex-col overflow-hidden bg-card px-5 pb-4 pt-4 shadow-lg sm:max-w-[420px] border-l border-border"
       >
         {/* Top Header Bar */}
         <div className="flex items-center justify-between pb-3 border-b border-border/50">

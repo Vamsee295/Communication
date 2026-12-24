@@ -53,7 +53,7 @@ export function DesktopRail() {
   return (
     <nav
       aria-label="Main"
-      className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col items-center gap-1 border-r border-border bg-surface-2 py-3 lg:flex"
+      className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col items-center gap-1 border-r border-border bg-background py-3 lg:flex"
     >
       {tabs.map((tab) => {
         const active = isActive(tab.to);

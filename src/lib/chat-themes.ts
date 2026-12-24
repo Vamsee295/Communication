@@ -64,7 +64,7 @@ export const CHAT_THEMES: Record<ChatThemeId, ChatThemeConfig> = {
     id: "minimal",
     name: "Grey",
     accentColor: "#5b6b75",
-    bubbleClass: "bg-[#e3e8eb] dark:bg-[#36444d]",
+    bubbleClass: "bg-[#dcdcdc] dark:bg-[#3d3d3d]",
   },
 };
 

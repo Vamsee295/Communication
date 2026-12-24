@@ -308,7 +308,7 @@ function AppearanceControls() {
             onClick={() => setTheme(opt.value)}
             className={[
               "h-8 rounded-full px-3.5 text-sm font-medium",
-              theme === opt.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+              theme === opt.value ? "bg-card text-foreground shadow-sm border border-border" : "text-muted-foreground",
             ].join(" ")}
           >
             {opt.label}

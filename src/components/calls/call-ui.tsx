@@ -40,7 +40,7 @@ export function IncomingCallDialog({
       aria-modal="true"
       aria-labelledby="incoming-call-title"
     >
-      <div className="animate-rise-in w-full max-w-sm rounded-3xl bg-card p-7 text-center shadow-lg">
+      <div className="animate-rise-in w-full max-w-sm rounded-3xl bg-card p-7 text-center shadow-lg border border-border">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1 text-[11px] font-semibold text-primary">
           <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
           Incoming {type === "video" ? "Video" : "Voice"} Call

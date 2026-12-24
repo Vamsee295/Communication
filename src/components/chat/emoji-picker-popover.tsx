@@ -107,7 +107,7 @@ export function EmojiPickerPopover({
             className={[
               "flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-semibold transition sm:py-1.5",
               mode === "emoji"
-                ? "bg-card text-foreground shadow-sm font-semibold"
+                ? "bg-card text-foreground shadow-sm font-semibold border border-border"
                 : "text-muted-foreground hover:text-foreground",
             ].join(" ")}
           >
@@ -119,7 +119,7 @@ export function EmojiPickerPopover({
             className={[
               "flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-1.5 text-xs font-semibold transition",
               mode === "stickers"
-                ? "bg-card text-foreground shadow-sm font-semibold"
+                ? "bg-card text-foreground shadow-sm font-semibold border border-border"
                 : "text-muted-foreground hover:text-foreground",
             ].join(" ")}
           >
@@ -131,7 +131,7 @@ export function EmojiPickerPopover({
             className={[
               "flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-1.5 text-xs font-semibold transition",
               mode === "gifs"
-                ? "bg-card text-foreground shadow-sm font-semibold"
+                ? "bg-card text-foreground shadow-sm font-semibold border border-border"
                 : "text-muted-foreground hover:text-foreground",
             ].join(" ")}
           >

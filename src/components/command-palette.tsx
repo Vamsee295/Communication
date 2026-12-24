@@ -97,7 +97,7 @@ export function CommandPalette() {
       onClick={() => setOpen(false)}
     >
       <div
-        className="bg-card animate-rise-in w-full max-w-lg overflow-hidden rounded-2xl shadow-lg"
+        className="bg-card animate-rise-in w-full max-w-lg overflow-hidden rounded-2xl shadow-lg border border-border"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">

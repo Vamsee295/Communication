@@ -65,7 +65,7 @@ export function UserProfileSheet({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full animate-panel-in flex-col overflow-y-auto bg-card px-5 pb-8 pt-4 shadow-lg sm:max-w-[400px]"
+        className="flex h-full w-full animate-panel-in flex-col overflow-y-auto bg-card px-5 pb-8 pt-4 shadow-lg sm:max-w-[400px] border-l border-border"
       >
         {/* Header bar */}
         <div className="flex items-center justify-between pb-3 border-b border-border/50">

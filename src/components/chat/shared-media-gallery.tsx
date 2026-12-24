@@ -163,7 +163,7 @@ export function SharedMediaGallery({
           onClick={() => setActiveTab("media")}
           className={`flex-1 rounded-lg py-1.5 transition text-center ${
             activeTab === "media"
-              ? "bg-card text-foreground shadow-xs"
+              ? "bg-card text-foreground shadow-xs border border-border"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -174,7 +174,7 @@ export function SharedMediaGallery({
           onClick={() => setActiveTab("files")}
           className={`flex-1 rounded-lg py-1.5 transition text-center ${
             activeTab === "files"
-              ? "bg-card text-foreground shadow-xs"
+              ? "bg-card text-foreground shadow-xs border border-border"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -185,7 +185,7 @@ export function SharedMediaGallery({
           onClick={() => setActiveTab("links")}
           className={`flex-1 rounded-lg py-1.5 transition text-center ${
             activeTab === "links"
-              ? "bg-card text-foreground shadow-xs"
+              ? "bg-card text-foreground shadow-xs border border-border"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
