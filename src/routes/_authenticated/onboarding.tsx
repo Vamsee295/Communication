@@ -1,11 +1,12 @@
-import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { createFileRoute,useNavigate,useRouter } from "@tanstack/react-router";
+import { useEffect,useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, CheckCircle2, XCircle } from "lucide-react";
+import { Loader2,CheckCircle2,XCircle } from "lucide-react";
 import { GhostMark } from "@/components/app-shell";
 import { toast } from "sonner";
 import { z } from "zod";
-import { updateProfile, checkUsernameAvailability } from "@/lib/profile.functions";
+import { updateProfile,checkUsernameAvailability } from "@/lib/profile.functions";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({ meta: [{ title: "Welcome · Ghostline" }] }),
@@ -164,13 +165,13 @@ function Onboarding() {
               />
             </div>
 
-            <button
+            <Button size="lg"
               type="submit"
               disabled={saving || validationState !== "available" || !displayName.trim()}
-              className="rounded-full transition active:scale-95 font-semibold mt-6 flex h-14 items-center justify-center bg-primary text-lg text-primary-foreground disabled:opacity-50"
+              className="mt-6"
             >
               {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : "Continue"}
-            </button>
+            </Button>
           </form>
         </div>
       </div>

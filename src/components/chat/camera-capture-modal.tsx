@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { X, Camera, FlipHorizontal, RotateCcw, Send } from "lucide-react";
+import { Button,IconButton } from "@/components/ui/button";
+import { useCallback,useEffect,useRef,useState } from "react";
+import { X,Camera,FlipHorizontal,RotateCcw,Send } from "lucide-react";
 
 interface CameraCaptureModalProps {
   onCapture: (file: File, caption?: string) => void;
@@ -113,26 +114,22 @@ export function CameraCaptureModal({ onCapture, onClose }: CameraCaptureModalPro
     <div className="fixed inset-0 z-50 flex flex-col bg-black">
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between px-4 py-3 z-10 bg-gradient-to-b from-black/80 to-transparent">
-        <button
-          type="button"
+        <IconButton tone="overlay"
           onClick={onClose}
-          className="grid h-10 w-10 place-items-center rounded-full text-white/80 hover:text-white hover:bg-white/15 transition-colors"
-          aria-label="Close camera"
+          label="Close camera"
         >
           <X className="h-5 w-5" />
-        </button>
+        </IconButton>
         <h2 className="text-sm font-semibold text-white">
           {phase === "viewfinder" ? "Camera" : "Preview"}
         </h2>
         {phase === "viewfinder" && hasMultipleCameras ? (
-          <button
-            type="button"
+          <IconButton tone="overlay"
             onClick={flipCamera}
-            className="grid h-10 w-10 place-items-center rounded-full text-white/80 hover:text-white hover:bg-white/15 transition-colors"
-            aria-label="Flip camera"
+            label="Flip camera"
           >
             <FlipHorizontal className="h-5 w-5" />
-          </button>
+          </IconButton>
         ) : (
           <div className="h-10 w-10" />
         )}
@@ -218,15 +215,13 @@ export function CameraCaptureModal({ onCapture, onClose }: CameraCaptureModalPro
               </button>
 
               {/* Send */}
-              <button
-                type="button"
+              <Button size="sm"
                 onClick={sendPhoto}
-                className="flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 shadow-sm transition-opacity"
                 aria-label="Send photo"
               >
                 <span>Send</span>
                 <Send className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           </div>
         )}

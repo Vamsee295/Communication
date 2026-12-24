@@ -1,25 +1,26 @@
-import { useDialog } from "@/hooks/use-dialog";
-import { useEffect, useRef, useState } from "react";
+import { Button,IconButton } from "@/components/ui/button";
+import { Dialog,DialogTitle } from "@/components/ui/dialog";
+import { useEffect,useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Check,
-  CheckSquare,
-  Copy,
-  Download,
-  Forward,
-  Info,
-  Pencil,
-  Pin,
-  PinOff,
-  Reply,
-  Star,
-  Trash2,
-  UsersRound,
-  X,
+Check,
+CheckSquare,
+Copy,
+Download,
+Forward,
+Info,
+Pencil,
+Pin,
+PinOff,
+Reply,
+Star,
+Trash2,
+UsersRound,
+X,
 } from "lucide-react";
 import { UserAvatar } from "@/components/user-avatar";
-import { copyImageToClipboard, downloadAuthenticatedAttachment } from "@/lib/authenticated-media";
-import type { ChatProfile, ConversationSummary, MessageRow } from "@/lib/chat.functions";
+import { copyImageToClipboard,downloadAuthenticatedAttachment } from "@/lib/authenticated-media";
+import type { ChatProfile,ConversationSummary,MessageRow } from "@/lib/chat.functions";
 
 export type MenuState = { id: string; mine: boolean; x: number; y: number; msg: MessageRow } | null;
 
@@ -60,8 +61,6 @@ export function ContextMenu({
   onStar: () => void;
   onTranslate?: () => void;
 }) {
-  const dialog = useDialog(onClose);
-  const ref = useRef<HTMLDivElement>(null);
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 640);
 
   useEffect(() => {
@@ -69,19 +68,6 @@ export function ContextMenu({
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
-
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
 
   const W = 220;
   const H = 430;
@@ -137,17 +123,7 @@ export function ContextMenu({
   );
 
   return (
-    <div {...dialog} className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-start bg-black/40 backdrop-blur-[2px] animate-fade-in outline-none" onClick={onClose}>
-      <div
-        ref={ref}
-        onClick={(e) => e.stopPropagation()}
-        style={isMobile ? undefined : { position: "absolute", left, top, width: W }}
-        className={
-          isMobile
-            ? "w-full max-w-lg mx-auto bg-card text-card-foreground border-2 border-b-0 border-border rounded-t-3xl p-4 animate-slide-up pb-[max(1rem,env(safe-area-inset-bottom))]"
-            : "glass relative text-card-foreground rounded-2xl border border-border p-1.5 shadow-lg animate-scale-in"
-        }
-      >
+    <Dialog onClose={onClose} label="Message options" layout={isMobile ? "sheet" : "free"} style={isMobile ? undefined : { left, top, width: W }} className={isMobile ? "p-4" : "rounded-2xl p-1.5"}>
         <div className="flex justify-around px-1 py-1">
           {QUICK_EMOJI.map((e) => (
             <button
@@ -195,8 +171,7 @@ export function ContextMenu({
         {menu.mine && <Item icon={Info} label="Info" onClick={onInfo} />}
         <div className="my-1.5 h-px bg-border/60" />
         <Item icon={Trash2} label="Delete" onClick={onDelete} danger />
-      </div>
-    </div>
+      </Dialog>
   );
 }
 
@@ -211,14 +186,9 @@ export function ConfirmDeleteDialog({
   onDeleteForMe: () => void;
   onDeleteForEveryone: () => void;
 }) {
-  const dialog = useDialog(onCancel);
   return (
-    <div {...dialog} className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 animate-fade-in sm:items-center outline-none" onClick={onCancel}>
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="rounded-2xl glass relative shadow-lg w-full max-w-sm p-5 animate-scale-in border border-border"
-      >
-        <h3 className="font-semibold tracking-tight text-2xl">Delete message?</h3>
+    <Dialog onClose={onCancel} layout="center" className="p-5">
+        <DialogTitle>Delete message?</DialogTitle>
         <p className="mt-1 text-sm text-muted-foreground">
           {mine
             ? "Choose who to delete this message for. This can't be undone."
@@ -226,25 +196,22 @@ export function ConfirmDeleteDialog({
         </p>
         <div className="mt-5 flex flex-col gap-2">
           {mine && (
-            <button
+            <Button variant="danger" size="lg"
               onClick={onDeleteForEveryone}
-              className="rounded-full transition active:scale-95 h-11 bg-destructive font-semibold text-base text-destructive-foreground"
             >
               Delete for everyone
-            </button>
+            </Button>
           )}
-          <button
+          <Button size="lg"
             onClick={onDeleteForMe}
-            className="rounded-full transition active:scale-95 h-11 bg-primary font-semibold text-base text-primary-foreground"
           >
             Delete for me
-          </button>
-          <button onClick={onCancel} className="rounded-full transition active:scale-95 h-11 bg-surface-2 font-semibold text-base">
+          </Button>
+          <Button variant="secondary" size="lg" onClick={onCancel}>
             Cancel
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 }
 
@@ -261,7 +228,6 @@ export function InfoDialog({
   }>;
   onClose: () => void;
 }) {
-  const dialog = useDialog(onClose);
   const info = useQuery({
     queryKey: ["message-info", messageId],
     queryFn: () => fetchInfo({ data: { message_id: messageId } }),
@@ -271,12 +237,8 @@ export function InfoDialog({
   const read = info.data?.receipts.find((r) => r.read_at)?.read_at ?? null;
 
   return (
-    <div {...dialog} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in outline-none" onClick={onClose}>
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="rounded-2xl glass relative shadow-lg w-full max-w-sm p-5 animate-scale-in border border-border"
-      >
-        <h3 className="font-semibold tracking-tight text-2xl">Message info</h3>
+    <Dialog onClose={onClose} layout="center" className="p-5">
+        <DialogTitle>Message info</DialogTitle>
         {!info.data ? (
           <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
         ) : (
@@ -314,11 +276,10 @@ export function InfoDialog({
             )}
           </>
         )}
-        <button onClick={onClose} className="rounded-full transition active:scale-95 mt-5 h-11 w-full bg-primary font-semibold text-base text-primary-foreground">
+        <Button size="lg" onClick={onClose} className="mt-5 w-full">
           Close
-        </button>
-      </div>
-    </div>
+        </Button>
+      </Dialog>
   );
 }
 
@@ -339,23 +300,18 @@ export function ForwardSheet({
   me: { id: string } | undefined;
   selfProfile: ChatProfile | null;
 }) {
-  const dialog = useDialog(onClose);
   const list = useQuery({ queryKey: ["conversations"], queryFn: () => fetchConversations() });
   const [picked, setPicked] = useState<Set<string>>(new Set());
   void me;
   void selfProfile;
 
   return (
-    <div {...dialog} className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 animate-fade-in outline-none" onClick={onClose}>
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="rounded-2xl glass relative shadow-lg w-full max-w-md !rounded-b-none p-4 animate-slide-up max-h-[80vh] overflow-hidden flex flex-col border border-border"
-      >
+    <Dialog onClose={onClose} layout="sheet" className="max-h-[80vh] p-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold tracking-tight text-2xl">Forward to…</h3>
-          <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10">
+          <DialogTitle>Forward to…</DialogTitle>
+          <IconButton label="Close" size="sm" onClick={onClose}>
             <X className="h-4 w-4" />
-          </button>
+          </IconButton>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
           Forwarding {messageIds.length} message{messageIds.length === 1 ? "" : "s"}
@@ -407,15 +363,14 @@ export function ForwardSheet({
             <p className="py-8 text-center text-sm text-muted-foreground">No other conversations</p>
           )}
         </ul>
-        <button
+        <Button size="lg"
           onClick={() => onSend(Array.from(picked))}
           disabled={picked.size === 0}
-          className="rounded-full transition active:scale-95 mt-3 h-11 bg-primary font-semibold text-base text-primary-foreground disabled:opacity-40"
+          className="mt-3"
         >
-          Send to {picked.size || 0}
-        </button>
-      </div>
-    </div>
+          {picked.size > 1 ? `Send to ${picked.size} chats` : "Send"}
+        </Button>
+      </Dialog>
   );
 }
 
@@ -445,19 +400,16 @@ export function ConfirmDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const dialog = useDialog(onCancel);
   return (
-    <div {...dialog} className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4 backdrop-blur-sm animate-fade-in outline-none">
-      <div className="rounded-2xl glass relative shadow-lg animate-rise-in w-full max-w-sm p-6 border border-border">
-        <h2 className="font-semibold tracking-tight text-2xl text-foreground">{title}</h2>
+    <Dialog onClose={onCancel} layout="center" className="p-6">
+        <DialogTitle>{title}</DialogTitle>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
         <div className="mt-5 flex justify-end gap-2.5">
-          <button
+          <Button variant="secondary"
             onClick={onCancel}
-            className="rounded-full transition active:scale-95 h-10 bg-surface-2 px-4 font-semibold text-[15px] text-foreground"
           >
             Cancel
-          </button>
+          </Button>
           <button
             onClick={onConfirm}
             disabled={busy}
@@ -469,7 +421,6 @@ export function ConfirmDialog({
             {busy ? "Working…" : action}
           </button>
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 }

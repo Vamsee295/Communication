@@ -1,19 +1,21 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { Button,IconButton } from "@/components/ui/button";
+import { SearchField } from "@/components/ui/field";
+import { createFileRoute,useNavigate } from "@tanstack/react-router";
+import { useEffect,useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, MessageCircle, Search } from "lucide-react";
+import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
+import { MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { LoadState } from "@/components/load-state";
-import { AppShell, PageFrame } from "@/components/app-shell";
+import { AppShell,PageFrame } from "@/components/app-shell";
 import { UserAvatar } from "@/components/user-avatar";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
-import { getMyProfile, searchUsers } from "@/lib/profile.functions";
+import { getMyProfile,searchUsers } from "@/lib/profile.functions";
 import {
-  listFriendships,
-  respondToFriendRequest,
-  sendFriendRequest,
-  removeFriendship,
+listFriendships,
+respondToFriendRequest,
+sendFriendRequest,
+removeFriendship,
 } from "@/lib/friendships.functions";
 import { openDirectConversation } from "@/lib/chat.functions";
 
@@ -143,19 +145,17 @@ function ContactsPage() {
                     const other = profiles[otherId];
                     return (
                       <Row key={f.id} avatarUrl={other?.avatar_url} name={other?.display_name ?? other?.username ?? "Ghost"} sub={other?.username ? "@" + other.username : ""}>
-                        <button
+                        <IconButton tone="accent"
                           onClick={() => openChat.mutate(otherId)}
-                          className="grid h-10 w-10 place-items-center rounded-full text-primary hover:bg-accent"
-                          aria-label={`Message ${other?.display_name ?? other?.username ?? "friend"}`}
+                          label={`Message ${other?.display_name ?? other?.username ?? "friend"}`}
                         >
                           <MessageCircle className="h-5 w-5" />
-                        </button>
-                        <button
+                        </IconButton>
+                        <Button size="sm" variant="quiet"
                           onClick={() => setRemoving({ id: f.id, name: other?.display_name ?? other?.username ?? "this friend" })}
-                          className={quietBtn}
-                        >
+                          >
                           Remove
-                        </button>
+                        </Button>
                       </Row>
                     );
                   })}
@@ -175,18 +175,16 @@ function ContactsPage() {
                       const other = profiles[f.requester_id];
                       return (
                         <Row key={f.id} avatarUrl={other?.avatar_url} name={other?.display_name ?? other?.username ?? "Ghost"} sub={other?.username ? "@" + other.username : ""}>
-                          <button
+                          <Button size="sm"
                             onClick={() => respond.mutate({ friendship_id: f.id, action: "accept" })}
-                            className={solidBtn}
                           >
                             Accept
-                          </button>
-                          <button
+                          </Button>
+                          <Button size="sm" variant="quiet"
                             onClick={() => respond.mutate({ friendship_id: f.id, action: "decline" })}
-                            className={quietBtn}
                           >
                             Decline
-                          </button>
+                          </Button>
                         </Row>
                       );
                     })}
@@ -201,12 +199,11 @@ function ContactsPage() {
                       const other = profiles[f.addressee_id];
                       return (
                         <Row key={f.id} avatarUrl={other?.avatar_url} name={other?.display_name ?? other?.username ?? "Ghost"} sub={other?.username ? "@" + other.username : ""}>
-                          <button
+                          <Button size="sm" variant="quiet"
                             onClick={() => remove.mutate(f.id)}
-                            className={quietBtn}
                           >
                             Cancel
-                          </button>
+                          </Button>
                         </Row>
                       );
                     })}
@@ -219,17 +216,7 @@ function ContactsPage() {
 
           {tab === "find" && (
             <div>
-              <div className="flex items-center gap-3 rounded-full bg-surface-2 px-4 focus-within:ring-2 focus-within:ring-primary">
-                <Search className="h-4 w-4 text-muted-foreground" />
-                <input
-                  autoFocus
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search username or name"
-                  className="h-11 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
-                />
-                {searching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-              </div>
+              <SearchField autoFocus value={q} onChange={setQ} placeholder="Search by name or username" hint={searching ? "Searching" : undefined} />
 
               <ul className="mt-4 grid gap-2">
                 {results.map((u) => (
@@ -239,12 +226,11 @@ function ContactsPage() {
                         {friendshipWith.get(u.id) === "accepted" ? "Friends" : "Pending"}
                       </span>
                     ) : (
-                      <button
+                      <Button size="sm"
                         onClick={() => send.mutate(u.id)}
-                        className={solidBtn}
-                      >
+                          >
                         Add
-                      </button>
+                      </Button>
                     )}
                   </Row>
                 ))}
@@ -271,9 +257,6 @@ function ContactsPage() {
     </AppShell>
   );
 }
-
-const solidBtn = "press h-9 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground";
-const quietBtn = "press h-9 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-surface-2";
 
 function Row({
   name,

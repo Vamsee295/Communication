@@ -1,6 +1,7 @@
-import React, { useEffect, useState, useRef } from "react";
+import { IconButton } from "@/components/ui/button";
+import React,{ useEffect,useState,useRef } from "react";
 import { createPortal } from "react-dom";
-import { X, Trash2, Plus, Smile, Send, Loader2, FileText, Film, Music } from "lucide-react";
+import { X,Trash2,Plus,Smile,Send,Loader2,FileText,Music } from "lucide-react";
 import { EmojiPickerPopover } from "./emoji-picker-popover";
 
 export interface StagedFile {
@@ -107,14 +108,12 @@ export function MediaPreviewBar({
     >
       {/* Top Action Bar (Header: flex-shrink-0) */}
       <div className="flex shrink-0 items-center justify-between px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 border-b border-border/40">
-        <button
-          type="button"
+        <IconButton
           onClick={onCancel || (() => onRemove(activeFile.id))}
-          className="flex h-10 w-10 items-center justify-center rounded-full text-foreground/80 hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
-          aria-label="Cancel and close preview"
+          label="Cancel and close preview"
         >
           <X className="h-6 w-6" />
-        </button>
+        </IconButton>
 
         <div className="flex flex-col items-center">
           {stagedFiles.length > 1 ? (
@@ -131,18 +130,15 @@ export function MediaPreviewBar({
           </span>
         </div>
 
-        <button
-          type="button"
+        <IconButton tone="danger"
           onClick={() => {
             onRemove(activeFile.id);
             if (stagedFiles.length === 1 && onCancel) onCancel();
           }}
-          className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/15 hover:text-destructive transition-colors cursor-pointer"
-          aria-label={`Remove ${activeFile?.file.name}`}
-          title="Remove image"
+          label={`Remove ${activeFile?.file.name}`}
         >
           <Trash2 className="h-5 w-5" />
-        </button>
+        </IconButton>
       </div>
 
       {/* Main Hero Media Area (Flex 1, min-h-0, overflow-hidden) */}
@@ -252,14 +248,13 @@ export function MediaPreviewBar({
               autoFocus
             />
 
-            <button
-              type="button"
+            <IconButton size="sm"
               onClick={() => setShowEmoji((v) => !v)}
-              className="absolute right-2.5 grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              aria-label="Add emoji to caption"
+              className="absolute right-2.5"
+              label="Add emoji to caption"
             >
               <Smile className="h-4 w-4" />
-            </button>
+            </IconButton>
 
             {showEmoji && (
               <EmojiPickerPopover

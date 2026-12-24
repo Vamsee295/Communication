@@ -1,5 +1,6 @@
-import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { ReactNode } from "react";
+import { Field } from "@/components/ui/field";
 import { GhostMark } from "@/components/app-shell";
 
 export const MIN_PASSWORD_LENGTH = 8;
@@ -28,62 +29,11 @@ export function AuthCard({
   );
 }
 
-/** Labelled input. Password fields get a show/hide button. */
-export function AuthField({
-  label,
-  id,
-  type,
-  ...props
-}: { label: string; id: string } & InputHTMLAttributes<HTMLInputElement>) {
-  const [visible, setVisible] = useState(false);
-  const isPassword = type === "password";
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-foreground">
-        {label}
-      </label>
-      <div className="relative">
-        <input
-          id={id}
-          type={isPassword && visible ? "text" : type}
-          required
-          className={[
-            "h-12 w-full rounded-xl border border-input bg-card pl-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-1 focus:ring-primary",
-            isPassword ? "pr-12" : "pr-4",
-          ].join(" ")}
-          {...props}
-        />
-        {isPassword && (
-          <button
-            type="button"
-            onClick={() => setVisible((v) => !v)}
-            aria-label={visible ? "Hide password" : "Show password"}
-            aria-controls={id}
-            className="absolute right-1 top-1 grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-surface-2"
-          >
-            {visible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-          </button>
-        )}
-      </div>
-    </div>
-  );
+/** Auth forms ask for nothing optional. */
+export function AuthField(props: Parameters<typeof Field>[0]) {
+  return <Field required {...props} />;
 }
 
-export function AuthSubmit({
-  loading,
-  children,
-  ...props
-}: { loading: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      type="submit"
-      disabled={loading}
-      aria-busy={loading}
-      className="press flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-base font-semibold text-primary-foreground disabled:opacity-60"
-      {...props}
-    >
-      {loading && <Loader2 className="h-5 w-5 animate-spin" />}
-      {children}
-    </button>
-  );
+export function AuthSubmit(props: Parameters<typeof Button>[0]) {
+  return <Button type="submit" size="lg" className="w-full" {...props} />;
 }

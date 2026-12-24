@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Trash2, Send, Mic, ChevronDown, Check } from "lucide-react";
+import { IconButton } from "@/components/ui/button";
+import { useCallback,useEffect,useRef,useState } from "react";
+import { Trash2,Send,Mic,ChevronDown,Check } from "lucide-react";
 
 interface VoiceRecorderProps {
   onSend: (blob: Blob, mimeType: string, durationMs: number) => void;
@@ -402,14 +403,12 @@ export function VoiceRecorder({ onSend, onCancel }: VoiceRecorderProps) {
 
       <div className="flex items-center gap-2 px-1 w-full max-w-full">
         {/* Cancel */}
-        <button
-          type="button"
+        <IconButton tone="danger"
           onClick={handleCancel}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-destructive transition-colors"
-          aria-label="Discard voice message"
+          label="Discard voice message"
         >
           <Trash2 className="h-4 w-4" />
-        </button>
+        </IconButton>
 
         {/* Real-time live audio waveform visualizer + timer */}
         <div className="flex flex-1 min-w-0 items-center gap-2 overflow-hidden rounded-2xl bg-card px-3 py-2">

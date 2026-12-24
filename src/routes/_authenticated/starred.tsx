@@ -1,11 +1,12 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { createFileRoute,useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { Star, StarOff } from "lucide-react";
+import { useQuery,useQueryClient,useMutation } from "@tanstack/react-query";
+import { Star,StarOff } from "lucide-react";
 import { toast } from "sonner";
 import { LoadState } from "@/components/load-state";
-import { AppShell, PageFrame } from "@/components/app-shell";
-import { listMyStarred, toggleStar } from "@/lib/chat.functions";
+import { AppShell,PageFrame } from "@/components/app-shell";
+import { listMyStarred,toggleStar } from "@/lib/chat.functions";
 
 export const Route = createFileRoute("/_authenticated/starred")({
   head: () => ({ meta: [{ title: "Starred · Ghostline" }] }),
@@ -53,7 +54,7 @@ function StarredPage() {
                       </p>
                     </div>
                     <div className="flex flex-col gap-1">
-                      <button
+                      <Button variant="secondary" size="sm"
                         onClick={() =>
                           navigate({
                             to: "/chats/$conversationId",
@@ -61,10 +62,9 @@ function StarredPage() {
                             search: { jumpToMsg: item.message.id },
                           })
                         }
-                        className="rounded-full border border-border px-3 py-1 text-[11px] font-semibold hover:bg-secondary/70"
                       >
                         Open
-                      </button>
+                      </Button>
                       <button
                         onClick={() => unstar.mutate(item.message.id)}
                         className="grid h-7 w-full place-items-center rounded-full text-muted-foreground hover:text-destructive"

@@ -1,35 +1,30 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog,DialogTitle } from "@/components/ui/dialog";
+import { Menu,type MenuItem } from "@/components/ui/menu";
+import { useState,type ReactNode } from "react";
 import {
-  Archive,
-  ArchiveRestore,
-  ArrowLeft,
-  Bell,
-  BellOff,
-  Info,
-  Lock,
-  LogOut,
-  Moon,
-  MoreVertical,
-  Phone,
-  Pin,
-  Search,
-  ShieldBan,
-  Trash2,
-  User,
-  UsersRound,
-  Video,
+Archive,
+ArchiveRestore,
+ArrowLeft,
+Bell,
+BellOff,
+Info,
+Lock,
+LogOut,
+Moon,
+MoreVertical,
+Phone,
+Pin,
+Search,
+ShieldBan,
+Trash2,
+User,
+UsersRound,
+Video,
 } from "lucide-react";
 import { UserAvatar } from "@/components/user-avatar";
 
 export type ChatConfirmAction = "clear" | "delete" | "block" | "leave";
-
-type MenuItem = {
-  icon: typeof Info;
-  label: string;
-  run: () => void;
-  danger?: boolean;
-  divider?: boolean;
-};
 
 export function ChatHeader({
   isGroup,
@@ -73,17 +68,6 @@ export function ChatHeader({
   onConfirm: (action: ChatConfirmAction) => void;
 }) {
   const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  useEffect(() => {
-    if (!menuOpen && !privacyOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setMenuOpen(false);
-      setPrivacyOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen, privacyOpen]);
   const noun = isGroup ? "Group" : "Chat";
 
   const items: MenuItem[] = [
@@ -155,62 +139,27 @@ export function ChatHeader({
       >
         <Video className="h-5 w-5" />
       </button>
-      <button
-        onClick={() => setMenuOpen((v) => !v)}
-        className={iconBtn}
-        aria-label="More options"
-        aria-expanded={menuOpen}
-      >
-        <MoreVertical className="h-5 w-5" />
-      </button>
+      <Menu
+        items={items}
+        trigger={
+          <button type="button" className={iconBtn} aria-label="More options">
+            <MoreVertical className="h-5 w-5" />
+          </button>
+        }
+      />
 
       {privacyOpen && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setPrivacyOpen(false)} />
-          <div className="absolute right-3 top-[60px] z-50 w-72 animate-scale-in rounded-xl border border-border glass p-4 text-sm leading-relaxed text-muted-foreground shadow-lg">
-            <p className="mb-1 font-semibold text-foreground">How this chat is protected</p>
-            Voice and video calls connect peer-to-peer and are encrypted in transit (DTLS-SRTP). They
-            are never recorded. Messages are encrypted in transit and only members of this
-            conversation can read them. End-to-end encryption for messages is not enabled yet.
-          </div>
-        </>
-      )}
-
-      {menuOpen && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-          <div
-            role="menu"
-            className="absolute right-3 top-[60px] z-50 w-60 animate-scale-in overflow-hidden rounded-xl border border-border glass py-2 shadow-lg"
-          >
-            {items.map((it) => (
-              <div key={it.label}>
-                {it.divider && <div className="my-1.5 h-px bg-border" />}
-                <button
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    it.run();
-                  }}
-                  className={[
-                    "flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm",
-                    it.danger
-                      ? "text-destructive hover:bg-destructive/10"
-                      : "text-foreground hover:bg-surface-2",
-                  ].join(" ")}
-                >
-                  <it.icon
-                    className={[
-                      "h-4 w-4",
-                      it.danger ? "" : "text-muted-foreground",
-                    ].join(" ")}
-                  />
-                  {it.label}
-                </button>
-              </div>
-            ))}
-          </div>
-        </>
+        <Dialog onClose={() => setPrivacyOpen(false)} layout="center" className="p-5">
+          <DialogTitle>How this chat is protected</DialogTitle>
+          <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+            Calls go directly between devices when possible, are encrypted on the way, and are never recorded.
+            Messages are encrypted on the way to our server, and only people in this chat can open them.
+            End-to-end encryption for messages isn't available yet.
+          </p>
+          <Button variant="secondary" className="mt-5 self-end" onClick={() => setPrivacyOpen(false)}>
+            Close
+          </Button>
+        </Dialog>
       )}
     </header>
   );

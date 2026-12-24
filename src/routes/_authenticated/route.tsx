@@ -29,7 +29,8 @@ export const Route = createFileRoute("/_authenticated")({
     if (!session?.user) {
       cachedUser = null;
       cachedProfile = null;
-      throw redirect({ to: "/auth" });
+      // A full load: swapping pages while the first one is still hydrating draws it twice.
+      throw redirect({ to: "/auth", reloadDocument: true });
     }
 
     const user = cachedUser && cachedUser.id === session.user.id

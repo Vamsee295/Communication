@@ -1,5 +1,6 @@
-import React, { useRef } from "react";
-import { Camera, Image, Paperclip, Mic, UserPlus, MapPin, Palette } from "lucide-react";
+import { LinkButton } from "@/components/ui/button";
+import React,{ useRef } from "react";
+import { Camera,Image,Paperclip,Mic,UserPlus,MapPin,Palette } from "lucide-react";
 
 interface AttachmentActionMenuProps {
   onClose: () => void;
@@ -150,13 +151,12 @@ export function AttachmentActionMenu({
 
         <div className="mb-2.5 px-1 flex items-center justify-between sm:hidden">
           <span className="text-xs font-semibold text-muted-foreground">Attach</span>
-          <button
-            type="button"
+          <LinkButton
             onClick={onClose}
-            className="text-xs font-semibold text-primary hover:underline"
+            className="text-xs"
           >
             Cancel
-          </button>
+          </LinkButton>
         </div>
 
         <ul className="grid grid-cols-4 gap-y-3 sm:flex sm:flex-col sm:gap-0">

@@ -1,20 +1,21 @@
-import { useState, useMemo } from "react";
+import { IconButton } from "@/components/ui/button";
+import { useState,useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { listMessages, type MessageRow } from "@/lib/chat.functions";
+import { listMessages,type MessageRow } from "@/lib/chat.functions";
 import type { Attachment } from "@/lib/domain/types";
 import { useAuthenticatedMedia } from "@/hooks/use-authenticated-media";
 import { downloadAuthenticatedAttachment } from "@/lib/authenticated-media";
 import {
-  ImageIcon,
-  FileText,
-  Link as LinkIcon,
-  Download,
-  Loader2,
-  Film,
-  ExternalLink,
+ImageIcon,
+FileText,
+Link as LinkIcon,
+Download,
+Loader2,
+Film,
+ExternalLink,
 } from "lucide-react";
-import { formatBytes, getFileIcon } from "./attachment-renderer";
+import { formatBytes,getFileIcon } from "./attachment-renderer";
 
 interface SharedMediaGalleryProps {
   conversationId: string;
@@ -98,15 +99,13 @@ function FileRow({ attachment }: { attachment: Attachment }) {
           </span>
         </div>
       </div>
-      <button
-        type="button"
+      <IconButton size="sm"
         onClick={handleDownload}
         disabled={downloading}
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition disabled:opacity-50"
-        aria-label="Download file"
+        label="Download file"
       >
         {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-      </button>
+      </IconButton>
     </div>
   );
 }

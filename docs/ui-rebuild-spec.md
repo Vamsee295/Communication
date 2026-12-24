@@ -13,7 +13,9 @@ that isn't an action, an unread count or your own message.
   `bg-card`, `text-muted-foreground`, `bg-primary` and so on, never raw colours.
 - **Glass:** `glass` is for things that float: menus, dialogs, side panels, the message box.
   `fade-top` / `fade-bottom` are for headers and the tab bar. All need a positioned element.
-- **Popups:** spread `useDialog(onClose)` on the outer element for Escape, focus trap and restore.
+- **Shared pieces** (`src/components/ui`): `Button`, `LinkButton`, `IconButton` (needs a `label`),
+  `Field`, `SearchField`, `Dialog`, `Menu`, `Row`, `Switch`. Use these before writing a `<button>`.
+  Dialogs, menus and switches sit on Radix, which handles keyboard, focus and screen readers.
 - **Lists:** wrap in `LoadState` so an empty message never shows while loading or after an error.
 - **Type:** system fonts, sentence case. Nothing below 11px; 11px only for bubble times.
 - **Layout:** ≥1024px is icon rail │ chat list (400px) │ conversation. Below that, one screen

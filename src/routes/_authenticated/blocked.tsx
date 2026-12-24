@@ -1,12 +1,13 @@
+import { Button } from "@/components/ui/button";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
 import { ShieldBan } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/user-avatar";
 import { LoadState } from "@/components/load-state";
-import { AppShell, PageFrame } from "@/components/app-shell";
-import { listBlockedContacts, unblockContact } from "@/lib/chat.functions";
+import { AppShell,PageFrame } from "@/components/app-shell";
+import { listBlockedContacts,unblockContact } from "@/lib/chat.functions";
 
 export const Route = createFileRoute("/_authenticated/blocked")({
   head: () => ({
@@ -69,13 +70,12 @@ function BlockedPage() {
                       <p className="truncate text-[13px] text-muted-foreground">@{p.username}</p>
                     )}
                   </div>
-                  <button
+                  <Button variant="secondary" size="sm"
                     onClick={() => unblock.mutate(p.id)}
                     disabled={unblock.isPending}
-                    className="press h-9 shrink-0 rounded-full border border-border px-4 text-sm font-semibold hover:bg-surface-2"
                   >
                     Unblock
-                  </button>
+                  </Button>
                 </li>
               );
             })}

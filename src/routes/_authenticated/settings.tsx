@@ -1,30 +1,29 @@
-import { createFileRoute, Link, useNavigate, type LinkProps } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { Row,RowBody } from "@/components/ui/row";
+import { createFileRoute,Link,useNavigate } from "@tanstack/react-router";
+import { useQuery,useQueryClient } from "@tanstack/react-query";
+import { useEffect,useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
-  BellOff,
-  BellRing,
-  ChevronRight,
-  KeyRound,
-  Loader2,
-  Lock,
-  LogOut,
-  ShieldBan,
-  Smartphone,
-  Star,
-  type LucideIcon,
+BellOff,
+BellRing,KeyRound,
+Loader2,
+Lock,
+LogOut,
+ShieldBan,
+Smartphone,
+Star,
+type LucideIcon
 } from "lucide-react";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
 import { UserAvatar } from "@/components/user-avatar";
 import { getMyProfile } from "@/lib/profile.functions";
-import { AppShell, PageFrame } from "@/components/app-shell";
+import { AppShell,PageFrame } from "@/components/app-shell";
 import { authService } from "@/lib/auth/session";
 import { rotateDeviceKey } from "@/lib/device-key";
 import { clearMediaCache } from "@/lib/authenticated-media";
-import { getVapidPublicKey, savePushSubscription, removePushSubscription } from "@/lib/chat.functions";
-import { useTheme, type ThemeMode } from "@/hooks/use-theme";
+import { getVapidPublicKey,savePushSubscription,removePushSubscription } from "@/lib/chat.functions";
+import { useTheme,type ThemeMode } from "@/hooks/use-theme";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -80,37 +79,11 @@ function Section({ title, children }: { title?: string; children: React.ReactNod
   );
 }
 
-function RowIcon({ icon: Icon, danger = false }: { icon: LucideIcon; danger?: boolean }) {
-  return (
-    <Icon className={`h-[22px] w-[22px] shrink-0 ${danger ? "" : "text-foreground/60"}`} strokeWidth={1.75} />
-  );
-}
-
-function RowText({ label, hint }: { label: string; hint?: string }) {
-  return (
-    <span className="min-w-0 flex-1">
-      <span className="block text-base text-foreground">{label}</span>
-      {hint && <span className="mt-0.5 block text-sm text-muted-foreground">{hint}</span>}
-    </span>
-  );
-}
-
-function Row({ to, icon, label, hint }: { to: LinkProps["to"]; icon: LucideIcon; label: string; hint?: string }) {
-  return (
-    <Link to={to} className="flex items-center gap-4 rounded-xl px-3 py-3 hover:bg-foreground/5">
-      <RowIcon icon={icon} />
-      <RowText label={label} hint={hint} />
-      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
-    </Link>
-  );
-}
-
 /** Explains something; nothing to tap. */
 function Info({ icon, label, hint }: { icon: LucideIcon; label: string; hint: string }) {
   return (
     <div className="flex items-start gap-4 px-3 py-3">
-      <RowIcon icon={icon} />
-      <RowText label={label} hint={hint} />
+      <RowBody icon={icon} label={label} hint={hint} />
     </div>
   );
 }
@@ -275,8 +248,7 @@ function WebPushToggle() {
       disabled={loading || !supported || blocked}
       className="flex w-full items-center gap-4 rounded-xl px-3 py-3 text-left enabled:hover:bg-foreground/5"
     >
-      <RowIcon icon={BellRing} />
-      <RowText label="New message alerts" hint={hint} />
+      <RowBody icon={BellRing} label="New message alerts" hint={hint} />
       {loading ? (
         <Loader2 className="h-5 w-5 shrink-0 animate-spin text-muted-foreground" />
       ) : (
@@ -422,12 +394,7 @@ function SettingsPage() {
         </div>
 
         <Section>
-          <button
-            onClick={() => setConfirmingLogout(true)}
-            className="flex w-full items-center gap-4 rounded-xl px-3 py-3 text-base text-destructive hover:bg-destructive/10"
-          >
-            <RowIcon icon={LogOut} danger /> Log out
-          </button>
+          <Row danger icon={LogOut} label="Log out" onClick={() => setConfirmingLogout(true)} />
         </Section>
         <p className="mt-6 text-center text-xs text-muted-foreground">Ghostline 1.0</p>
 

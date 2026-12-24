@@ -119,3 +119,26 @@ test("removing a friend asks first", async ({ app, backend }) => {
   await app.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
   await expect.poll(() => backend.callsTo("removeFriendship")).toEqual([{ friendship_id: "f1" }]);
 });
+
+test("a dialog opened from a menu leaves the page usable", async ({ app, backend }) => {
+  await app.goto(`/chats/${chat(2)}`);
+  await app.getByRole("button", { name: "More options" }).click();
+  await app.keyboard.press("ArrowDown");
+  await expect(app.getByRole("menuitem", { name: "View profile" })).toBeFocused();
+  await app.getByRole("menuitem", { name: "Delete chat" }).click();
+  await app.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(app.getByRole("dialog")).toHaveCount(0);
+  expect(backend.callsTo("deleteConversation")).toHaveLength(0);
+  await composer(app).click();
+  await composer(app).fill("still works");
+  await expect(composer(app)).toHaveValue("still works");
+});
+
+test("the chat list menu pins a chat without opening it", async ({ app, backend }) => {
+  await app.goto("/chats");
+  await app.getByText("Leo Martin", { exact: true }).hover();
+  await app.getByRole("button", { name: "Options for Leo Martin" }).click();
+  await app.getByRole("menuitem", { name: "Pin" }).click();
+  await expect.poll(() => backend.callsTo("setConversationFlags")).toEqual([{ conversation_id: chat(2), pinned: true }]);
+  await expect(app).toHaveURL(/\/chats$/);
+});

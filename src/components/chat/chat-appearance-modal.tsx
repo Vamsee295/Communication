@@ -1,12 +1,13 @@
-import { useDialog } from "@/hooks/use-dialog";
+import { Button,IconButton } from "@/components/ui/button";
+import { Dialog,DialogTitle } from "@/components/ui/dialog";
 import { useState } from "react";
-import { X, Palette, Check, Image as ImageIcon } from "lucide-react";
+import { X,Palette,Check,Image as ImageIcon } from "lucide-react";
 import {
-  CHAT_THEMES,
-  CHAT_WALLPAPERS,
-  type ChatThemeId,
-  type ChatWallpaperId,
-  type ChatAppearanceSettings,
+CHAT_THEMES,
+CHAT_WALLPAPERS,
+type ChatThemeId,
+type ChatWallpaperId,
+type ChatAppearanceSettings,
 } from "@/lib/chat-themes";
 
 interface ChatAppearanceModalProps {
@@ -16,7 +17,6 @@ interface ChatAppearanceModalProps {
 }
 
 export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAppearanceModalProps) {
-  const dialog = useDialog(onClose);
   const [selectedTheme, setSelectedTheme] = useState<ChatThemeId>(currentSettings?.themeId ?? "default");
   const [selectedWallpaper, setSelectedWallpaper] = useState<ChatWallpaperId>(currentSettings?.wallpaperId ?? "plain");
   const [opacity, setOpacity] = useState<number>(currentSettings?.wallpaperOpacity ?? 0.08);
@@ -31,15 +31,7 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
   };
 
   return (
-    <div
-      {...dialog}
-      className="fixed inset-0 z-50 outline-none flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md overflow-hidden rounded-t-3xl sm:rounded-2xl border-t sm:border border-border glass relative shadow-lg animate-in slide-in-from-bottom-6 duration-200 sm:animate-scale-in pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Dialog onClose={onClose} layout="sheet">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border/50 px-5 py-4">
           <div className="flex items-center gap-2">
@@ -47,17 +39,15 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
               <Palette className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-foreground">Chat theme</h3>
+              <DialogTitle>Chat theme</DialogTitle>
               <p className="text-xs text-muted-foreground">Only you see this</p>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton label="Close" size="sm"
             onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition"
           >
             <X className="h-4 w-4" />
-          </button>
+          </IconButton>
         </div>
 
         <div className="max-h-[70vh] overflow-y-auto p-5 flex flex-col gap-5">
@@ -165,23 +155,18 @@ export function ChatAppearanceModal({ currentSettings, onClose, onSave }: ChatAp
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/40">
-            <button
-              type="button"
+            <Button variant="quiet"
               onClick={onClose}
-              className="h-10 rounded-full px-4 text-xs font-semibold text-muted-foreground hover:bg-muted transition"
             >
               Cancel
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               onClick={handleApply}
-              className="flex h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground shadow hover:opacity-95 transition"
             >
               <Check className="h-3.5 w-3.5" /> Save
-            </button>
+            </Button>
           </div>
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 }

@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useState, useRef } from "react";
-import { X, ChevronLeft, ChevronRight, Download, ZoomIn, ZoomOut, Loader2 } from "lucide-react";
+import { Button,IconButton } from "@/components/ui/button";
+import React,{ useCallback,useEffect,useState,useRef } from "react";
+import { X,ChevronLeft,ChevronRight,Download,ZoomIn,ZoomOut,Loader2 } from "lucide-react";
 import type { Attachment } from "@/lib/domain/types";
 import { downloadAuthenticatedAttachment } from "@/lib/authenticated-media";
 
@@ -126,14 +127,12 @@ export function MediaViewerModal({
         className="flex shrink-0 items-center justify-between px-4 py-3 z-20 bg-gradient-to-b from-black/80 to-transparent"
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
+        <IconButton tone="overlay"
           onClick={onClose}
-          className="grid h-10 w-10 place-items-center rounded-full text-white/80 hover:text-white hover:bg-white/15 transition-colors active:scale-95"
-          aria-label="Close viewer"
+          label="Close viewer"
         >
           <X className="h-5 w-5" />
-        </button>
+        </IconButton>
 
         <div className="text-center px-2 min-w-0 flex-1">
           <p className="text-sm font-semibold text-white truncate max-w-xs sm:max-w-md mx-auto">
@@ -148,24 +147,20 @@ export function MediaViewerModal({
 
         <div className="flex items-center gap-1.5">
           {isImage && (
-            <button
-              type="button"
+            <IconButton tone="overlay"
               onClick={() => setZoomed((z) => !z)}
-              className="grid h-10 w-10 place-items-center rounded-full text-white/80 hover:text-white hover:bg-white/15 transition-colors active:scale-95"
-              aria-label={zoomed ? "Zoom out" : "Zoom in"}
+              label={zoomed ? "Zoom out" : "Zoom in"}
             >
               {zoomed ? <ZoomOut className="h-5 w-5" /> : <ZoomIn className="h-5 w-5" />}
-            </button>
+            </IconButton>
           )}
-          <button
-            type="button"
+          <IconButton tone="overlay"
             onClick={handleDownload}
             disabled={isDownloading}
-            className="grid h-10 w-10 place-items-center rounded-full text-white/80 hover:text-white hover:bg-white/15 transition-colors active:scale-95 disabled:opacity-50"
-            aria-label="Download media"
+            label="Download media"
           >
             {isDownloading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
-          </button>
+          </IconButton>
         </div>
       </div>
 
@@ -243,14 +238,13 @@ export function MediaViewerModal({
                 <p className="font-semibold text-white text-base leading-snug">{current.original_filename}</p>
                 <p className="text-xs text-white/60 mt-1">{formatBytes(current.file_size)}</p>
               </div>
-              <button
-                type="button"
+              <Button
                 onClick={handleDownload}
                 disabled={isDownloading}
-                className="mt-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90 transition-opacity"
+                className="mt-2"
               >
                 {isDownloading ? "Downloading…" : "Download file"}
-              </button>
+              </Button>
             </div>
           )}
 

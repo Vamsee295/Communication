@@ -1,5 +1,6 @@
+import { IconButton } from "@/components/ui/button";
 import { useState } from "react";
-import { GHOSTLINE_STICKER_PACKS, type Sticker, type StickerPack } from "@/lib/stickers";
+import { GHOSTLINE_STICKER_PACKS,type Sticker } from "@/lib/stickers";
 
 interface StickerPickerProps {
   onSelectSticker: (sticker: Sticker) => void;
@@ -39,12 +40,11 @@ export function StickerPicker({ onSelectSticker }: StickerPickerProps) {
       <div className="flex-1 overflow-y-auto p-3">
         <div className="grid grid-cols-4 gap-3">
           {activePack.stickers.map((sticker) => (
-            <button
+            <IconButton size="sm"
               key={sticker.id}
-              type="button"
               onClick={() => onSelectSticker(sticker)}
-              className="group relative flex aspect-square flex-col items-center justify-center rounded-2xl p-1.5 transition hover:bg-foreground/5 hover:scale-105 active:scale-95"
-              title={sticker.name}
+              className="relative"
+              label={sticker.name}
             >
               <img
                 src={sticker.url}
@@ -52,7 +52,7 @@ export function StickerPicker({ onSelectSticker }: StickerPickerProps) {
                 className="h-full w-full object-contain pointer-events-none"
                 loading="lazy"
               />
-            </button>
+            </IconButton>
           ))}
         </div>
       </div>

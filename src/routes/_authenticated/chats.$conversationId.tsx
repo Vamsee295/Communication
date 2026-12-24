@@ -1,8 +1,9 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, Fragment } from "react";
+import { IconButton,LinkButton } from "@/components/ui/button";
+import { createFileRoute,useNavigate } from "@tanstack/react-router";
+import { useEffect,useLayoutEffect,useMemo,useRef,useState,useCallback,Fragment } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { GroupInfoSheet, type GroupMember } from "@/components/group/group-info-sheet";
+import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
+import { GroupInfoSheet,type GroupMember } from "@/components/group/group-info-sheet";
 import { UserProfileSheet } from "@/components/chat/user-profile-sheet";
 import { MessageBubble } from "@/components/chat/message-bubble";
 import { PinnedMessagesPanel } from "@/components/chat/pinned-messages-panel";
@@ -10,70 +11,68 @@ import { CameraCaptureModal } from "@/components/chat/camera-capture-modal";
 import { type StagedFile } from "@/components/chat/media-preview-bar";
 import { MediaViewerModal } from "@/components/chat/media-viewer-modal";
 import {
-  Copy,
-  Forward,
-  Trash2,
-  Star,
-  X,
-  Search,
-  ChevronUp,
-  ChevronDown,
-  Moon,
-  Loader2,
+Copy,
+Forward,
+Trash2,
+Star,
+X,
+Search,
+ChevronUp,
+ChevronDown,
+Moon,
+Loader2,
 } from "lucide-react";
 import { getAuthenticatedAttachment } from "@/lib/authenticated-media";
 import { optimizeImageBeforeUpload } from "@/lib/image-optimizer";
 import type { Attachment } from "@/lib/domain/types";
 import {
-  sortMessagesChronologically,
-  oldestMessage,
-  dedupeMessages,
-  compareMessagesChronologically,
+sortMessagesChronologically,
+oldestMessage,
+dedupeMessages,
+compareMessagesChronologically,
 } from "@/lib/domain/message-ordering";
-import { ContactPickerModal, formatContactPayload } from "@/components/chat/contact-picker-modal";
-import { LocationPickerModal, formatLocationPayload } from "@/components/chat/location-picker-modal";
+import { ContactPickerModal,formatContactPayload } from "@/components/chat/contact-picker-modal";
+import { LocationPickerModal,formatLocationPayload } from "@/components/chat/location-picker-modal";
 import { ChatAppearanceModal } from "@/components/chat/chat-appearance-modal";
 import {
-  CHAT_THEMES,
-  CHAT_WALLPAPERS,
-  getConversationAppearance,
-  saveConversationAppearance,
-  type ChatAppearanceSettings,
+CHAT_THEMES,
+CHAT_WALLPAPERS,
+getConversationAppearance,
+saveConversationAppearance,
+type ChatAppearanceSettings,
 } from "@/lib/chat-themes";
 import {
-  getConversation,
-  listMessages,
-  sendMessage,
-  markRead,
-  listMyMessageReceipts,
-  hideMessageForMe,
-  deleteMessageForEveryone,
-  editMessage,
-  toggleReaction,
-  listReactions,
-  listPins,
-  pinMessage,
-  unpinMessage,
-  toggleStar,
-  listMyStarIds,
-  listConversations,
-  forwardMessages,
-  getMessagesByIds,
-  getMessageInfo,
-  searchMessagesInConversation,
-  leaveConversation,
-  clearConversationHistory,
-  deleteConversation,
-  finalizeVanishSession,
-  setConversationFlags,
-  blockContact,
-  startAttachmentUpload,
-  confirmAttachmentUpload,
-  getAttachmentAccessUrl,
-  sendAttachmentMessage,
-  type MessageRow,
-  type ChatProfile,
-  type ConversationSummary,
+getConversation,
+listMessages,
+sendMessage,
+markRead,
+listMyMessageReceipts,
+hideMessageForMe,
+deleteMessageForEveryone,
+editMessage,
+toggleReaction,
+listReactions,
+listPins,
+pinMessage,
+unpinMessage,
+toggleStar,
+listMyStarIds,
+listConversations,
+forwardMessages,
+getMessagesByIds,
+getMessageInfo,
+searchMessagesInConversation,
+leaveConversation,
+clearConversationHistory,
+deleteConversation,
+finalizeVanishSession,
+setConversationFlags,
+blockContact,
+startAttachmentUpload,
+confirmAttachmentUpload,
+getAttachmentAccessUrl,
+sendAttachmentMessage,
+type MessageRow,type ConversationSummary
 } from "@/lib/chat.functions";
 import { getMyProfile } from "@/lib/profile.functions";
 import { supabase } from "@/integrations/supabase/client";
@@ -86,13 +85,13 @@ import { EphemeralMessageBubble } from "@/components/chat/ephemeral-message-bubb
 import { ChatHeader } from "@/components/chat/conversation/chat-header";
 import { MessageComposer } from "@/components/chat/conversation/message-composer";
 import {
-  ConfirmDeleteDialog,
-  ConfirmDialog,
-  ContextMenu,
-  ForwardSheet,
-  InfoDialog,
-  TypingDot,
-  type MenuState,
+ConfirmDeleteDialog,
+ConfirmDialog,
+ContextMenu,
+ForwardSheet,
+InfoDialog,
+TypingDot,
+type MenuState,
 } from "@/components/chat/conversation/conversation-dialogs";
 
 export const Route = createFileRoute("/_authenticated/chats/$conversationId")({
@@ -1402,15 +1401,15 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
               {searchIdx + 1}/{searchHits.length}
             </span>
           )}
-          <button onClick={prevHit} className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10" aria-label="Prev">
+          <IconButton size="sm" onClick={prevHit} label="Prev">
             <ChevronUp className="h-4 w-4" />
-          </button>
-          <button onClick={nextHit} className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10" aria-label="Next">
+          </IconButton>
+          <IconButton size="sm" onClick={nextHit} label="Next">
             <ChevronDown className="h-4 w-4" />
-          </button>
-          <button onClick={() => setSearchOpen(false)} className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10" aria-label="Close">
+          </IconButton>
+          <IconButton size="sm" onClick={() => setSearchOpen(false)} label="Close">
             <X className="h-4 w-4" />
-          </button>
+          </IconButton>
         </div>
       )}
 
@@ -1437,18 +1436,17 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
 
       {selectMode && (
         <div className="relative z-20 flex items-center gap-2 border-b border-border bg-card px-3 py-2">
-          <button onClick={() => setSelected(new Set())} className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10">
+          <IconButton label="Close" size="sm" onClick={() => setSelected(new Set())}>
             <X className="h-4 w-4" />
-          </button>
+          </IconButton>
           <p className="flex-1 text-sm font-semibold">{selected.size} selected</p>
-          <button
+          <IconButton size="sm"
             onClick={() => setForwardFrom(Array.from(selected))}
-            className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10"
-            aria-label="Forward"
+            label="Forward"
           >
             <Forward className="h-4 w-4" />
-          </button>
-          <button
+          </IconButton>
+          <IconButton size="sm"
             onClick={async () => {
               await attempt(async () => {
                 // Toggling an already starred message would unstar it.
@@ -1459,12 +1457,11 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
               }, "Couldn't star those messages");
               qc.invalidateQueries({ queryKey: ["stars-in-conv", conversationId] });
             }}
-            className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10"
-            aria-label="Star"
+            label="Star"
           >
             <Star className="h-4 w-4" />
-          </button>
-          <button
+          </IconButton>
+          <IconButton size="sm"
             onClick={() => {
               const text = Array.from(selected)
                 .map((id) => messageById.get(id)?.body ?? "")
@@ -1473,21 +1470,19 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
               navigator.clipboard.writeText(text).then(() => showToast("Copied")).catch(() => {});
               setSelected(new Set());
             }}
-            className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10"
-            aria-label="Copy"
+            label="Copy"
           >
             <Copy className="h-4 w-4" />
-          </button>
-          <button
+          </IconButton>
+          <IconButton size="sm" tone="danger"
             onClick={() => {
               doDeleteForMe(Array.from(selected));
               setSelected(new Set());
             }}
-            className="grid h-8 w-8 place-items-center rounded-full text-destructive hover:bg-foreground/10"
-            aria-label="Delete"
+            label="Delete"
           >
             <Trash2 className="h-4 w-4" />
-          </button>
+          </IconButton>
         </div>
       )}
 
@@ -1506,7 +1501,7 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
           {messages.isError && rendered.length === 0 && (
             <li className="flex flex-1 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
               Couldn't load this chat.
-              <button onClick={() => messages.refetch()} className="font-semibold text-primary">Try again</button>
+              <LinkButton onClick={() => messages.refetch()}>Try again</LinkButton>
             </li>
           )}
           {loadingOlder && (

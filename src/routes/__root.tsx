@@ -1,14 +1,15 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { QueryClient,QueryClientProvider } from "@tanstack/react-query";
 import {
-  Outlet,
-  Link,
-  createRootRouteWithContext,
-  useRouter,
-  HeadContent,
-  Scripts,
+Outlet,
+Link,
+createRootRouteWithContext,
+useRouter,
+HeadContent,
+Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
-import { useTheme, THEME_BOOT_SCRIPT } from "@/hooks/use-theme";
+import { useEffect,type ReactNode } from "react";
+import { useTheme,THEME_BOOT_SCRIPT } from "@/hooks/use-theme";
 import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
@@ -57,12 +58,11 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
           Try again or head back home.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
+          <Button
             onClick={() => { router.invalidate(); reset(); }}
-            className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
           >
             Try again
-          </button>
+          </Button>
           <a href="/" className="rounded-full border border-border px-5 py-2.5 text-sm font-semibold">
             Go home
           </a>

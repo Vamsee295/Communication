@@ -1,60 +1,61 @@
-import { useDialog } from "@/hooks/use-dialog";
+import { SearchField } from "@/components/ui/field";
+import { Row } from "@/components/ui/row";
+import { Switch } from "@/components/ui/switch";
+import { Button,IconButton,LinkButton } from "@/components/ui/button";
+import { Dialog,DialogTitle } from "@/components/ui/dialog";
 import { PhotoPicker } from "@/components/photo-picker";
 import { UserAvatar } from "@/components/user-avatar";
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery,useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  addGroupMember,
-  removeGroupMember,
-  updateGroupMemberRole,
-  updateGroupTitle,
-  updateGroupDescription,
-  updateGroupAvatar,
-  getGroupPermissions,
-  setGroupPermissions,
-  listMemberRestrictions,
-  setMemberRestriction,
-  removeMemberRestriction,
-  createGroupInviteLink,
-  revokeGroupInviteLink,
-  listGroupInviteLinks,
-  listGroupAdminActions,
-  leaveConversation,
-  type ChatProfile,
-  type GroupAction,
-  type GroupAdminAction,
-  type GroupInviteLink,
-  type GroupMemberRole,
-  type GroupPermissions,
-  type MemberRestriction,
+addGroupMember,
+removeGroupMember,
+updateGroupMemberRole,
+updateGroupTitle,
+updateGroupDescription,
+updateGroupAvatar,
+getGroupPermissions,
+setGroupPermissions,
+listMemberRestrictions,
+setMemberRestriction,
+removeMemberRestriction,
+createGroupInviteLink,
+revokeGroupInviteLink,
+listGroupInviteLinks,
+listGroupAdminActions,
+leaveConversation,
+type ChatProfile,
+type GroupAction,
+type GroupAdminAction,
+type GroupInviteLink,
+type GroupMemberRole,
+type GroupPermissions,
+type MemberRestriction,
 } from "@/lib/chat.functions";
 import type { Attachment } from "@/lib/domain/types";
 import { listFriendships } from "@/lib/friendships.functions";
 import { toast } from "sonner";
 import {
-  X,
-  Pencil,
-  Check,
-  Loader2,
-  UserPlus,
-  UsersRound,
-  Trash2,
-  LogOut,
-  Shield,
-  Crown,
-  Lock,
-  Link as LinkIcon,
-  Copy,
-  History,
-  ArrowLeft,
-  ChevronRight,
-  Search,
-  UserMinus,
-  Ban,
-  Clock,
-  Sparkles,
+X,
+Pencil,
+Check,
+Loader2,
+UserPlus,
+UsersRound,
+Trash2,
+LogOut,
+Shield,
+Crown,
+Lock,
+Link as LinkIcon,
+Copy,
+History,
+ArrowLeft,UserMinus,
+Ban,
+Clock,
+Sparkles
 } from "lucide-react";
 import { canPerformGroupAction } from "@/lib/auth/group-permissions";
 import { SharedMediaGallery } from "@/components/chat/shared-media-gallery";
@@ -64,14 +65,14 @@ export type GroupMember = ChatProfile & { role: GroupMemberRole };
 type ViewMode = "overview" | "permissions" | "restrictions" | "links" | "actions" | "edit-restriction";
 
 const ACTION_LABELS: Record<GroupAction, { label: string; description: string }> = {
-  send_messages: { label: "Send Messages", description: "Allow members to send text messages" },
-  send_media: { label: "Send Photos & Videos", description: "Allow members to upload images and videos" },
-  send_files: { label: "Send Files & Docs", description: "Allow members to share attachments" },
-  send_voice: { label: "Send Voice Notes", description: "Allow members to record and send audio" },
-  send_links: { label: "Embed Links", description: "Allow members to send links with rich previews" },
-  create_polls: { label: "Create Polls", description: "Allow members to create and share polls" },
+  send_messages: { label: "Send messages", description: "Allow members to send text messages" },
+  send_media: { label: "Send photos and videos", description: "Allow members to upload images and videos" },
+  send_files: { label: "Send files", description: "Allow members to share attachments" },
+  send_voice: { label: "Send voice notes", description: "Allow members to record and send audio" },
+  send_links: { label: "Send links", description: "Allow members to send links with rich previews" },
+  create_polls: { label: "Create polls", description: "Allow members to create and share polls" },
   add_members: { label: "Add members", description: "Allow members to invite or add other users" },
-  pin_messages: { label: "Pin Messages", description: "Allow members to pin messages in the group" },
+  pin_messages: { label: "Pin messages", description: "Allow members to pin messages in the group" },
   change_group_info: { label: "Change group info", description: "Allow members to edit group name and bio" },
 };
 
@@ -98,7 +99,6 @@ export function GroupInfoSheet({
   onClose: () => void;
   onOpenMedia?: (attachmentId: string, allMedia: Attachment[]) => void;
 }) {
-  const dialog = useDialog(onClose);
   const qc = useQueryClient();
   const navigate = useNavigate();
 
@@ -440,35 +440,30 @@ export function GroupInfoSheet({
   };
 
   return (
-    <div {...dialog} className="outline-none fixed inset-0 z-50 flex justify-end bg-black/40 animate-fade-in" onClick={onClose}>
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full animate-panel-in flex-col overflow-hidden glass relative px-5 pb-4 pt-4 shadow-lg sm:max-w-[420px] border-l border-border"
-      >
+    <Dialog onClose={onClose} layout="side" className="px-5 pb-4 pt-4">
         {/* Top Header Bar */}
         <div className="flex items-center justify-between pb-3 border-b border-border/50">
           <div className="flex items-center gap-2">
             {currentView !== "overview" && (
-              <button
+              <IconButton size="sm"
                 onClick={() => setCurrentView("overview")}
-                className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted text-muted-foreground transition"
-                aria-label="Back"
+                label="Back"
               >
                 <ArrowLeft className="h-4 w-4" />
-              </button>
+              </IconButton>
             )}
-            <h3 className="text-lg font-semibold text-foreground">
+            <DialogTitle>
               {currentView === "overview" && "Group info"}
               {currentView === "permissions" && "Group permissions"}
               {currentView === "restrictions" && "Member exceptions"}
               {currentView === "links" && "Invite links"}
-              {currentView === "actions" && "Recent Admin Actions"}
-              {currentView === "edit-restriction" && "Edit Member Restriction"}
-            </h3>
+              {currentView === "actions" && "Recent actions"}
+              {currentView === "edit-restriction" && "Edit exception"}
+            </DialogTitle>
           </div>
-          <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted text-muted-foreground transition">
+          <IconButton label="Close" size="sm" onClick={onClose}>
             <X className="h-4 w-4" />
-          </button>
+          </IconButton>
         </div>
 
         {/* Scrollable View Area */}
@@ -528,13 +523,12 @@ export function GroupInfoSheet({
                   <div className="flex items-center justify-center gap-1.5 mb-1">
                     <h2 className="text-xl font-semibold tracking-tight text-foreground">{titleDraft}</h2>
                     {canEditInfo && (
-                      <button
+                      <IconButton size="sm"
                         onClick={() => setEditTitle(true)}
-                        className="grid h-7 w-7 place-items-center rounded-full hover:bg-muted text-muted-foreground hover:text-primary transition"
-                        aria-label="Edit group name" title="Edit group name"
+                        label="Edit group name"
                       >
                         <Pencil className="h-3.5 w-3.5" />
-                      </button>
+                      </IconButton>
                     )}
                   </div>
                 )}
@@ -552,10 +546,10 @@ export function GroupInfoSheet({
                       className="w-full rounded-xl border border-border bg-surface-2 p-2.5 text-xs outline-none focus:ring-2 focus:ring-primary/40 resize-none"
                     />
                     <div className="flex justify-end gap-2">
-                      <button onClick={() => setEditBio(false)} className="px-3 py-1 text-xs rounded-full border border-border">Cancel</button>
-                      <button onClick={saveBio} disabled={loading === "bio"} className="px-3 py-1 text-xs rounded-full bg-primary text-primary-foreground font-semibold">
+                      <Button variant="secondary" size="sm" onClick={() => setEditBio(false)}>Cancel</Button>
+                      <Button size="sm" onClick={saveBio} disabled={loading === "bio"}>
                         {loading === "bio" ? "Saving..." : "Save"}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ) : (
@@ -564,13 +558,12 @@ export function GroupInfoSheet({
                       {bioDraft ? bioDraft : <span className="italic">No group description yet</span>}
                     </p>
                     {canEditInfo && (
-                      <button
+                      <IconButton size="sm"
                         onClick={() => setEditBio(true)}
-                        className="grid h-6 w-6 place-items-center rounded-full hover:bg-muted text-muted-foreground hover:text-primary transition"
-                        aria-label="Edit description" title="Edit description"
+                        label="Edit description"
                       >
                         <Pencil className="h-3 w-3" />
-                      </button>
+                      </IconButton>
                     )}
                   </div>
                 )}
@@ -583,63 +576,13 @@ export function GroupInfoSheet({
               {/* Admin Management Navigation Rows */}
               {canManage && (
                 <div>
-                  <button
-                    onClick={() => setCurrentView("permissions")}
-                    className="flex w-full items-center justify-between rounded-xl py-3 pr-1 text-left hover:bg-foreground/5"
-                  >
-                    <div className="flex items-center gap-4">
-                      <Lock className="h-5 w-5 shrink-0 text-muted-foreground" />
-                      <div>
-                        <p className="text-[15px] text-foreground">Group permissions</p>
-                        <p className="text-xs text-muted-foreground">What members can do</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                  </button>
+                  <Row icon={Lock} label="Group permissions" hint={"What members can do"} onClick={() => setCurrentView("permissions")} />
 
-                  <button
-                    onClick={() => setCurrentView("restrictions")}
-                    className="flex w-full items-center justify-between rounded-xl py-3 pr-1 text-left hover:bg-foreground/5"
-                  >
-                    <div className="flex items-center gap-4">
-                      <Ban className="h-5 w-5 shrink-0 text-muted-foreground" />
-                      <div>
-                        <p className="text-[15px] text-foreground">Member exceptions</p>
-                        <p className="text-xs text-muted-foreground">
-                          {memberRestrictions.length} individual {memberRestrictions.length === 1 ? "restriction" : "restrictions"}
-                        </p>
-                      </div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                  </button>
+                  <Row icon={Ban} label="Member exceptions" hint={<>{memberRestrictions.length} individual {memberRestrictions.length === 1 ? "restriction" : "restrictions"}</>} onClick={() => setCurrentView("restrictions")} />
 
-                  <button
-                    onClick={() => setCurrentView("links")}
-                    className="flex w-full items-center justify-between rounded-xl py-3 pr-1 text-left hover:bg-foreground/5"
-                  >
-                    <div className="flex items-center gap-4">
-                      <LinkIcon className="h-5 w-5 shrink-0 text-muted-foreground" />
-                      <div>
-                        <p className="text-[15px] text-foreground">Invite links</p>
-                        <p className="text-xs text-muted-foreground">Links people can join with</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                  </button>
+                  <Row icon={LinkIcon} label="Invite links" hint={"Links people can join with"} onClick={() => setCurrentView("links")} />
 
-                  <button
-                    onClick={() => setCurrentView("actions")}
-                    className="flex w-full items-center justify-between rounded-xl py-3 pr-1 text-left hover:bg-foreground/5"
-                  >
-                    <div className="flex items-center gap-4">
-                      <History className="h-5 w-5 shrink-0 text-muted-foreground" />
-                      <div>
-                        <p className="text-[15px] text-foreground">Recent actions</p>
-                        <p className="text-xs text-muted-foreground">What admins changed</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                  </button>
+                  <Row icon={History} label="Recent actions" hint={"What admins changed"} onClick={() => setCurrentView("actions")} />
                 </div>
               )}
 
@@ -650,12 +593,12 @@ export function GroupInfoSheet({
                     Members ({members.length})
                   </h4>
                   {canPerformGroupAction(myRole, "add_members", groupPermissions) && !addMode && (
-                    <button
+                    <LinkButton
                       onClick={() => setAddMode(true)}
-                      className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                      className="text-xs"
                     >
                       <UserPlus className="h-3.5 w-3.5" /> Add member
-                    </button>
+                    </LinkButton>
                   )}
                 </div>
 
@@ -691,36 +634,28 @@ export function GroupInfoSheet({
                       </ul>
                     )}
                     <div className="flex gap-2 pt-1">
-                      <button
+                      <Button variant="secondary" size="sm"
                         onClick={() => {
                           setAddMode(false);
                           setPickedFriendId(null);
                         }}
-                        className="flex-1 h-8 rounded-xl border border-border text-xs font-semibold hover:bg-muted"
+                        className="flex-1"
                       >
                         Cancel
-                      </button>
-                      <button
+                      </Button>
+                      <Button size="sm"
                         onClick={addFriend}
                         disabled={!pickedFriendId || loading === "add"}
-                        className="flex-1 h-8 rounded-xl bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-40"
+                        className="flex-1"
                       >
                         {loading === "add" ? "Adding…" : "Add member"}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}
 
                 {/* Member Search Bar */}
-                <div className="relative">
-                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <input
-                    value={memberSearch}
-                    onChange={(e) => setMemberSearch(e.target.value)}
-                    placeholder="Search members..."
-                    className="w-full rounded-xl border border-border/60 bg-surface-2/40 pl-9 pr-3 py-2 text-xs outline-none focus:ring-1 focus:ring-primary/50"
-                  />
-                </div>
+                <SearchField value={memberSearch} onChange={setMemberSearch} placeholder="Search members" />
 
                 {/* Member List */}
                 <ul className="space-y-1">
@@ -775,41 +710,37 @@ export function GroupInfoSheet({
                               <>
                                 {/* Owner can promote/demote */}
                                 {isOwner && memberRole === "member" && (
-                                  <button
+                                  <IconButton size="sm"
                                     onClick={() => changeRole(m.id, "admin")}
-                                    className="p-1.5 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition text-xs"
-                                    aria-label="Promote to Admin" title="Promote to Admin"
+                                    label="Promote to Admin"
                                   >
                                     <Shield className="h-3.5 w-3.5" />
-                                  </button>
+                                  </IconButton>
                                 )}
                                 {isOwner && memberRole === "admin" && (
-                                  <button
+                                  <IconButton size="sm"
                                     onClick={() => changeRole(m.id, "member")}
-                                    className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition text-xs"
-                                    aria-label="Demote to Member" title="Demote to Member"
+                                    label="Demote to Member"
                                   >
                                     <UserMinus className="h-3.5 w-3.5" />
-                                  </button>
+                                  </IconButton>
                                 )}
 
                                 {/* Admin / Owner can set individual restrictions */}
-                                <button
+                                <IconButton size="sm"
                                   onClick={() => openRestrictionEditor(m)}
-                                  className="p-1.5 rounded-lg hover:bg-amber-500/10 text-muted-foreground hover:text-amber-600 transition"
-                                  aria-label="Restrict Permissions" title="Restrict Permissions"
+                                  label="Restrict Permissions"
                                 >
                                   <Ban className="h-3.5 w-3.5" />
-                                </button>
+                                </IconButton>
 
                                 {/* Remove Member */}
-                                <button
+                                <IconButton size="sm" tone="danger"
                                   onClick={() => setConfirmRemove(m.id)}
-                                  className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition"
-                                  aria-label="Remove Member" title="Remove Member"
+                                  label="Remove Member"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
-                                </button>
+                                </IconButton>
                               </>
                             )}
                           </div>
@@ -824,19 +755,19 @@ export function GroupInfoSheet({
                   <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 space-y-2">
                     <p className="text-xs font-semibold text-destructive">Remove this member from the group?</p>
                     <div className="flex gap-2">
-                      <button
+                      <Button variant="secondary" size="sm"
                         onClick={() => setConfirmRemove(null)}
-                        className="flex-1 h-8 rounded-lg border border-border text-xs font-semibold hover:bg-muted"
+                        className="flex-1"
                       >
                         Cancel
-                      </button>
-                      <button
+                      </Button>
+                      <Button variant="danger" size="sm"
                         onClick={() => removeMember(confirmRemove)}
                         disabled={loading === `remove-${confirmRemove}`}
-                        className="flex-1 h-8 rounded-lg bg-destructive text-destructive-foreground text-xs font-semibold"
+                        className="flex-1"
                       >
                         {loading === `remove-${confirmRemove}` ? "Removing..." : "Confirm Remove"}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -873,19 +804,19 @@ export function GroupInfoSheet({
                         : "Are you sure you want to leave this group?"}
                     </p>
                     <div className="flex gap-2">
-                      <button
+                      <Button variant="secondary" size="sm"
                         onClick={() => setConfirmLeave(false)}
-                        className="flex-1 h-8 rounded-lg border border-border text-xs font-semibold hover:bg-muted"
+                        className="flex-1"
                       >
                         Cancel
-                      </button>
-                      <button
+                      </Button>
+                      <Button variant="danger" size="sm"
                         onClick={leaveGroup}
                         disabled={loading === "leave"}
-                        className="flex-1 h-8 rounded-lg bg-destructive text-destructive-foreground text-xs font-semibold"
+                        className="flex-1"
                       >
                         {loading === "leave" ? "Leaving..." : "Leave group"}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -897,7 +828,7 @@ export function GroupInfoSheet({
           {currentView === "permissions" && (
             <div className="space-y-3">
               <p className="text-xs text-muted-foreground">
-                Define default permissions for standard group members. Group admins bypass these settings.
+                Choose what members can do. Admins can always do everything.
               </p>
 
               <div className="rounded-2xl border border-border/50 bg-surface-2/30 divide-y divide-border/30 overflow-hidden">
@@ -912,22 +843,12 @@ export function GroupInfoSheet({
                         <p className="text-sm font-semibold text-foreground">{info.label}</p>
                         <p className="text-[11px] text-muted-foreground">{info.description}</p>
                       </div>
-                      <button
-                        onClick={() => toggleGroupPermission(action, currentVal)}
+                      <Switch
+                        label={info.label}
+                        checked={currentVal}
                         disabled={isBusy || !canManage}
-                        className={[
-                          "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-                          currentVal ? "bg-primary" : "bg-muted-foreground/30",
-                          !canManage ? "opacity-50 cursor-not-allowed" : "",
-                        ].join(" ")}
-                      >
-                        <span
-                          className={[
-                            "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
-                            currentVal ? "translate-x-5" : "translate-x-0",
-                          ].join(" ")}
-                        />
-                      </button>
+                        onChange={() => toggleGroupPermission(action, currentVal)}
+                      />
                     </div>
                   );
                 })}
@@ -983,21 +904,19 @@ export function GroupInfoSheet({
                           </div>
                           <div className="flex items-center gap-1">
                             {targetMember && (
-                              <button
+                              <Button variant="secondary" size="sm"
                                 onClick={() => openRestrictionEditor(targetMember)}
-                                className="px-2.5 py-1 text-xs rounded-lg border border-border hover:bg-muted font-medium"
                               >
                                 Edit
-                              </button>
+                              </Button>
                             )}
-                            <button
+                            <IconButton size="sm" tone="danger"
                               onClick={() => removeRestriction(res.user_id)}
                               disabled={loading === `remove-res-${res.user_id}`}
-                              className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg hover:bg-destructive/10"
-                              aria-label="Remove restriction" title="Remove restriction"
+                              label="Remove restriction"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                            </IconButton>
                           </div>
                         </div>
 
@@ -1073,44 +992,30 @@ export function GroupInfoSheet({
                       <div className="min-w-0 pr-3">
                         <p className="text-xs font-semibold text-foreground">{info.label}</p>
                       </div>
-                      <button
-                        onClick={() =>
-                          setRestrictionDraft((prev) => ({
-                            ...prev,
-                            [action]: !allows,
-                          }))
-                        }
-                        className={[
-                          "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-                          allows ? "bg-primary" : "bg-destructive/70",
-                        ].join(" ")}
-                      >
-                        <span
-                          className={[
-                            "pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
-                            allows ? "translate-x-4" : "translate-x-0",
-                          ].join(" ")}
-                        />
-                      </button>
+                      <Switch
+                        label={info.label}
+                        checked={allows}
+                        onChange={(on) => setRestrictionDraft((prev) => ({ ...prev, [action]: on }))}
+                      />
                     </div>
                   );
                 })}
               </div>
 
               <div className="flex gap-2 pt-2">
-                <button
+                <Button variant="secondary" size="sm"
                   onClick={() => setCurrentView("restrictions")}
-                  className="flex-1 h-9 rounded-xl border border-border text-xs font-semibold hover:bg-muted"
+                  className="flex-1"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button size="sm"
                   onClick={saveMemberRestriction}
                   disabled={loading === "save-restriction"}
-                  className="flex-1 h-9 rounded-xl bg-primary text-primary-foreground text-xs font-semibold shadow"
+                  className="flex-1"
                 >
                   {loading === "save-restriction" ? "Saving..." : "Apply Restrictions"}
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -1121,13 +1026,13 @@ export function GroupInfoSheet({
               <div className="flex items-center justify-between">
                 <p className="text-xs text-muted-foreground">Anyone with an active link can join this group.</p>
                 {canManage && (
-                  <button
+                  <LinkButton
                     onClick={createInviteLink}
                     disabled={loading === "create-link"}
-                    className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                    className="text-xs"
                   >
                     <Sparkles className="h-3 w-3" /> Create link
-                  </button>
+                  </LinkButton>
                 )}
               </div>
 
@@ -1135,12 +1040,12 @@ export function GroupInfoSheet({
                 <div className="text-center py-8 px-4 rounded-2xl bg-surface-2/20 border border-dashed border-border/60">
                   <LinkIcon className="h-8 w-8 mx-auto text-muted-foreground/50 mb-2" />
                   <p className="text-sm font-semibold text-foreground">No active invite links</p>
-                  <button
+                  <Button size="sm"
                     onClick={createInviteLink}
-                    className="mt-3 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold shadow"
+                    className="mt-3"
                   >
                     Create First Invite Link
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <ul className="space-y-2">
@@ -1166,13 +1071,12 @@ export function GroupInfoSheet({
                               >
                                 <Copy className="h-3 w-3" /> Copy
                               </button>
-                              <button
+                              <Button variant="quiet-danger" size="sm"
                                 onClick={() => revokeInviteLink(link.id)}
                                 disabled={loading === `revoke-${link.id}`}
-                                className="px-2.5 py-1 rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 text-xs font-semibold"
                               >
                                 Revoke
-                              </button>
+                              </Button>
                             </div>
                           )}
                         </div>
@@ -1240,7 +1144,6 @@ export function GroupInfoSheet({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 }

@@ -1,6 +1,8 @@
-import { useDialog } from "@/hooks/use-dialog";
-import { useState, useEffect } from "react";
-import { X, MapPin, Send, Loader2, Navigation, AlertCircle } from "lucide-react";
+import { DialogHeader } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { useState,useEffect } from "react";
+import { MapPin,Send,Loader2,Navigation,AlertCircle } from "lucide-react";
 
 interface LocationPickerModalProps {
   onClose: () => void;
@@ -8,7 +10,6 @@ interface LocationPickerModalProps {
 }
 
 export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerModalProps) {
-  const dialog = useDialog(onClose);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
@@ -58,34 +59,8 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
   };
 
   return (
-    <div
-      {...dialog}
-      className="fixed inset-0 z-50 outline-none flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-sm overflow-hidden rounded-t-3xl sm:rounded-2xl border-t sm:border border-border glass relative shadow-lg animate-in slide-in-from-bottom-6 duration-200 sm:animate-scale-in pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-border/50 px-5 py-4">
-          <div className="flex items-center gap-2">
-            <div className="grid h-8 w-8 place-items-center rounded-xl bg-primary/10 text-primary">
-              <MapPin className="h-4 w-4" />
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-foreground">Share Location</h3>
-              <p className="text-xs text-muted-foreground">Send your current coordinates</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+    <Dialog onClose={onClose} layout="sheet">
+        <DialogHeader title="Share your location" onClose={onClose} />
 
         {/* Content */}
         <div className="p-5 flex flex-col gap-4">
@@ -136,18 +111,16 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
                 />
               </div>
 
-              <button
-                type="button"
+              <Button size="lg"
                 onClick={handleSend}
-                className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-xs font-semibold text-primary-foreground shadow hover:opacity-95 transition active:scale-[0.99]"
+                className="mt-2 w-full"
               >
                 <Send className="h-4 w-4" /> Send Location
-              </button>
+              </Button>
             </div>
           ) : null}
         </div>
-      </div>
-    </div>
+      </Dialog>
   );
 }
 

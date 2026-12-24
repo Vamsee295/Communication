@@ -1,18 +1,18 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useRef, useState, useEffect, useCallback } from "react";
+import { SearchField } from "@/components/ui/field";
+import { Button,IconButton,LinkButton } from "@/components/ui/button";
+import { createFileRoute,Link } from "@tanstack/react-router";
+import { useMemo,useRef,useState,useEffect,useCallback } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
 import {
-  Phone,
-  PhoneIncoming,
-  PhoneOutgoing,
-  PhoneMissed,
-  Video,
-  Search,
-  X,
-  Trash2,
-  CheckCircle2,
-  Circle,
+Phone,
+PhoneIncoming,
+PhoneOutgoing,
+PhoneMissed,
+Video,X,
+Trash2,
+CheckCircle2,
+Circle
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
@@ -21,11 +21,11 @@ import { LoadState } from "@/components/load-state";
 import { UserAvatar } from "@/components/user-avatar";
 import { groupCalls } from "@/lib/call-groups";
 import {
-  listCalls,
-  deleteCallFromHistory,
-  deleteCallsFromHistory,
-  clearCallHistory,
-  type CallHistoryItem,
+listCalls,
+deleteCallFromHistory,
+deleteCallsFromHistory,
+clearCallHistory,
+type CallHistoryItem,
 } from "@/lib/calls.functions";
 import { listConversations } from "@/lib/chat.functions";
 import { useCalls } from "@/components/calls/call-provider";
@@ -356,7 +356,7 @@ function CallsPage() {
             <div className="flex items-center justify-between gap-3">
               <h1 className="font-semibold tracking-tight text-[22px] text-foreground">Calls</h1>
               {allCalls.length > 0 && (
-                <button
+                <Button variant="quiet" size="sm"
                   onClick={() =>
                     setConfirmModal({
                       type: "clear",
@@ -368,57 +368,38 @@ function CallsPage() {
                   }
                   title="Clear all call history"
                   aria-label="Clear all call history"
-                  className="press flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Clear all</span>
-                </button>
+                </Button>
               )}
             </div>
 
-            <div className="mt-2 flex h-10 items-center gap-3 rounded-full bg-surface-2 px-4 focus-within:ring-2 focus-within:ring-primary">
-              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search calls"
-                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-              />
-              {q && (
-                <button
-                  onClick={() => setQ("")}
-                  aria-label="Clear"
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
+            <SearchField className="mt-2" value={q} onChange={setQ} placeholder="Search calls" />
           </header>
         ) : (
           /* Selection Mode Sticky Toolbar */
           <header className="sticky top-2 z-30 flex h-12 items-center justify-between gap-2 rounded-full bg-accent px-2 text-accent-foreground shadow-sm">
             <div className="flex items-center gap-2.5">
-              <button
+              <IconButton size="sm"
                 onClick={cancelSelection}
-                className="grid h-8 w-8 place-items-center rounded-full transition hover:bg-foreground/10"
-                aria-label="Cancel selection"
+                label="Cancel selection"
               >
                 <X className="h-4 w-4 text-foreground" />
-              </button>
+              </IconButton>
               <span className="text-sm font-semibold text-foreground">
                 {selectedIds.size} selected
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <button
+              <LinkButton
                 onClick={selectAllCalls}
-                className="rounded-lg px-2.5 py-1 text-xs font-medium text-primary hover:underline"
+                className="text-xs"
               >
                 Select all
-              </button>
-              <button
+              </LinkButton>
+              <Button variant="danger" size="sm"
                 onClick={() => {
                   if (selectedIds.size === 0) return;
                   setConfirmModal({
@@ -433,12 +414,11 @@ function CallsPage() {
                   });
                 }}
                 disabled={selectedIds.size === 0 || deleteBulk.isPending}
-                className="press flex items-center gap-1.5 rounded-xl bg-destructive px-3.5 py-1.5 text-xs font-semibold text-destructive-foreground shadow-sm transition hover:bg-destructive/90 disabled:opacity-50"
                 aria-label="Delete selected calls"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Delete</span>
-              </button>
+              </Button>
             </div>
           </header>
         )}
@@ -562,28 +542,24 @@ function CallsPage() {
                     {/* Actions in normal mode */}
                     {!isSelectionMode && (
                       <div className="flex shrink-0 items-center gap-1">
-                        <button
+                        <IconButton tone="accent"
                           onClick={(e) => {
                             e.stopPropagation();
                             ring(c, "voice");
                           }}
-                          className="grid h-10 w-10 place-items-center rounded-full text-primary hover:bg-accent"
-                          aria-label={`Voice call ${name}`}
-                          title="Voice call"
+                          label={`Voice call ${name}`}
                         >
                           <Phone className="h-5 w-5" />
-                        </button>
-                        <button
+                        </IconButton>
+                        <IconButton tone="accent"
                           onClick={(e) => {
                             e.stopPropagation();
                             ring(c, "video");
                           }}
-                          className="grid h-10 w-10 place-items-center rounded-full text-primary hover:bg-accent"
-                          aria-label={`Video call ${name}`}
-                          title="Video call"
+                          label={`Video call ${name}`}
                         >
                           <Video className="h-5 w-5" />
-                        </button>
+                        </IconButton>
                       </div>
                     )}
                   </li>

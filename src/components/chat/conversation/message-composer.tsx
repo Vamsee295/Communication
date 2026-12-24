@@ -1,8 +1,9 @@
-import { useEffect, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
-import { Loader2, Mic, Moon, Pencil, Plus, Reply, Send, Smile, X } from "lucide-react";
+import { Button,IconButton } from "@/components/ui/button";
+import { useEffect,useState,type Dispatch,type RefObject,type SetStateAction } from "react";
+import { Loader2,Mic,Moon,Pencil,Plus,Reply,Send,Smile,X } from "lucide-react";
 import { AttachmentActionMenu } from "@/components/chat/attachment-action-menu";
 import { EmojiPickerPopover } from "@/components/chat/emoji-picker-popover";
-import { MediaPreviewBar, type StagedFile } from "@/components/chat/media-preview-bar";
+import { MediaPreviewBar,type StagedFile } from "@/components/chat/media-preview-bar";
 import { VoiceRecorder } from "@/components/chat/voice-recorder";
 import { formatGifPayload } from "@/components/chat/gif-picker";
 import { formatStickerPayload } from "@/lib/stickers";
@@ -128,14 +129,12 @@ export function MessageComposer({
               </p>
               <p className="truncate text-sm text-muted-foreground">{(editing ?? replyTo)?.body}</p>
             </div>
-            <button
-              type="button"
+            <IconButton size="sm"
               onClick={() => { setReplyTo(null); setEditing(null); setText(""); }}
-              aria-label="Cancel"
-              className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10"
+              label="Cancel"
             >
               <X className="h-3.5 w-3.5" />
-            </button>
+            </IconButton>
           </div>
         )}
         {/* Staged media preview bar */}
@@ -171,14 +170,12 @@ export function MessageComposer({
             <div className="flex min-w-0 flex-1 items-end rounded-3xl glass relative border border-foreground/10">
             {!editing && (
               <div className="relative shrink-0 self-end pb-1 pl-1">
-                <button
-                  type="button"
+                <IconButton
                   onClick={() => { setShowAttachMenu((v) => !v); setShowEmojiPicker(false); }}
-                  className="grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-foreground/5"
-                  aria-label="Attach file"
+                  label="Attach file"
                 >
                   <Plus className="h-6 w-6" />
-                </button>
+                </IconButton>
                 {showAttachMenu && (
                   <AttachmentActionMenu
                     onClose={() => setShowAttachMenu(false)}
@@ -237,14 +234,12 @@ export function MessageComposer({
               />
               {!vanishActive && (
                 <div className="relative shrink-0 self-end pb-1 pr-1">
-                  <button
-                    type="button"
+                  <IconButton
                     onClick={() => { setShowEmojiPicker((v) => !v); setShowAttachMenu(false); }}
-                    className="grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-foreground/5"
-                    aria-label="Emoji"
+                    label="Emoji"
                   >
                     <Smile className="h-[22px] w-[22px]" />
-                  </button>
+                  </IconButton>
                   {showEmojiPicker && (
                     <EmojiPickerPopover
                       onSelectEmoji={(emoji) => {
@@ -264,23 +259,20 @@ export function MessageComposer({
               )}
             </div>
             {(text.trim() || stagedFiles.length > 0 || editing) ? (
-              <button
+              <Button size="lg"
                 type="submit"
                 disabled={isSendingAttachment || (!text.trim() && stagedFiles.length === 0 && !editing) || (!vanishActive && isBusy)}
-                className="press grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm disabled:opacity-50"
                 aria-label={editing ? "Save" : vanishActive ? "Send vanish message" : "Send"}
               >
                 {isSendingAttachment ? <Loader2 className="h-4 w-4 animate-spin" /> : vanishActive ? <Moon className="h-4 w-4" /> : <Send className="h-5 w-5" />}
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
+              <IconButton size="lg"
                 onClick={() => { setShowVoiceRecorder(true); setShowAttachMenu(false); setShowEmojiPicker(false); }}
-                className="press grid h-12 w-12 shrink-0 place-items-center rounded-full text-foreground/70 hover:bg-foreground/5"
-                aria-label="Voice message"
+                label="Voice message"
               >
                 <Mic className="h-5 w-5" />
-              </button>
+              </IconButton>
             )}
           </div>
         )}

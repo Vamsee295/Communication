@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { LinkButton } from "@/components/ui/button";
+import { createFileRoute,Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { AuthCard, AuthField, AuthSubmit } from "@/components/auth-card";
+import { AuthCard,AuthField,AuthSubmit } from "@/components/auth-card";
 import { authService } from "@/lib/auth/session";
 
 export const Route = createFileRoute("/forgot-password")({
@@ -54,9 +55,9 @@ function ForgotPasswordPage() {
       >
         <p className="text-center text-sm text-muted-foreground">
           Nothing after a few minutes? Check your spam folder, or{" "}
-          <button onClick={() => setSentTo(null)} className="font-semibold text-primary hover:underline">
+          <LinkButton onClick={() => setSentTo(null)}>
             try again
-          </button>
+          </LinkButton>
           .
         </p>
         {backLink}

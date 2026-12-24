@@ -1,32 +1,33 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Button,IconButton,LinkButton } from "@/components/ui/button";
+import { createFileRoute,Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
 import {
-  ChevronDown,
-  ArrowLeft,
-  Smartphone,
-  Laptop,
-  Tablet,
-  Monitor,
-  Trash2,
-  CheckCircle2,
-  Circle,
-  X,
-  ShieldCheck,
+ChevronDown,
+ArrowLeft,
+Smartphone,
+Laptop,
+Tablet,
+Monitor,
+Trash2,
+CheckCircle2,
+Circle,
+X,
+ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
 import { LoadState } from "@/components/load-state";
 import {
-  listDevices,
-  revokeDevice,
-  deleteDevice,
-  deleteDevices,
-  clearRevokedDevices,
+listDevices,
+revokeDevice,
+deleteDevice,
+deleteDevices,
+clearRevokedDevices,
 } from "@/lib/devices.functions";
 import { getDeviceKey } from "@/lib/device-key";
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useEffect,useMemo,useRef,useState,useCallback } from "react";
 import type { Device } from "@/lib/domain/types";
 
 export const Route = createFileRoute("/_authenticated/devices")({
@@ -406,7 +407,7 @@ function DevicesPage() {
             </div>
 
             {revokedDevices.length > 0 && (
-              <button
+              <Button variant="quiet" size="sm"
                 onClick={() =>
                   setConfirmModal({
                     type: "clear",
@@ -418,37 +419,35 @@ function DevicesPage() {
                 }
                 title="Clear all revoked devices"
                 aria-label="Clear all revoked devices"
-                className="press flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Clear signed out</span>
-              </button>
+              </Button>
             )}
           </header>
         ) : (
           /* Active Selection Mode Sticky Toolbar */
           <header className="sticky top-2 z-30 flex h-12 items-center justify-between gap-2 rounded-full bg-accent px-2 text-accent-foreground shadow-sm">
             <div className="flex items-center gap-2.5">
-              <button
+              <IconButton size="sm"
                 onClick={cancelSelection}
-                className="grid h-8 w-8 place-items-center rounded-full transition hover:bg-foreground/10"
-                aria-label="Cancel selection"
+                label="Cancel selection"
               >
                 <X className="h-4 w-4 text-foreground" />
-              </button>
+              </IconButton>
               <span className="text-sm font-semibold text-foreground">
                 {selectedIds.size} selected
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <button
+              <LinkButton
                 onClick={selectAllRevoked}
-                className="rounded-lg px-2.5 py-1 text-xs font-medium text-primary hover:underline"
+                className="text-xs"
               >
                 Select all
-              </button>
-              <button
+              </LinkButton>
+              <Button variant="danger" size="sm"
                 onClick={() => {
                   if (selectedIds.size === 0) return;
                   setConfirmModal({
@@ -463,12 +462,11 @@ function DevicesPage() {
                   });
                 }}
                 disabled={selectedIds.size === 0 || deleteBulk.isPending}
-                className="press flex items-center gap-1.5 rounded-xl bg-destructive px-3.5 py-1.5 text-xs font-semibold text-destructive-foreground shadow-sm transition hover:bg-destructive/90 disabled:opacity-50"
                 aria-label="Delete selected devices"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Delete</span>
-              </button>
+              </Button>
             </div>
           </header>
         )}
@@ -518,14 +516,13 @@ function DevicesPage() {
                     </div>
 
                     {!isThis && (
-                      <button
+                      <Button variant="quiet-danger" size="sm"
                         onClick={() => revoke.mutate(d.id)}
                         disabled={revoke.isPending}
-                        className="rounded-full transition active:scale-95 shrink-0 bg-surface-2 px-3 py-1.5 font-semibold text-[13px] text-destructive hover:bg-destructive hover:text-destructive-foreground"
                         aria-label={`Sign out ${d.device_name}`}
                       >
                         Sign out
-                      </button>
+                      </Button>
                     )}
                   </li>
                 );
@@ -628,7 +625,7 @@ function DevicesPage() {
                         <span className="text-xs font-medium text-muted-foreground/70 bg-muted/40 px-2 py-0.5 rounded-md">
                           Revoked
                         </span>
-                        <button
+                        <IconButton size="sm" tone="danger"
                           onClick={(e) => {
                             e.stopPropagation();
                             setConfirmModal({
@@ -640,12 +637,10 @@ function DevicesPage() {
                               deviceId: d.id,
                             });
                           }}
-                          className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground/60 transition hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-destructive focus-visible:outline-none"
-                          title="Delete device"
-                          aria-label="Delete device"
+                          label="Delete device"
                         >
                           <Trash2 className="h-4 w-4" />
-                        </button>
+                        </IconButton>
                       </div>
                     )}
                   </li>

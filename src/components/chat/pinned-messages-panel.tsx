@@ -1,6 +1,8 @@
-import React, { useCallback } from "react";
-import { X, Pin, PinOff, ChevronUp, ChevronDown } from "lucide-react";
-import type { MessageRow, PinRow } from "@/lib/chat.functions";
+import { Dialog,DialogHeader } from "@/components/ui/dialog";
+import { IconButton } from "@/components/ui/button";
+import React,{ useCallback } from "react";
+import { X,Pin,PinOff,ChevronUp,ChevronDown } from "lucide-react";
+import type { MessageRow,PinRow } from "@/lib/chat.functions";
 
 interface PinnedMessagesPanelProps {
   pins: PinRow[];
@@ -86,70 +88,39 @@ export function PinnedMessagesPanel({
         <div className="flex shrink-0 items-center gap-0.5 pr-1.5">
           {total > 1 && (
             <>
-              <button
+              <IconButton size="sm"
                 onClick={goPrev}
-                className="grid h-7 w-7 place-items-center rounded-full hover:bg-foreground/10 transition-colors"
-                aria-label="Previous pinned message"
+                label="Previous pinned message"
               >
                 <ChevronUp className="h-3.5 w-3.5" />
-              </button>
-              <button
+              </IconButton>
+              <IconButton size="sm"
                 onClick={goNext}
-                className="grid h-7 w-7 place-items-center rounded-full hover:bg-foreground/10 transition-colors"
-                aria-label="Next pinned message"
+                label="Next pinned message"
               >
                 <ChevronDown className="h-3.5 w-3.5" />
-              </button>
+              </IconButton>
             </>
           )}
-          <button
+          <IconButton size="sm"
             onClick={(e) => { e.stopPropagation(); onOpenPanel(); }}
-            className="grid h-7 w-7 place-items-center rounded-full hover:bg-foreground/10 transition-colors"
-            aria-label="View all pinned messages"
+            label="View all pinned messages"
           >
             <Pin className="h-3.5 w-3.5 text-muted-foreground" />
-          </button>
-          <button
+          </IconButton>
+          <IconButton size="sm"
             onClick={(e) => { e.stopPropagation(); onCollapse(); }}
-            className="grid h-7 w-7 place-items-center rounded-full hover:bg-foreground/10 transition-colors"
-            aria-label="Hide pinned banner"
+            label="Hide pinned banner"
           >
             <X className="h-3.5 w-3.5 text-muted-foreground" />
-          </button>
+          </IconButton>
         </div>
       </div>
 
       {/* Full panel overlay */}
       {isPanelOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
-          onClick={onOpenPanel}
-        >
-          {/* Backdrop */}
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
-
-          {/* Panel */}
-          <div
-            className="relative z-10 w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-surface border border-border shadow-lg max-h-[70vh] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Panel header */}
-            <div className="flex items-center gap-2 border-b border-border px-4 py-3 shrink-0">
-              <Pin className="h-4 w-4 text-primary shrink-0" />
-              <h2 className="flex-1 font-semibold text-sm text-foreground">
-                Pinned messages
-                <span className="ml-2 text-xs font-normal text-muted-foreground">
-                  {total} {total === 1 ? "message" : "messages"}
-                </span>
-              </h2>
-              <button
-                onClick={onOpenPanel}
-                className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10 transition-colors"
-                aria-label="Close pinned messages panel"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+        <Dialog onClose={onOpenPanel} className="max-h-[70vh]">
+            <DialogHeader title="Pinned messages" onClose={onOpenPanel} />
 
             {/* Pin list */}
             <ul className="overflow-y-auto flex-1 divide-y divide-border">
@@ -197,20 +168,19 @@ export function PinnedMessagesPanel({
                       </button>
 
                       {/* Unpin button */}
-                      <button
+                      <IconButton size="sm" tone="danger"
                         onClick={() => onUnpin(pin.message_id)}
-                        className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted-foreground opacity-0 group-hover:opacity-100 transition-all hover:bg-destructive/10 hover:text-destructive"
-                        aria-label={`Unpin message ${idx + 1}`}
+                        className="mt-0.5 opacity-0 group-hover:opacity-100"
+                        label={`Unpin message ${idx + 1}`}
                       >
                         <PinOff className="h-3.5 w-3.5" />
-                      </button>
+                      </IconButton>
                     </div>
                   </li>
                 );
               })}
             </ul>
-          </div>
-        </div>
+        </Dialog>
       )}
     </>
   );

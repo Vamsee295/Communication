@@ -1,28 +1,30 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, useRef } from "react";
+import { Field } from "@/components/ui/field";
+import { Button,IconButton } from "@/components/ui/button";
+import { createFileRoute,useNavigate } from "@tanstack/react-router";
+import { useEffect,useState,useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
 import {
-  Check,
-  CheckCircle2,
-  Loader2,
-  LogOut,
-  Save,
-  XCircle,
+Check,
+CheckCircle2,
+Loader2,
+LogOut,
+Save,
+XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PhotoPicker } from "@/components/photo-picker";
-import { AppShell, PageFrame } from "@/components/app-shell";
+import { AppShell,PageFrame } from "@/components/app-shell";
 import {
-  getMyProfile,
-  updateProfile,
-  checkUsernameAvailability,
-  setMyPhoto,
+getMyProfile,
+updateProfile,
+checkUsernameAvailability,
+setMyPhoto,
 } from "@/lib/profile.functions";
 import { authService } from "@/lib/auth/session";
 import { rotateDeviceKey } from "@/lib/device-key";
 import { clearMediaCache } from "@/lib/authenticated-media";
-import { normalizeUsername, validateUsername } from "@/lib/username";
+import { normalizeUsername,validateUsername } from "@/lib/username";
 import type { UsernameAvailabilityResult } from "@/lib/repositories/ports";
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -213,14 +215,12 @@ function ProfilePage() {
        
         back="/settings"
         actions={
-          <button
+          <IconButton tone="danger"
             onClick={signOut}
-            className="grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-surface-2 hover:text-destructive"
-            aria-label="Sign out"
-            title="Sign out"
+            label="Sign out"
           >
             <LogOut className="h-4 w-4" />
-          </button>
+          </IconButton>
         }
       >
 
@@ -245,18 +245,14 @@ function ProfilePage() {
         {/* Profile Editing Form */}
         <div className="mt-8 grid gap-5">
           {/* Display Name */}
-          <div className="grid gap-1.5">
-            <label className="text-sm font-medium text-muted-foreground">
-              Name
-            </label>
-            <input
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              maxLength={60}
-              placeholder="Your name"
-              className="h-12 rounded-xl border border-input bg-card px-4 text-base outline-none focus:border-primary transition"
-            />
-          </div>
+          <Field
+            id="profile-name"
+            label="Name"
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            maxLength={60}
+            placeholder="Your name"
+          />
 
           {/* Username Field with Live Availability */}
           <div className="grid gap-1.5">
@@ -365,10 +361,10 @@ function ProfilePage() {
           </div>
 
           {/* Save Button */}
-          <button
+          <Button size="lg"
             onClick={() => save.mutate()}
             disabled={isSaveDisabled}
-            className="rounded-full transition active:scale-95 font-semibold mt-1 flex h-12 items-center justify-center gap-2 bg-primary text-base text-primary-foreground disabled:opacity-50 disabled:pointer-events-none active:scale-[0.99]"
+            className="mt-1"
           >
             {save.isPending ? (
               <>
@@ -379,7 +375,7 @@ function ProfilePage() {
                 <Save className="h-4 w-4" /> Save changes
               </>
             )}
-          </button>
+          </Button>
         </div>
 
       </PageFrame>

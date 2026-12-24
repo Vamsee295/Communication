@@ -1,3 +1,4 @@
+import { LinkButton } from "@/components/ui/button";
 import type { ReactNode } from "react";
 
 /** Shows a skeleton while loading and a retry when loading failed, so "empty" only ever means empty. */
@@ -27,9 +28,9 @@ export function LoadState({
     return (
       <div className="py-14 text-center text-sm text-muted-foreground">
         <p>Couldn't load this. Check your connection.</p>
-        <button onClick={() => query.refetch()} className="mt-2 font-semibold text-primary">
+        <LinkButton onClick={() => query.refetch()} className="mt-2">
           Try again
-        </button>
+        </LinkButton>
       </div>
     );
   }

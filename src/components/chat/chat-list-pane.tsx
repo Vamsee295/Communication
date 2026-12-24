@@ -1,25 +1,26 @@
-import { useDialog } from "@/hooks/use-dialog";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Menu,type MenuItem } from "@/components/ui/menu";
+import { SearchField } from "@/components/ui/field";
+import { Button,IconButton,LinkButton } from "@/components/ui/button";
+import { Dialog,DialogTitle } from "@/components/ui/dialog";
+import { Link,useNavigate,useRouterState } from "@tanstack/react-router";
+import { useEffect,useMemo,useRef,useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
 import {
-  UserPlus,
-  UsersRound,
-  Search,
-  X,
-  MoreVertical,
-  Pin,
-  PinOff,
-  Bell,
-  BellOff,
-  Archive,
-  ArchiveRestore,
-  Trash2,
-  ShieldBan,
-  MailOpen,
-  ArrowLeft,
-  Check,
+UserPlus,
+UsersRound,X,
+MoreVertical,
+Pin,
+PinOff,
+Bell,
+BellOff,
+Archive,
+ArchiveRestore,
+Trash2,
+ShieldBan,
+MailOpen,
+ArrowLeft,
+Check
 } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/user-avatar";
@@ -27,19 +28,19 @@ import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialo
 import { registerDevice } from "@/lib/devices.functions";
 import { getMyProfile } from "@/lib/profile.functions";
 import {
-  listConversations,
-  createGroupConversation,
-  searchMessagesGlobal,
-  setConversationFlags,
-  markConversationUnread,
-  leaveConversation,
-  deleteConversation,
-  blockContact,
-  markRead,
-  type ConversationSummary,
+listConversations,
+createGroupConversation,
+searchMessagesGlobal,
+setConversationFlags,
+markConversationUnread,
+leaveConversation,
+deleteConversation,
+blockContact,
+markRead,
+type ConversationSummary,
 } from "@/lib/chat.functions";
-import { listFriendships, type FriendshipRow } from "@/lib/friendships.functions";
-import { getDeviceKey, guessDeviceName } from "@/lib/device-key";
+import { listFriendships,type FriendshipRow } from "@/lib/friendships.functions";
+import { getDeviceKey,guessDeviceName } from "@/lib/device-key";
 import { listTime } from "@/lib/chat-dates";
 import { usePresence } from "@/components/presence-provider";
 import { realtimeService } from "@/lib/realtime/create-realtime";
@@ -140,13 +141,6 @@ export function ChatListPane({ className = "" }: { className?: string }) {
   const [confirm, setConfirm] = useState<Confirm>(null);
   const trimmed = q.trim();
   const items = conversations.data ?? [];
-
-  useEffect(() => {
-    if (!menuFor) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuFor(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [menuFor]);
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["conversations"] });
 
@@ -307,9 +301,9 @@ export function ChatListPane({ className = "" }: { className?: string }) {
           {conversations.isError && (
             <div className="py-12 text-center text-sm text-muted-foreground">
               <p>Couldn't load your chats.</p>
-              <button onClick={() => conversations.refetch()} className="mt-2 font-semibold text-primary">
+              <LinkButton onClick={() => conversations.refetch()} className="mt-2">
                 Try again
-              </button>
+              </LinkButton>
             </div>
           )}
           {(conversations.isLoading || profile.isLoading) && <ListSkeleton />}
@@ -372,27 +366,25 @@ export function ChatListPane({ className = "" }: { className?: string }) {
             <div className="flex h-10 items-center justify-between">
               {showArchivedView ? (
                 <div className="flex items-center gap-3">
-                  <button
+                  <IconButton
                     onClick={() => setShowArchivedView(false)}
-                    className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-surface-2"
-                    aria-label="Back to active chats"
+                    className="-ml-2"
+                    label="Back to active chats"
                   >
                     <ArrowLeft className="h-4 w-4" />
-                  </button>
+                  </IconButton>
                   <h1 className="text-[22px] font-semibold text-foreground">Archived</h1>
                 </div>
               ) : (
                 <>
                   <h1 className="text-[26px] font-semibold tracking-tight text-foreground">Chats</h1>
                   <div className="-mr-2 flex items-center">
-                    <button
+                    <IconButton
                       onClick={() => setShowNewGroup(true)}
-                      className="grid h-10 w-10 place-items-center rounded-full text-foreground hover:bg-surface-2"
-                      aria-label="New Group"
-                      title="New group chat"
+                      label="New Group"
                     >
                       <UsersRound className="h-5 w-5" />
-                    </button>
+                    </IconButton>
                     <Link
                       to="/contacts"
                       className="grid h-10 w-10 place-items-center rounded-full text-foreground hover:bg-surface-2"
@@ -405,34 +397,19 @@ export function ChatListPane({ className = "" }: { className?: string }) {
               )}
             </div>
 
-            <div className="mt-2 flex h-10 items-center gap-3 rounded-full bg-surface-2 px-4 focus-within:ring-2 focus-within:ring-primary">
-              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                onFocus={(e) => {
-                  if (window.matchMedia("(max-width: 1023px)").matches) {
-                    e.currentTarget.blur();
-                    setMobileSearch(true);
-                  }
-                }}
-                placeholder={showArchivedView ? "Search archived chats" : "Search chats and messages"}
-                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-              />
-              {q ? (
-                <button
-                  onClick={() => setQ("")}
-                  className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-border"
-                  aria-label="Clear"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              ) : (
-                <kbd className="hidden shrink-0 text-xs text-muted-foreground lg:block">
-                  Ctrl K
-                </kbd>
-              )}
-            </div>
+            <SearchField
+              className="mt-2"
+              value={q}
+              onChange={setQ}
+              onFocus={(e) => {
+                if (window.matchMedia("(max-width: 1023px)").matches) {
+                  e.currentTarget.blur();
+                  setMobileSearch(true);
+                }
+              }}
+              placeholder={showArchivedView ? "Search archived chats" : "Search chats and messages"}
+              hint="Ctrl K"
+            />
 
             {!showArchivedView && (
               <div className="mt-3 flex gap-5 px-1" role="group" aria-label="Filter chats">
@@ -490,32 +467,13 @@ export function ChatListPane({ className = "" }: { className?: string }) {
       {mobileSearch && (
         <div className="fixed inset-0 z-[70] flex flex-col bg-background lg:hidden">
           <header className="flex items-center gap-2 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-            <button
+            <IconButton
               onClick={() => setMobileSearch(false)}
-              className="press grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border"
-              aria-label="Back"
+              label="Back"
             >
               <ArrowLeft className="h-4 w-4" />
-            </button>
-            <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-border bg-surface-2/60 px-3.5 py-2.5">
-              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <input
-                autoFocus
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search chats and messages"
-                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-              />
-              {q && (
-                <button
-                  onClick={() => setQ("")}
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground"
-                  aria-label="Clear"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
+            </IconButton>
+            <SearchField autoFocus className="flex-1" value={q} onChange={setQ} placeholder="Search chats and messages" />
           </header>
           <div className="flex-1 overflow-y-auto px-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {trimmed ? (
@@ -601,22 +559,17 @@ function ChatRow({
   const subtitle = preview ?? (isGroup ? groupMeta : (directStatus || "Say hello"));
   const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const item = (icon: React.ReactNode, label: string, run: () => void, danger = false) => (
-    <button
-      onClick={(e) => {
-        e.stopPropagation();
-        onOpenMenu(false);
-        run();
-      }}
-      className={[
-        "flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-surface-2",
-        danger ? "text-destructive" : "text-foreground",
-      ].join(" ")}
-    >
-      {icon}
-      {label}
-    </button>
-  );
+  const noun = isGroup ? "group" : "chat";
+  const items: MenuItem[] = [
+    { icon: MailOpen, label: "Mark as unread", run: onUnread },
+    { icon: c.pinned ? PinOff : Pin, label: c.pinned ? "Unpin" : "Pin", run: onPin },
+    { icon: c.muted ? Bell : BellOff, label: c.muted ? "Unmute" : "Mute", run: onMute },
+    c.archived
+      ? { icon: ArchiveRestore, label: `Unarchive ${noun}`, run: onUnarchive ?? onArchive }
+      : { icon: Archive, label: `Archive ${noun}`, run: onArchive },
+    { icon: Trash2, label: isGroup ? "Leave group" : "Delete chat", run: onDelete, danger: true, divider: true },
+    ...(isGroup ? [] : [{ icon: ShieldBan, label: "Block contact", run: onBlock, danger: true }]),
+  ];
 
   return (
     <li className="relative">
@@ -639,7 +592,7 @@ function ChatRow({
         }}
         aria-current={active ? "page" : undefined}
         className={[
-          "group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors",
+          "peer flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors",
           active ? "bg-foreground/10" : "hover:bg-foreground/5",
         ].join(" ")}
       >
@@ -690,56 +643,23 @@ function ChatRow({
           </div>
         </div>
 
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpenMenu(!menuOpen);
-          }}
-          aria-label={`Options for ${name}`}
-          className="absolute right-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-card text-foreground opacity-0 shadow-sm focus:opacity-100 group-hover:opacity-100 lg:grid border border-border"
-        >
-          <MoreVertical className="h-4 w-4" />
-        </button>
       </div>
 
-      {menuOpen && (
-        <>
-          <div className="fixed inset-0 z-30" onClick={() => onOpenMenu(false)} />
-          <div className="absolute right-3 top-12 z-40 w-52 animate-scale-in overflow-hidden rounded-xl border border-border glass py-2 text-popover-foreground shadow-lg">
-            {item(<MailOpen className="h-4 w-4" />, "Mark as unread", onUnread)}
-            {item(
-              c.pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />,
-              c.pinned ? "Unpin" : "Pin",
-              onPin,
-            )}
-            {item(
-              c.muted ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />,
-              c.muted ? "Unmute" : "Mute",
-              onMute,
-            )}
-            {c.archived
-              ? item(
-                  <ArchiveRestore className="h-4 w-4" />,
-                  isGroup ? "Unarchive group" : "Unarchive chat",
-                  onUnarchive ?? onArchive,
-                )
-              : item(
-                  <Archive className="h-4 w-4" />,
-                  isGroup ? "Archive group" : "Archive chat",
-                  onArchive,
-                )}
-            <div className="my-1 h-px bg-border" />
-            {isGroup ? (
-              item(<Trash2 className="h-4 w-4" />, "Leave group", onDelete, true)
-            ) : (
-              <>
-                {item(<Trash2 className="h-4 w-4" />, "Delete chat", onDelete, true)}
-                {item(<ShieldBan className="h-4 w-4" />, "Block contact", onBlock, true)}
-              </>
-            )}
-          </div>
-        </>
-      )}
+      <Menu
+        open={menuOpen}
+        onOpenChange={onOpenMenu}
+        items={items}
+        trigger={
+          <button
+            type="button"
+            aria-label={`Options for ${name}`}
+            // Phones open this by holding the row; the button only marks where the menu appears.
+            className="pointer-events-none absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-background text-foreground opacity-0 focus-visible:opacity-100 data-[state=open]:opacity-100 lg:pointer-events-auto lg:hover:opacity-100 lg:peer-hover:opacity-100"
+          >
+            <MoreVertical className="h-4 w-4" />
+          </button>
+        }
+      />
     </li>
   );
 }
@@ -786,7 +706,6 @@ function NewGroupSheet({
   onSubmit: (title: string, memberIds: string[]) => void;
   isPending: boolean;
 }) {
-  const dialog = useDialog(onClose);
   const fetchProfile = useServerFn(getMyProfile);
   const me = useQuery({ queryKey: ["me"], queryFn: () => fetchProfile() });
   const friendships = useQuery({ queryKey: ["friendships-for-group"], queryFn: () => fetchFriendships() });
@@ -809,24 +728,15 @@ function NewGroupSheet({
   const canSubmit = title.trim().length > 0 && picked.size > 0 && !isPending;
 
   return (
-    <div
-      {...dialog}
-      className="outline-none fixed inset-0 z-50 flex items-end justify-center bg-black/40 animate-fade-in sm:items-center sm:p-4"
-      onClick={onClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="rounded-2xl glass relative shadow-lg flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden !rounded-b-none p-4 animate-slide-up sm:!rounded-b-2xl border border-border"
-      >
+    <Dialog onClose={onClose} layout="sheet" className="max-h-[85vh] p-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold tracking-tight text-3xl">New group</h3>
-          <button
-            aria-label="Close"
+          <DialogTitle>New group</DialogTitle>
+          <IconButton size="sm"
+            label="Close"
             onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-full hover:bg-secondary"
           >
             <X className="h-4 w-4" />
-          </button>
+          </IconButton>
         </div>
 
         <div className="mt-3">
@@ -878,14 +788,13 @@ function NewGroupSheet({
           })}
         </ul>
 
-        <button
+        <Button size="lg"
           onClick={() => onSubmit(title.trim(), Array.from(picked))}
           disabled={!canSubmit}
-          className="rounded-full transition active:scale-95 mt-3 h-11 bg-primary font-semibold text-base text-primary-foreground disabled:opacity-40"
+          className="mt-3"
         >
           {isPending ? "Creating…" : `Create group (${picked.size} member${picked.size === 1 ? "" : "s"})`}
-        </button>
-      </div>
-    </div>
+        </Button>
+      </Dialog>
   );
 }
