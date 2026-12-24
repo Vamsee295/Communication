@@ -2,6 +2,7 @@ import type { Message } from "@/lib/domain/types";
 import { createEventId, type RealtimeDomainEvent } from "@/lib/realtime/contracts";
 import { getPostgresClient } from "@/lib/infra/postgres/client";
 import { PushDispatcher } from "@/lib/push/push-dispatcher";
+import { signalChats } from "@/lib/realtime/live-signal";
 
 /**
  * The only fan-out boundary for committed message data. Persistence must finish
@@ -39,6 +40,9 @@ if (typeof process !== "undefined" && process.env?.DATA_REPOSITORY_DRIVER?.toLow
   try {
     const sql = getPostgresClient();
     postCommitPublisher.registerConsumer(new PushDispatcher(sql));
+    postCommitPublisher.registerConsumer({
+      consume: (event) => (event.type === "message.created" ? signalChats([event.conversation_id], { kind: "message" }) : undefined),
+    });
   } catch {
     // Environment may not have DATABASE_URL during static imports
   }

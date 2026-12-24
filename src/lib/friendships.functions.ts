@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireNotFrozen } from "@/lib/infra/write-gate";
 import type { AppSupabase } from "@/lib/infra/supabase/app-client";
 import { createApp } from "@/lib/infra/create-app";
+import { live } from "@/lib/realtime/live-signal";
 import type { Friendship, FriendProfile } from "@/lib/domain/types";
 
 export type { FriendProfile };
@@ -22,7 +23,7 @@ export const sendFriendRequest = createServerFn({ method: "POST" })
   .validator((data: unknown) =>
     z.object({ addressee_id: z.string().uuid() }).parse(data),
   )
-  .handler(async ({ data, context }) => app(context).friendships.sendRequest(data.addressee_id));
+  .handler(live("friendships", async ({ data, context }) => app(context).friendships.sendRequest(data.addressee_id)));
 
 export const respondToFriendRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
@@ -34,11 +35,10 @@ export const respondToFriendRequest = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(async ({ data, context }) =>
-    app(context).friendships.respond(data.friendship_id, data.action),
-  );
+  .handler(live("friendships", async ({ data, context }) =>
+    app(context).friendships.respond(data.friendship_id, data.action)));
 
 export const removeFriendship = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
   .validator((data: unknown) => z.object({ friendship_id: z.string().uuid() }).parse(data))
-  .handler(async ({ data, context }) => app(context).friendships.remove(data.friendship_id));
+  .handler(live("friendships", async ({ data, context }) => app(context).friendships.remove(data.friendship_id), { before: true }));

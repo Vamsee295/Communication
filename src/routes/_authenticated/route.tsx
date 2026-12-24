@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { useLiveInbox } from "@/hooks/use-live-inbox";
 import { authService } from "@/lib/auth/session";
 import { getMyProfile } from "@/lib/profile.functions";
 import { validateDeviceSession } from "@/lib/devices.functions";
@@ -75,5 +76,10 @@ export const Route = createFileRoute("/_authenticated")({
 
     return { user, profile };
   },
-  component: () => <Outlet />,
+  component: SignedIn,
 });
+
+function SignedIn() {
+  useLiveInbox(Route.useRouteContext().user.id);
+  return <Outlet />;
+}

@@ -159,9 +159,12 @@ export interface MessageRepository {
   listIdsCreatedAtLte(conversationId: string, createdAtLte: string): Promise<string[]>;
   listEdits(messageId: string): Promise<MessageEdit[]>;
   listReceipts(messageId: string): Promise<Array<{ user_id: string; delivered_at: string | null; read_at: string | null }>>;
-  /** Everything sent to this person so far has reached one of their devices. */
-  markReceiptsDelivered(userId: string, at: string): Promise<void>;
-  markReceiptsRead(userId: string, messageIds: string[], at: string): Promise<void>;
+  /**
+   * Everything sent to this person so far has reached one of their devices.
+   * Both return the chats and senders whose messages were newly marked, each pair once.
+   */
+  markReceiptsDelivered(userId: string, at: string): Promise<{ conversation_id: string; sender_id: string }[]>;
+  markReceiptsRead(userId: string, messageIds: string[], at: string): Promise<{ conversation_id: string; sender_id: string }[]>;
   listReceiptsForMessages(messageIds: string[]): Promise<Array<{ message_id: string; delivered_at: string | null; read_at: string | null }>>;
   insertMany(rows: InsertMessage[]): Promise<void>;
 }

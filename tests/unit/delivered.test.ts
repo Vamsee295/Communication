@@ -25,7 +25,10 @@ it("goes from sent to delivered to read, as each person's app catches up", async
 
   expect(await state()).toEqual({ delivered_at: null, read_at: null });
 
-  await repo.markReceiptsDelivered(asha, "2026-01-01T10:00:00Z");
+  // The sender is told, once.
+  const sender = [{ conversation_id: db.conversationId, sender_id: db.userId }];
+  expect(await repo.markReceiptsDelivered(asha, "2026-01-01T10:00:00Z")).toEqual(sender);
+  expect(await repo.markReceiptsDelivered(asha, "2026-01-01T10:00:01Z")).toEqual([]);
   expect((await state()).delivered_at).toBeNull(); // Leo's app hasn't got it yet
   await repo.markReceiptsDelivered(leo, "2026-01-01T10:05:00Z");
   expect((await state()).delivered_at).not.toBeNull();
@@ -35,7 +38,8 @@ it("goes from sent to delivered to read, as each person's app catches up", async
   await repo.markReceiptsDelivered(asha, "2026-01-01T11:00:00Z");
   expect((await ashas()).delivered_at).toBe(first);
 
-  await repo.markReceiptsRead(asha, [id], "2026-01-01T12:00:00Z");
+  expect(await repo.markReceiptsRead(asha, [id], "2026-01-01T12:00:00Z")).toEqual(sender);
+  expect(await repo.markReceiptsRead(asha, [id], "2026-01-01T12:00:01Z")).toEqual([]);
   expect((await ashas()).delivered_at).toBe(first);
   expect((await state()).read_at).toBeNull();
   await repo.markReceiptsRead(leo, [id], "2026-01-01T12:00:00Z");

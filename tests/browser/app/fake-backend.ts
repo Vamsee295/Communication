@@ -1,6 +1,7 @@
 import { test as base, expect, type Page, type Route, type WebSocketRoute } from "@playwright/test";
 import { fromJSON, type SerovalJSON } from "seroval";
 
+import type { LiveChange } from "../../../src/lib/realtime/live-signal";
 /**
  * Stands in for the server functions and Supabase, inside the browser's network layer.
  * The app itself runs unmodified. Anything not answered here goes to an address that doesn't exist.
@@ -100,6 +101,7 @@ export class FakeBackend {
   handlers: Record<string, Handler> = {
     getMyProfile: () => this.me,
     setMyPhoto: (d) => Object.assign(this.me, { avatar_url: d.photo }),
+    getLiveTopic: () => ({ topic: "live:test" }),
     validateDeviceSession: () => ({ valid: true }),
     listConversations: () => [1, 2, 3].map((n) => this.conversation(n)),
     getConversation: (d) => {
@@ -209,6 +211,7 @@ export class FakeBackend {
   joins = 0;
 
   private realtime(ws: WebSocketRoute) {
+    this.sockets.push(ws);
     ws.onMessage((raw) => {
       // Broadcasts go out as binary: the topic and event are readable inside.
       if (typeof raw !== "string") return void this.sent.push({ topic: raw.toString("latin1"), event: "broadcast" });
@@ -244,29 +247,25 @@ export class FakeBackend {
     find()!.send("broadcast", { type: "broadcast", event: "typing", payload: { user_id: user(from), typing: active } });
   }
 
-  /** Someone read my messages, as the chat list hears it. */
-  async receiptsChanged() {
-    const find = () => this.channels.find((c) => c.topic.includes("chat:global:"));
-    await expect.poll(() => !!find()).toBe(true);
-    const ids = find()!.changes.filter((c) => c.table === "message_receipts").map((c) => c.id);
-    const row = { schema: "public", table: "message_receipts", commit_timestamp: new Date().toISOString(), columns: [], errors: null };
-    find()!.send("postgres_changes", { ids, data: { type: "UPDATE", ...row, record: {}, old_record: {} } });
-  }
-
   /** Resolves once the page is listening to a chat. */
   async listening(n: number) {
     await expect.poll(() => !!this.open(n)).toBe(true);
   }
 
-  /** A database change, as other people's devices would cause. */
-  change(n: number, type: "INSERT" | "UPDATE" | "DELETE", table: string, row: object = {}) {
-    const channel = this.open(n)!;
-    const ids = channel.changes.filter((c) => c.table === table && (c.event === "*" || c.event === type)).map((c) => c.id);
-    channel.send("postgres_changes", {
-      ids,
-      data: { type, schema: "public", table, commit_timestamp: new Date().toISOString(), columns: [], errors: null, record: type === "DELETE" ? {} : row, old_record: type === "INSERT" ? {} : row },
-    });
+  /** What the server sends when something changes. Nothing is announced by the database: it's in Neon. */
+  async signal(kind: LiveChange["kind"], n?: number, message_id?: string) {
+    const inbox = () => this.channels.find((c) => c.topic.endsWith("live:test"));
+    await expect.poll(() => !!inbox()).toBe(true);
+    const payload: LiveChange = { kind, conversation_id: n ? chat(n) : undefined, message_id };
+    inbox()!.send("broadcast", { type: "broadcast", event: "change", payload });
   }
+
+  /** The connection drops. The app is expected to connect again by itself. */
+  async drop() {
+    this.channels = [];
+    await Promise.all(this.sockets.splice(0).map((ws) => ws.close()));
+  }
+  private sockets: WebSocketRoute[] = [];
 
   /** A message sent straight between devices. */
   broadcast(n: number, event: string, payload: object) {

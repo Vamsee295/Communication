@@ -6,7 +6,7 @@ test("a message from someone else appears by itself", async ({ app, backend }) =
   await backend.listening(2);
   const m = backend.message(chat(2), 3, "One more thing");
   backend.messages[chat(2)].push(m);
-  backend.change(2, "INSERT", "messages", m);
+  await backend.signal("message", 2);
   await expect(bubble(app, "One more thing")).toBeVisible();
 });
 
@@ -18,7 +18,7 @@ test("while reading older messages, new ones are counted instead of moving you",
   await expect(app.getByRole("button", { name: "Scroll to latest" })).toBeVisible();
   const m = backend.message(chat(1), 2, "Hello?");
   backend.messages[chat(1)].push(m);
-  backend.change(1, "INSERT", "messages", m);
+  await backend.signal("message", 1);
   await expect(app.getByRole("button", { name: "1 new messages, scroll to latest" })).toBeVisible();
   await expect(bubble(app, "Hello?")).not.toBeInViewport();
 });
@@ -28,7 +28,7 @@ test("a message deleted elsewhere disappears", async ({ app, backend }) => {
   await expect(bubble(app, "Who has a tent?")).toBeVisible();
   await backend.listening(3);
   const [gone] = backend.messages[chat(3)].splice(0, 1);
-  backend.change(3, "DELETE", "messages", { id: gone.id });
+  await backend.signal("removed", 3, gone.id);
   await expect(bubble(app, "Who has a tent?")).toHaveCount(0);
   await expect(bubble(app, "Me")).toBeVisible();
 });
@@ -68,8 +68,54 @@ test("a group change by someone else shows up, on one steady connection", async 
   await expect(header).toContainText("3 members");
   await backend.listening(3);
   backend.leftGroup = true;
-  backend.change(3, "DELETE", "conversation_members", { user_id: user(3) });
+  await backend.signal("conversation", 3);
   await expect(header).toContainText("2 members");
   await app.waitForTimeout(500);
   expect(backend.joins).toBe(1);
+});
+
+test("ticks, reactions and pins change by themselves", async ({ app, backend }) => {
+  const mine = backend.message(chat(2), 1, "Thanks!");
+  backend.messages[chat(2)].push(mine);
+  await app.goto(`/chats/${chat(2)}`);
+  await expect(bubble(app, "Thanks!").getByLabel("Sent", { exact: true })).toBeVisible();
+  const at = new Date().toISOString();
+  backend.receipts = [{ message_id: mine.id, delivered_at: at, read_at: null }];
+  await backend.signal("receipts", 2);
+  await expect(bubble(app, "Thanks!").getByLabel("Delivered", { exact: true })).toBeVisible();
+  backend.receipts = [{ message_id: mine.id, delivered_at: at, read_at: at }];
+  await backend.signal("receipts", 2);
+  await expect(bubble(app, "Thanks!").getByLabel("Read", { exact: true })).toBeVisible();
+
+  backend.handlers.listReactions = () => [{ message_id: mine.id, user_id: user(3), emoji: "🔥" }];
+  await backend.signal("reactions", 2);
+  await expect(app.getByRole("button", { name: "🔥" })).toBeVisible();
+
+  backend.handlers.listPins = () => ({ pins: [{ message_id: mine.id, conversation_id: chat(2), pinned_by: user(3), created_at: at }], messages: [mine] });
+  await backend.signal("pins", 2);
+  await expect(app.getByText("Thanks!")).toHaveCount(3); // bubble, pin bar, chat list
+});
+
+test("a message for another chat updates the list, even from Settings", async ({ app, backend }) => {
+  await app.goto("/chats");
+  await expect(app.getByText("Sent you the files")).toBeVisible();
+  backend.messages[chat(2)].push(backend.message(chat(2), 3, "Are you up?"));
+  await backend.signal("message", 2);
+  await expect(app.getByText("Are you up?")).toBeVisible();
+  // Loading the list is what marks messages as delivered, so it must happen on every page.
+  await app.getByRole("link", { name: "Settings" }).first().click();
+  await expect(app.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await app.waitForTimeout(500);
+  const before = backend.callsTo("listConversations").length;
+  await backend.signal("message", 2);
+  await expect.poll(() => backend.callsTo("listConversations").length).toBeGreaterThan(before);
+});
+
+test("after losing the connection, the app catches up on what it missed", async ({ app, backend }) => {
+  await app.goto(`/chats/${chat(2)}`);
+  await expect(bubble(app, "Sent you the files")).toBeVisible();
+  await backend.signal("reactions", 2); // connected
+  await backend.drop();
+  backend.messages[chat(2)].push(backend.message(chat(2), 3, "Sent while you were offline"));
+  await expect(bubble(app, "Sent while you were offline")).toBeVisible({ timeout: 25_000 });
 });

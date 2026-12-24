@@ -49,7 +49,7 @@ test("your last message shows its ticks, and they change when it's read", async 
   await expect(row(app, "Weekend trip").getByLabel(/^(Sent|Delivered|Read)$/)).toHaveCount(0);
   const at = new Date().toISOString();
   backend.receipts = [{ message_id: mine.id, delivered_at: at, read_at: at }];
-  await backend.receiptsChanged();
+  await backend.signal("receipts", 2);
   await expect(leo.getByLabel("Read", { exact: true })).toBeVisible();
 });
 

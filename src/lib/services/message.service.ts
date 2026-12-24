@@ -224,20 +224,21 @@ export class MessageService {
     });
   }
 
-  async markRead(conversationId: string, upToCreatedAt: string): Promise<{ ok: true }> {
+  /** Returns whose messages were newly read. */
+  async markRead(conversationId: string, upToCreatedAt: string) {
     if (this.conversationPolicy) {
       await this.conversationPolicy.requireMembership(this.userId, conversationId);
     }
     const now = new Date().toISOString();
     const ids = await this.messages.listIdsCreatedAtLte(conversationId, upToCreatedAt);
-    await this.messages.markReceiptsRead(this.userId, ids, now);
+    const written = await this.messages.markReceiptsRead(this.userId, ids, now);
     await this.conversations.updateLastRead(this.userId, conversationId, now);
-    return { ok: true };
+    return written;
   }
 
   /** My app has caught up, so the people who wrote to me can see their messages arrived. */
-  async markDelivered(): Promise<void> {
-    await this.messages.markReceiptsDelivered(this.userId, new Date().toISOString());
+  async markDelivered() {
+    return this.messages.markReceiptsDelivered(this.userId, new Date().toISOString());
   }
 
   async listMyReceipts(conversationId: string) {

@@ -292,25 +292,37 @@ export class PostgresMessageRepository implements MessageRepository {
     return rows;
   }
 
-  async markReceiptsDelivered(userId: string, at: string): Promise<void> {
-    await this.db`
-      UPDATE public.message_receipts
-         SET delivered_at = ${at}
-       WHERE user_id = ${userId}
-         AND delivered_at IS NULL;
+  async markReceiptsDelivered(userId: string, at: string) {
+    const rows = await this.db<Array<{ conversation_id: string; sender_id: string }>>`
+      WITH marked AS (
+        UPDATE public.message_receipts
+           SET delivered_at = ${at}
+         WHERE user_id = ${userId}
+           AND delivered_at IS NULL
+        RETURNING message_id
+      )
+      SELECT DISTINCT m.conversation_id, m.sender_id
+        FROM marked JOIN public.messages m ON m.id = marked.message_id;
     `;
+    return [...rows];
   }
 
-  async markReceiptsRead(userId: string, messageIds: string[], at: string): Promise<void> {
-    if (messageIds.length === 0) return;
-    await this.db`
-      UPDATE public.message_receipts
-         SET read_at = ${at},
-             delivered_at = COALESCE(delivered_at, ${at})
-       WHERE user_id = ${userId}
-         AND message_id = ANY(${messageIds})
-         AND read_at IS NULL;
+  async markReceiptsRead(userId: string, messageIds: string[], at: string) {
+    if (messageIds.length === 0) return [];
+    const rows = await this.db<Array<{ conversation_id: string; sender_id: string }>>`
+      WITH marked AS (
+        UPDATE public.message_receipts
+           SET read_at = ${at},
+               delivered_at = COALESCE(delivered_at, ${at})
+         WHERE user_id = ${userId}
+           AND message_id = ANY(${messageIds})
+           AND read_at IS NULL
+        RETURNING message_id
+      )
+      SELECT DISTINCT m.conversation_id, m.sender_id
+        FROM marked JOIN public.messages m ON m.id = marked.message_id;
     `;
+    return [...rows];
   }
 
   async listReceiptsForMessages(

@@ -40,7 +40,7 @@ test("messages that arrive while you're looking get no line", async ({ app, back
   await backend.listening(2);
   const message = backend.message(chat(2), 3, "Just now", -0.05);
   backend.messages[chat(2)].push(message);
-  backend.change(2, "INSERT", "messages", message);
+  await backend.signal("message", 2);
   await expect(bubble(app, "Just now")).toBeVisible();
   await expect(line(app)).toHaveCount(0);
 });

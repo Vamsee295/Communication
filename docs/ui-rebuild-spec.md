@@ -19,6 +19,9 @@ that isn't an action, an unread count or your own message.
   `message-list` (drawing and scroll position). It draws messages in groups of 20 and keeps only
   the groups near the screen on the page; the rest are empty boxes of the same height. Pass it
   steady callbacks (`useEvent`), or typing will redraw the conversation.
+- **Live updates:** data is in Neon, which browsers can't listen to. Wrap every server action other people
+  should see in `live(kind, ...)` (`lib/realtime/live-signal.ts`): the server then signals each person's
+  private address, and `useLiveInbox` loads what changed. Signals carry ids, never content.
 - **Shared pieces** (`src/components/ui`): `Button`, `LinkButton`, `IconButton` (needs a `label`),
   `Field`, `SearchField`, `Dialog`, `Menu`, `Row`, `Switch`. Use these before writing a `<button>`.
   Dialogs, menus and switches sit on Radix, which handles keyboard, focus and screen readers.

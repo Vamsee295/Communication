@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { announceTyping } from "@/lib/realtime/typing";
+import { onMessageRemoved } from "@/hooks/use-live-inbox";
 import { useVanishMode } from "@/hooks/use-vanish-mode";
 import { finalizeVanishSession, type MessageRow } from "@/lib/chat.functions";
 
@@ -10,8 +11,10 @@ const VANISH_AFTER_MS = 30_000;
 const TYPING_FADES_MS = 3_500;
 
 /**
- * The live connection for one chat: refreshes what others change, shows who is typing, and carries
- * vanish-mode messages, which go straight between devices and are never saved.
+ * The live connection for one chat: shows who is typing, and carries vanish-mode messages, which go
+ * straight between devices and are never saved.
+ * What others change arrives through `useLiveInbox`. The database listeners here only ever fire when
+ * the data is in Supabase (DATA_REPOSITORY_DRIVER=supabase), not in Neon.
  */
 export function useLiveUpdates({
   conversationId,
@@ -119,6 +122,11 @@ export function useLiveUpdates({
       void supabase.removeChannel(live);
     };
   }, [conversationId, meId, qc]);
+
+  useEffect(
+    () => onMessageRemoved((chat, id) => chat === conversationId && removed.current(id)),
+    [conversationId],
+  );
 
   // Leaving the chat ends its vanish session.
   useEffect(

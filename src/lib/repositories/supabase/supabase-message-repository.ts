@@ -204,17 +204,19 @@ export class SupabaseMessageRepository implements MessageRepository {
     return data ?? [];
   }
 
-  async markReceiptsDelivered(userId: string, at: string): Promise<void> {
+  // Nothing to return: with this driver, browsers hear about receipts from the database itself.
+  async markReceiptsDelivered(userId: string, at: string) {
     const { error } = await this.supabase
       .from("message_receipts")
       .update({ delivered_at: at })
       .eq("user_id", userId)
       .is("delivered_at", null);
     if (error) mapInfraError(error);
+    return [];
   }
 
-  async markReceiptsRead(userId: string, messageIds: string[], at: string): Promise<void> {
-    if (messageIds.length === 0) return;
+  async markReceiptsRead(userId: string, messageIds: string[], at: string) {
+    if (messageIds.length === 0) return [];
     // First, so reading doesn't overwrite when it really arrived.
     await this.markReceiptsDelivered(userId, at);
     const { error } = await this.supabase
@@ -224,6 +226,7 @@ export class SupabaseMessageRepository implements MessageRepository {
       .eq("user_id", userId)
       .is("read_at", null);
     if (error) mapInfraError(error);
+    return [];
   }
 
   async listReceiptsForMessages(messageIds: string[]) {
