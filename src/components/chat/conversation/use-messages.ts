@@ -12,6 +12,7 @@ import {
   type ConversationSummary,
   type MessageRow,
 } from "@/lib/chat.functions";
+import { useEvent } from "@/hooks/use-event";
 import {
   compareMessagesChronologically,
   dedupeMessages,
@@ -79,8 +80,7 @@ export function useMessages({
     [qc, conversationId],
   );
 
-  /** `beforeInsert` runs just before the page changes, to note the reading position. */
-  const loadOlder = async (beforeInsert: () => void) => {
+  const loadOlder = useEvent(async () => {
     if (loadingOlder || !hasOlder || !olderCursor.current) return;
     setLoadingOlder(true);
     try {
@@ -90,7 +90,6 @@ export function useMessages({
       if (older.length < PAGE) setHasOlder(false);
       if (older.length > 0) {
         olderCursor.current = oldestMessage(older)?.created_at ?? olderCursor.current;
-        beforeInsert();
         merge(older);
       }
     } catch (err) {
@@ -98,7 +97,7 @@ export function useMessages({
     } finally {
       setLoadingOlder(false);
     }
-  };
+  });
 
   /** Brings in a message that isn't loaded yet. False if it no longer exists. */
   const fetchOne = useCallback(
@@ -211,10 +210,12 @@ export function useMessages({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count, conversationId, doMarkRead, qc]);
 
-  return {
+  const { isPending: loading, isError: failed, isSuccess: ready, refetch: retry } = query;
+  // One object per real change, so what's drawn from it can skip everything else.
+  return useMemo(() => ({
     list,
     byId,
-    status: { loading: query.isPending, failed: query.isError, ready: query.isSuccess, retry: query.refetch },
+    status: { loading, failed, ready, retry },
     loadingOlder,
     loadOlder,
     fetchOne,
@@ -227,7 +228,10 @@ export function useMessages({
     pinnedIds,
     pins: pins.data?.pins ?? [],
     pinnedMessages: pins.data?.messages ?? [],
-  };
+  }), [
+    list, byId, loading, failed, ready, retry, loadingOlder, loadOlder, fetchOne, leavingIds, forget,
+    receiptOf, reactionsOf, starredIds, pinnedIds, pins.data,
+  ]);
 }
 
 export type Messages = ReturnType<typeof useMessages>;

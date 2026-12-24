@@ -16,7 +16,9 @@ that isn't an action, an unread count or your own message.
 - **Chat screen:** the route only puts parts together. `src/components/chat/conversation/` has one job
   per file: `use-messages` (loading), `use-live-updates` (other people, typing, vanish mode),
   `use-message-box` (writing and sending), `use-uploads` (files), `use-chat-actions` (mute, clear, leave),
-  `message-list` (drawing and scroll position).
+  `message-list` (drawing and scroll position). It draws messages in groups of 20 and keeps only
+  the groups near the screen on the page; the rest are empty boxes of the same height. Pass it
+  steady callbacks (`useEvent`), or typing will redraw the conversation.
 - **Shared pieces** (`src/components/ui`): `Button`, `LinkButton`, `IconButton` (needs a `label`),
   `Field`, `SearchField`, `Dialog`, `Menu`, `Row`, `Switch`. Use these before writing a `<button>`.
   Dialogs, menus and switches sit on Radix, which handles keyboard, focus and screen readers.

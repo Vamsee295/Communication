@@ -1,4 +1,15 @@
-import { Fragment, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
+import {
+  Fragment,
+  memo,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
+import { flushSync } from "react-dom";
 import { ChevronDown, Loader2, Moon } from "lucide-react";
 import { TypingDot, type MenuState } from "@/components/chat/conversation/conversation-dialogs";
 import type { Messages, ShownMessage } from "@/components/chat/conversation/use-messages";
@@ -7,12 +18,20 @@ import { EphemeralMessageBubble } from "@/components/chat/ephemeral-message-bubb
 import { MessageBubble } from "@/components/chat/message-bubble";
 import { LinkButton } from "@/components/ui/button";
 import type { MessageRow } from "@/lib/chat.functions";
+import { useEvent } from "@/hooks/use-event";
 import { dayLabel } from "@/lib/chat-dates";
+import { groupMessages, type MessageGroup } from "@/lib/message-groups";
 
 /** Messages closer together than this share one time. */
 const RUN_GAP_MS = 5 * 60_000;
 /** Height of the header the list scrolls beneath. */
 const HEADER = 64;
+/** Groups within this distance of the screen are drawn. */
+const NEAR_PX = 1200;
+/** Drawn straight away on opening, before the browser reports what's near. */
+const FIRST_GROUPS = 3;
+/** Height per message for a group not drawn yet. */
+const GUESS_PX = 48;
 
 export type MessageListHandle = {
   /** Goes to a message, fetching it first if it isn't loaded. */
@@ -28,7 +47,7 @@ function typingLabel(names: string[], isGroup: boolean) {
 }
 
 /** The scrolling conversation. Owns the scroll position; everything that happens to a message is a callback. */
-export function MessageList({
+export const MessageList = memo(function MessageList({
   ref,
   messages,
   meId,
@@ -74,21 +93,118 @@ export function MessageList({
 }) {
   const { list, byId, status, fetchOne } = messages;
   const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const bubbles = useRef(new Map<string, HTMLLIElement>());
   const selecting = selected.size > 0;
 
-  // ── Following the newest message ───────────────────────────────────────────
-  // The ref is for effects: reacting to the state would drag the view down mid-jump.
-  const [scrolledUp, setScrolledUp] = useState(false);
-  const scrolledUpRef = useRef(false);
-  const [newBelow, setNewBelow] = useState(0);
+  // ── Which messages are on the page ─────────────────────────────────────────
+  // Only groups near the screen are drawn. The rest are empty boxes of the same height, so the
+  // scrollbar and your place don't notice. A group never drawn yet gets a guess, corrected on arrival.
+  const starts = useRef(new Set<string>());
+  const groups = useMemo(() => groupMessages(list, starts.current), [list]);
+  const groupEls = useRef(new Map<string, HTMLElement>());
+  const heights = useRef(new Map<string, number>());
+  const [near, setNear] = useState<Map<string, boolean>>(new Map());
+  const observer = useRef<IntersectionObserver | null>(null);
 
   useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const key = (e.target as HTMLElement).dataset.group!;
+          // Leaving: remember its real height for the box that takes its place.
+          if (!e.isIntersecting && e.target.childElementCount > 0) heights.current.set(key, e.boundingClientRect.height);
+        }
+        setNear((prev) => {
+          const changed = entries.filter((e) => prev.get((e.target as HTMLElement).dataset.group!) !== e.isIntersecting);
+          if (changed.length === 0) return prev;
+          const next = new Map(prev);
+          for (const e of changed) next.set((e.target as HTMLElement).dataset.group!, e.isIntersecting);
+          return next;
+        });
+      },
+      { root: scroller.current, rootMargin: `${NEAR_PX}px 0px` },
+    );
+    observer.current = io;
+    groupEls.current.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
+  // One ref callback per group, kept: a new one each time would unwatch and rewatch every group.
+  const groupRefs = useRef(new Map<string, (el: HTMLElement | null) => void>());
+  const groupRef = (key: string) => {
+    let ref = groupRefs.current.get(key);
+    if (!ref) {
+      ref = (el) => {
+        const before = groupEls.current.get(key);
+        if (before) observer.current?.unobserve(before);
+        if (el) {
+          groupEls.current.set(key, el);
+          observer.current?.observe(el);
+        } else {
+          groupEls.current.delete(key);
+        }
+      };
+      groupRefs.current.set(key, ref);
+    }
+    return ref;
+  };
+
+  // ── Keeping your place ─────────────────────────────────────────────────────
+  // At the bottom, stay at the bottom. Anywhere else, whatever changes above (history loading,
+  // groups being drawn, photos arriving), the message being read must not move.
+  const [scrolledUp, setScrolledUp] = useState(false);
+  const scrolledUpRef = useRef(false);
+  const reading = useRef<{ id: string; top: number; scrollTop: number } | null>(null);
+
+  const noteReading = () => {
     const el = scroller.current;
-    if (el && !holdStill && !scrolledUpRef.current) el.scrollTop = el.scrollHeight;
-  }, [list.length, holdStill]);
+    if (!el) return;
+    const edge = el.getBoundingClientRect().top + HEADER;
+    let best: { id: string; top: number } | null = null;
+    bubbles.current.forEach((li, id) => {
+      const rect = li.getBoundingClientRect();
+      if (rect.bottom > edge && (!best || rect.top < best.top)) best = { id, top: rect.top };
+    });
+    reading.current = best && { ...(best as { id: string; top: number }), scrollTop: el.scrollTop };
+  };
+
+  const keepPlace = useEvent(() => {
+    const el = scroller.current;
+    if (!el) return;
+    if (!scrolledUpRef.current && !holdStill) {
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
+    const was = reading.current;
+    const now = was && bubbles.current.get(was.id)?.getBoundingClientRect().top;
+    if (!was || now == null) return;
+    // Scrolling since it was noted is the person's own doing; anything beyond that is a shift.
+    const shift = now - (was.top - (el.scrollTop - was.scrollTop));
+    if (Math.abs(shift) >= 1) el.scrollTop += shift;
+    noteReading();
+  });
+
+  useLayoutEffect(keepPlace, [list, near, keepPlace]);
+  useEffect(() => {
+    const watch = new ResizeObserver(keepPlace);
+    watch.observe(content.current!);
+    return () => watch.disconnect();
+  }, [keepPlace]);
+
+  const onScroll = () => {
+    const el = scroller.current;
+    if (!el) return;
+    const up = el.scrollHeight - el.scrollTop - el.clientHeight > 240;
+    scrolledUpRef.current = up;
+    setScrolledUp(up);
+    if (!up) setNewBelow(0);
+    noteReading();
+    if (el.scrollTop < 100) void messages.loadOlder();
+  };
 
   // Count what arrives after the last message seen; older pages loading above don't count.
+  const [newBelow, setNewBelow] = useState(0);
   const lastSeenId = useRef<string | undefined>(undefined);
   useEffect(() => {
     const seenAt = list.findIndex((m) => m.id === lastSeenId.current);
@@ -98,38 +214,6 @@ export function MessageList({
     }
     lastSeenId.current = list.at(-1)?.id;
   }, [list, meId]);
-
-  // ── Keeping your place while history loads ─────────────────────────────────
-  // Older messages can land above or below the one being read (after a jump), so hold on to
-  // that message rather than to the scroll height.
-  const held = useRef<{ id: string; top: number } | null>(null);
-  const holdPlace = useRef(() => {});
-  holdPlace.current = () => {
-    const edge = (scroller.current?.getBoundingClientRect().top ?? 0) + HEADER;
-    for (const m of list) {
-      const rect = bubbles.current.get(m.id)?.getBoundingClientRect();
-      if (rect && rect.bottom > edge) {
-        held.current = { id: m.id, top: rect.top };
-        return;
-      }
-    }
-  };
-  useLayoutEffect(() => {
-    const el = held.current && bubbles.current.get(held.current.id);
-    if (!held.current || !el || !scroller.current) return;
-    scroller.current.scrollTop += el.getBoundingClientRect().top - held.current.top;
-    held.current = null;
-  }, [list]);
-
-  const onScroll = () => {
-    const el = scroller.current;
-    if (!el) return;
-    const up = el.scrollHeight - el.scrollTop - el.clientHeight > 240;
-    scrolledUpRef.current = up;
-    setScrolledUp(up);
-    if (!up) setNewBelow(0);
-    if (el.scrollTop < 100) void messages.loadOlder(() => holdPlace.current());
-  };
 
   // ── Going to a message ─────────────────────────────────────────────────────
   const point = (el: HTMLLIElement) => {
@@ -142,24 +226,41 @@ export function MessageList({
     });
   };
 
-  const show = async (id: string) => {
-    const el = bubbles.current.get(id);
+  const showLoaded = useEvent(async (id: string) => {
+    if (list.some((m) => m.id === id)) await show(id);
+    else say("Scroll up to see message");
+  });
+
+  const show = async (id: string): Promise<void> => {
+    const drawn = () => {
+      const at = list.findIndex((m) => m.id === id);
+      const group = groups.find((g) => at >= g.start && at < g.start + g.size);
+      // Loaded but off the page: draw its group now, so there's something to go to.
+      if (group && !bubbles.current.has(id)) flushSync(() => setNear((prev) => new Map(prev).set(group.key, true)));
+      return bubbles.current.get(id);
+    };
+    const el = drawn();
     if (el) return point(el);
     try {
       if (!(await fetchOne(id))) return say("Message not found");
       // Wait for React to put it on the page.
       setTimeout(() => {
-        const added = bubbles.current.get(id);
-        if (added) point(added);
-        else say("Scroll up to see message");
+        void showLoaded(id);
       }, 150);
     } catch {
       say("Message not in view — scroll up");
     }
   };
 
-  const toBottom = (behavior: ScrollBehavior = "auto") =>
-    scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior });
+  const toBottom = (behavior: ScrollBehavior = "auto") => {
+    const el = scroller.current;
+    if (!el) return;
+    // Glide only when close: from far away the end moves as groups on the way are drawn.
+    const far = el.scrollHeight - el.scrollTop - el.clientHeight > el.clientHeight * 2;
+    if (behavior === "smooth" && !far) return el.scrollTo({ top: el.scrollHeight, behavior });
+    scrolledUpRef.current = false;
+    el.scrollTop = el.scrollHeight;
+  };
   useImperativeHandle(ref, () => ({ show, toBottom }));
 
   const opening = useRef(initialId);
@@ -271,50 +372,78 @@ export function MessageList({
     );
   };
 
+  // Drawn groups are reused until something in them could have changed, so scrolling only draws
+  // the group coming into view.
+  const drawnGroups = useMemo(
+    () => new Map<string, React.ReactNode>(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [messages, meId, isGroup, nameOf, themeClass, selected, highlightedId],
+  );
+  const drawGroup = (g: MessageGroup) => {
+    let nodes = drawnGroups.get(g.key);
+    if (!nodes) {
+      nodes = list.slice(g.start, g.start + g.size).map((m, j) => renderMessage(m, g.start + j));
+      drawnGroups.set(g.key, nodes);
+    }
+    return nodes;
+  };
+
   return (
     <>
       {/* The margins let messages pass beneath the header and the message box. */}
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="relative z-10 -mb-16 -mt-16 flex-1 overflow-y-auto px-2 pb-[5.25rem] pt-[5.5rem] sm:px-6"
+        className="relative z-10 -mb-16 -mt-16 flex-1 overflow-y-auto [overflow-anchor:none] px-2 pb-[5.25rem] pt-[5.5rem] sm:px-6"
       >
-        <ul className="mx-auto flex min-h-full max-w-4xl flex-col">
+        <div ref={content} className="mx-auto flex min-h-full max-w-4xl flex-col">
           {status.loading && (
-            <li className="flex flex-1 items-center justify-center" aria-label="Loading messages">
+            <div className="flex flex-1 items-center justify-center" aria-label="Loading messages">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </li>
+            </div>
           )}
           {status.failed && list.length === 0 && (
-            <li className="flex flex-1 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
               Couldn't load this chat.
               <LinkButton onClick={() => status.retry()}>Try again</LinkButton>
-            </li>
+            </div>
           )}
           {status.ready && list.length === 0 && (
-            <li className="flex flex-1 items-center justify-center py-16 text-center">
+            <div className="flex flex-1 items-center justify-center py-16 text-center">
               <p className="max-w-xs text-[15px] text-muted-foreground">
                 {isGroup
                   ? "Be the first to break the silence in this group."
                   : "Send the first message to start this conversation."}
               </p>
-            </li>
+            </div>
           )}
           {messages.loadingOlder && (
-            <li className="flex justify-center py-2" aria-label="Loading older messages">
+            <div className="flex justify-center py-2" aria-label="Loading older messages">
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </li>
+            </div>
           )}
-          {list.map(renderMessage)}
+          {groups.map((g, i) => {
+            const draw = near.get(g.key) ?? i >= groups.length - FIRST_GROUPS;
+            return (
+              <ul
+                key={g.key}
+                ref={groupRef(g.key)}
+                data-group={g.key}
+                style={draw ? undefined : { height: heights.current.get(g.key) ?? g.size * GUESS_PX }}
+              >
+                {draw && drawGroup(g)}
+              </ul>
+            );
+          })}
           {typingNames.length > 0 && (
-            <li className="bubble-in ml-2 mt-2 flex items-center gap-1 self-start px-3 py-2.5">
+            <div className="bubble-in ml-2 mt-2 flex items-center gap-1 self-start px-3 py-2.5">
               <TypingDot delay="0ms" />
               <TypingDot delay="150ms" />
               <TypingDot delay="300ms" />
               <span className="ml-1.5 text-xs text-muted-foreground">{typingLabel(typingNames, isGroup)}</span>
-            </li>
+            </div>
           )}
-        </ul>
+        </div>
       </div>
 
       {scrolledUp && (
@@ -339,4 +468,4 @@ export function MessageList({
       )}
     </>
   );
-}
+});

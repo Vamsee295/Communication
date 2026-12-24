@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -178,8 +178,10 @@ export function useLiveUpdates({
     setVanishing((prev) => [...prev, message]);
   }, []);
 
+  const typingNames = useMemo(() => [...typing.values()].map((t) => t.name), [typing]);
+
   return {
-    typingNames: [...typing.values()].map((t) => t.name),
+    typingNames,
     tellTyping,
     vanishing,
     sendVanishing,

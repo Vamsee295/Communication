@@ -31,6 +31,7 @@ import { PinnedMessagesPanel } from "@/components/chat/pinned-messages-panel";
 import { UserProfileSheet } from "@/components/chat/user-profile-sheet";
 import { GroupInfoSheet, type GroupMember } from "@/components/group/group-info-sheet";
 import { usePresence } from "@/components/presence-provider";
+import { useEvent } from "@/hooks/use-event";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { getAuthenticatedAttachment } from "@/lib/authenticated-media";
 import {
@@ -44,6 +45,8 @@ import {
   toggleReaction,
   toggleStar,
   unpinMessage,
+  type ChatProfile,
+  type MessageRow,
 } from "@/lib/chat.functions";
 import {
   CHAT_THEMES,
@@ -67,6 +70,8 @@ function ChatRoute() {
   const { conversationId } = Route.useParams();
   return <ChatRoom key={conversationId} conversationId={conversationId} />;
 }
+
+const NO_ONE: ChatProfile[] = [];
 
 /** The one thing open over the chat, besides the message menu and the photo viewer. */
 type Panel =
@@ -129,16 +134,19 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
   });
   const meId = me.data?.id;
   const conversation = chat.data?.conversation;
-  const members = chat.data?.members ?? [];
+  const members = chat.data?.members ?? NO_ONE;
   const other = chat.data?.other ?? null;
   const isGroup = conversation?.kind === "group";
   const isMuted = Boolean(chat.data?.my_flags?.muted);
   const isArchived = Boolean(chat.data?.my_flags?.archived);
   const otherName = other?.display_name ?? other?.username;
-  const nameOf = (id: string) => {
-    const m = members.find((x) => x.id === id);
-    return m?.display_name ?? m?.username ?? null;
-  };
+  const nameOf = useCallback(
+    (id: string) => {
+      const m = members.find((x) => x.id === id);
+      return m?.display_name ?? m?.username ?? null;
+    },
+    [members],
+  );
 
   useEffect(() => {
     setActiveConversationId(conversationId);
@@ -221,10 +229,10 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
   const fetchChats = useServerFn(listConversations);
   const refresh = (key: string) => qc.invalidateQueries({ queryKey: [key, conversationId] });
 
-  const react = async (id: string, emoji: string) => {
+  const react = useEvent(async (id: string, emoji: string) => {
     await attempt(() => doReact({ data: { message_id: id, emoji } }), "Couldn't add that reaction");
     void refresh("reactions");
-  };
+  });
 
   const star = async (ids: string[]) => {
     await attempt(async () => {
@@ -269,12 +277,20 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
       () => say("Copy failed"),
     );
 
-  const toggleSelect = (id: string) =>
+  const toggleSelect = useCallback((id: string) =>
     setSelected((prev) => {
       const next = new Set(prev);
       if (!next.delete(id)) next.add(id);
       return next;
-    });
+    }), []);
+
+  // Steady identities, so typing doesn't redraw the conversation.
+  const reply = box.setReplyTo;
+  const retry = useEvent(box.retry);
+  const openAttachment = useEvent((m: MessageRow, id: string) => {
+    if (m.attachments) openViewer(id, m.attachments);
+  });
+  const viewPerson = useCallback((userId: string) => setPanel({ is: "person", userId }), []);
 
   // ── Screen ─────────────────────────────────────────────────────────────────
   const wallpaper = CHAT_WALLPAPERS[theme.wallpaperId] ?? CHAT_WALLPAPERS.plain;
@@ -390,11 +406,11 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
         say={say}
         onToggleSelect={toggleSelect}
         onMenu={setMenu}
-        onReply={box.setReplyTo}
-        onRetry={box.retry}
+        onReply={reply}
+        onRetry={retry}
         onReact={react}
-        onOpenAttachment={(m, id) => m.attachments && openViewer(id, m.attachments)}
-        onViewContact={(userId) => setPanel({ is: "person", userId })}
+        onOpenAttachment={openAttachment}
+        onViewContact={viewPerson}
       />
 
       <MessageComposer
