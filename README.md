@@ -91,10 +91,10 @@ VAPID_SUBJECT="mailto:security@ghostline.app"
 
 ```bash
 # Install dependencies
-npm install
+bun install
 
 # Run local development server
-npm run dev
+bun run dev
 ```
 
 The application will be available at `http://localhost:8080`.
@@ -107,13 +107,13 @@ Ghostline includes native Android support with full permissions for Camera, Micr
 
 ```bash
 # 1. Build the production client
-npm run build
+bun run build
 
 # 2. Sync web assets and plugins to Android project
-npx cap sync android
+bunx cap sync android
 
 # 3. Open in Android Studio to build APK / AAB
-npx cap open android
+bunx cap open android
 ```
 
 ### Android Permissions Declared:
@@ -137,7 +137,7 @@ npm test
 npm run test:browser
 
 # Run production SSR build validation
-npm run build
+bun run build
 ```
 
 ---
