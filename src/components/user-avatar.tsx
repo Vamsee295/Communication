@@ -49,10 +49,11 @@ export function UserAvatar({
   const initial = (name || "?").charAt(0).toUpperCase();
 
   return (
-    <div className={`relative shrink-0 ${className}`}>
+    <div key={avatarUrl ?? ""} className={`relative shrink-0 ${className}`}>
       {avatarUrl ? (
         <img
           src={avatarUrl}
+          referrerPolicy="no-referrer"
           alt={name}
           className={`${size} rounded-full object-cover`}
           onError={(e) => {

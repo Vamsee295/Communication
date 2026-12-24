@@ -45,6 +45,7 @@ function isH3SwallowedErrorBody(body: string): boolean {
 }
 
 import { handleAttachmentApiRequest } from "./lib/attachments.api";
+import { handleAvatarRequest } from "./lib/avatars.api";
 import { getDb } from "./lib/infra/postgres/client";
 import { logger } from "./lib/infra/logger";
 
@@ -119,6 +120,13 @@ export default {
       const mediaResponse = await handleAttachmentApiRequest(request);
       mediaResponse.headers.set("x-request-id", requestId);
       return mediaResponse;
+    }
+
+    // 4. Profile photos
+    if (url.pathname.startsWith("/api/avatars/")) {
+      const avatar = await handleAvatarRequest(request);
+      avatar.headers.set("x-request-id", requestId);
+      return avatar;
     }
 
     try {
