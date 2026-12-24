@@ -28,7 +28,7 @@ self.addEventListener("push", (event) => {
       return self.registration.showNotification(title, {
         body: body,
         icon: "/icon-192.png",
-        badge: "/favicon.ico",
+        badge: "/badge-96.png",
         tag: `ghostline-message-${notificationId}`,
         data: { conversationId },
       });

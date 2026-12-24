@@ -1,6 +1,6 @@
 import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
 import { ArrowLeft, MessageCircle, Phone, Settings, Users } from "lucide-react";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { CommandPalette } from "@/components/command-palette";
 
 const tabs = [
@@ -13,17 +13,20 @@ const tabs = [
 /** Top-level tab routes show the mobile tab bar; pushed pages show a back button instead. */
 const TAB_ROOTS: readonly string[] = tabs.map((t) => t.to);
 
+/** Solid at the top, fading out at the hem. Same path as scripts/make-icons.py. */
 export function GhostMark({ className = "h-5 w-5" }: { className?: string }) {
+  const id = useId();
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="11" x2="0" y2="22">
+        <stop stopColor="currentColor" />
+        <stop offset="1" stopColor="currentColor" stopOpacity="0.12" />
+      </linearGradient>
       <path
-        d="M4 11a8 8 0 1 1 16 0v8.2c0 .9-1 1.4-1.7.9l-1.6-1.2a1.2 1.2 0 0 0-1.5.05l-1.1.9a1.2 1.2 0 0 1-1.6-.03l-1-.9a1.2 1.2 0 0 0-1.5-.04L8.2 20c-.7.5-1.7 0-1.7-.9V11Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
+        fill={`url(#${id})`}
+        fillRule="evenodd"
+        d="M4 10.5a8 8 0 0 1 16 0V21a.9.9 0 0 1-1.5.65L16.7 20a1.2 1.2 0 0 0-1.6 0l-2.3 2a1.2 1.2 0 0 1-1.6 0l-2.3-2a1.2 1.2 0 0 0-1.6 0l-1.8 1.65A.9.9 0 0 1 4 21ZM8.45 10.7a1.25 1.8 0 1 0 2.5 0a1.25 1.8 0 1 0-2.5 0ZM13.85 10.7a1.25 1.8 0 1 0 2.5 0a1.25 1.8 0 1 0-2.5 0Z"
       />
-      <path d="M9.5 10.5h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M9.5 13.8h3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
 }
