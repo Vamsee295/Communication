@@ -47,6 +47,19 @@ export async function updateUserPassword(password: string) {
   return supabase.auth.updateUser({ password });
 }
 
+/** Checks the current password first: a session alone must not be enough to take over the account. */
+export async function changePassword(currentPassword: string, newPassword: string) {
+  const { data } = await supabase.auth.getSession();
+  const email = data.session?.user.email;
+  if (!email) return { error: new Error("Not signed in"), wrongPassword: false };
+  const check = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+  if (check.error) {
+    return { error: check.error, wrongPassword: check.error.code === "invalid_credentials" };
+  }
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  return { error, wrongPassword: false };
+}
+
 /**
  * True when this page load came from a password-reset email. Read once, at import:
  * Supabase wipes the URL hash as soon as its client starts.
@@ -122,6 +135,7 @@ export const authService = {
   resendVerificationEmail,
   resetPasswordForEmail,
   updateUserPassword,
+  changePassword,
   openedFromRecoveryLink,
   signOut,
   signInWithGoogle,

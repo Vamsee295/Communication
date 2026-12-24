@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, MessageCircle, Search } from "lucide-react";
 import { toast } from "sonner";
+import { LoadState } from "@/components/load-state";
 import { AppShell, PageFrame } from "@/components/app-shell";
 import { UserAvatar } from "@/components/user-avatar";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
@@ -81,14 +82,16 @@ function ContactsPage() {
     mutationFn: (vars: { friendship_id: string; action: "accept" | "decline" | "block" }) =>
       doRespond({ data: vars }),
     onSuccess: (_d, vars) => {
-      toast.success(vars.action === "accept" ? "You're friends" : "Done");
+      toast.success(vars.action === "accept" ? "You're friends" : "Request declined");
       qc.invalidateQueries({ queryKey: ["friendships"] });
     },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not answer that request"),
   });
 
   const remove = useMutation({
     mutationFn: (friendship_id: string) => doRemove({ data: { friendship_id } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["friendships"] }),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not remove"),
   });
 
   const meId = me.data?.id;
@@ -130,7 +133,7 @@ function ContactsPage() {
 
         <div className="mt-3">
           {tab === "friends" && (
-            <>
+            <LoadState query={friends}>
               {accepted.length === 0 ? (
                 <Empty text="No friends yet. Head to Find to add someone." />
               ) : (
@@ -158,10 +161,11 @@ function ContactsPage() {
                   })}
                 </ul>
               )}
-            </>
+            </LoadState>
           )}
 
           {tab === "requests" && (
+            <LoadState query={friends}>
             <div className="grid gap-4">
               <section>
                 <h2 className="mb-1 px-3 text-sm font-medium text-muted-foreground">Incoming</h2>
@@ -210,6 +214,7 @@ function ContactsPage() {
                 )}
               </section>
             </div>
+            </LoadState>
           )}
 
           {tab === "find" && (

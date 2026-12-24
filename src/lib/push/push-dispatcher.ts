@@ -52,8 +52,8 @@ export class PushDispatcher implements PostCommitConsumer {
       if (!activeMemberIds.length) return;
 
       // Fetch metadata
-      const senderRows = await sql<{ display_name: string }[]>`SELECT display_name FROM public.user_profiles WHERE id = ${senderId}`;
-      const senderName = senderRows?.[0]?.display_name || "Someone";
+      const senderRows = await sql<{ display_name: string | null; username: string | null }[]>`SELECT display_name, username FROM public.profiles WHERE id = ${senderId}`;
+      const senderName = senderRows?.[0]?.display_name || senderRows?.[0]?.username || "Someone";
 
       const convRows = await sql<{ kind: string; title: string | null }[]>`SELECT kind, title FROM public.conversations WHERE id = ${conversation_id}`;
       const groupName = convRows?.[0]?.kind === "group" ? convRows?.[0]?.title || undefined : undefined;

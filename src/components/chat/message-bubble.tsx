@@ -34,6 +34,7 @@ export interface MessageBubbleProps {
   isSearchHit: boolean;
   pending?: boolean;
   failed?: boolean;
+  onRetry?: () => void;
   receipt?: { delivered_at?: string | null; read_at?: string | null };
   reactions: Array<{ emoji: string; count: number; mine: boolean }>;
   parent?: ParentMessageInfo | null;
@@ -67,6 +68,7 @@ export const MessageBubble = memo(function MessageBubble({
   isSearchHit,
   pending,
   failed,
+  onRetry,
   receipt,
   reactions,
   parent,
@@ -335,6 +337,11 @@ export const MessageBubble = memo(function MessageBubble({
       )}
       <div className={["flex min-w-0 max-w-[85%] flex-col sm:max-w-[70%]", mine ? "items-end" : "items-start"].join(" ")}>
         {content}
+        {onRetry && (
+          <button type="button" onClick={onRetry} className="px-1 py-1 text-xs font-medium text-destructive hover:underline">
+            Not sent. Tap to retry
+          </button>
+        )}
         {reactions.length > 0 && (
           <div className="relative z-10 -mt-1.5 mb-1 flex flex-wrap gap-1 px-2">
             {reactions.map((r) => (

@@ -53,7 +53,7 @@ export function DesktopRail() {
   return (
     <nav
       aria-label="Main"
-      className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col items-center gap-1 border-r border-border bg-background py-3 lg:flex"
+      className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col items-center gap-1 glass-bar border-r border-border py-3 lg:flex"
     >
       {tabs.map((tab) => {
         const active = isActive(tab.to);
@@ -85,7 +85,7 @@ function MobileTabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 glass-bar border-t border-border pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <div className="mx-auto flex h-16 max-w-md items-center justify-around">
         {tabs.map((tab) => {
@@ -156,7 +156,7 @@ export function PageFrame({
 }) {
   return (
     <div className="mx-auto w-full max-w-2xl px-4 pb-12">
-      <header className="sticky top-0 z-20 -mx-4 mb-2 flex h-16 items-center gap-2 bg-background px-4">
+      <header className="sticky top-0 z-20 -mx-4 mb-2 flex h-16 items-center gap-2 glass-bar px-4">
         {back && (
           <Link
             to={back}

@@ -63,7 +63,7 @@ export function PinnedMessagesPanel({
   return (
     <>
       {/* Compact banner — always visible when pins exist */}
-      <div className="bg-card sticky top-[68px] z-20 flex w-full items-stretch border-b border-border">
+      <div className="glass-bar relative z-20 flex w-full items-stretch border-b border-border">
         {/* Left: Active indicator bar */}
         <div className="w-0.5 shrink-0 rounded-r bg-primary" />
 

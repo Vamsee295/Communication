@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Archive,
   ArchiveRestore,
@@ -74,6 +74,16 @@ export function ChatHeader({
 }) {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen && !privacyOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMenuOpen(false);
+      setPrivacyOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen, privacyOpen]);
   const noun = isGroup ? "Group" : "Chat";
 
   const items: MenuItem[] = [
@@ -97,7 +107,7 @@ export function ChatHeader({
     "grid h-10 w-10 shrink-0 place-items-center rounded-full text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-35";
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-0.5 border-b border-border bg-background px-2 sm:px-3">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-0.5 glass-bar border-b border-border px-2 sm:px-3">
       <button
         onClick={onBack}
         className={`${iconBtn} lg:hidden`}
@@ -157,7 +167,7 @@ export function ChatHeader({
       {privacyOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setPrivacyOpen(false)} />
-          <div className="absolute right-3 top-[60px] z-50 w-72 animate-scale-in rounded-xl border border-border bg-popover p-4 text-sm leading-relaxed text-muted-foreground shadow-lg">
+          <div className="absolute right-3 top-[60px] z-50 w-72 animate-scale-in rounded-xl border border-border glass p-4 text-sm leading-relaxed text-muted-foreground shadow-lg">
             <p className="mb-1 font-semibold text-foreground">How this chat is protected</p>
             Voice and video calls connect peer-to-peer and are encrypted in transit (DTLS-SRTP). They
             are never recorded. Messages are encrypted in transit and only members of this
@@ -171,7 +181,7 @@ export function ChatHeader({
           <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
           <div
             role="menu"
-            className="absolute right-3 top-[60px] z-50 w-60 animate-scale-in overflow-hidden rounded-xl border border-border bg-popover py-2 shadow-lg"
+            className="absolute right-3 top-[60px] z-50 w-60 animate-scale-in overflow-hidden rounded-xl border border-border glass py-2 shadow-lg"
           >
             {items.map((it) => (
               <div key={it.label}>

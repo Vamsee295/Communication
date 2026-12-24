@@ -42,15 +42,17 @@
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Menlo, monospace;
 
-  --animate-rise-in: rise-in 0.2s ease-out both;
-  --animate-slide-up: rise-in 0.2s ease-out both;
-  --animate-scale-in: scale-in 0.14s ease-out both;
-  --animate-fade-in: fade-in 0.15s ease both;
-  --animate-panel-in: panel-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* backwards, not both: an animation that stays applied would switch off the glass blur inside it. */
+  --animate-rise-in: rise-in 0.2s ease-out backwards;
+  --animate-slide-up: rise-in 0.2s ease-out backwards;
+  --animate-scale-in: scale-in 0.14s ease-out backwards;
+  --animate-fade-in: fade-in 0.15s ease backwards;
+  --animate-panel-in: panel-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* Light is pure white, dark is pure black. Greys are neutral; green is the only accent. */
-:root {
+:root,
+.light {
   --background: #ffffff;
   --foreground: #0a0a0a;
   --card: #ffffff;
@@ -73,6 +75,10 @@
   /* Green text inside bubbles, where the normal green is too faint. */
   --bubble-primary: #00604f;
   --tick: #0a78b5;
+
+  --glass: rgb(255 255 255 / 0.9);
+  --glass-bar: rgb(255 255 255 / 0.7);
+  --glass-shine: rgb(255 255 255 / 0.9);
 }
 
 .dark {
@@ -97,6 +103,10 @@
   --bubble-out: #005c4b;
   --bubble-primary: #7be0c4;
   --tick: #5cc4f2;
+
+  --glass: rgb(30 30 30 / 0.66);
+  --glass-bar: rgb(0 0 0 / 0.55);
+  --glass-shine: rgb(255 255 255 / 0.1);
 }
 
 @layer base {
@@ -135,6 +145,39 @@
 @utility press {
   transition: transform 0.12s ease, background-color 0.15s ease;
   &:active { transform: scale(0.97); }
+}
+
+/*
+ * Glass: blurs whatever scrolls or sits beneath. The element must be positioned.
+ * Painted on ::before because backdrop-filter on the element itself would trap its
+ * fixed-position children and stop menus opened inside it from blurring the page.
+ */
+@utility glass {
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--glass);
+    backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: inset 0 1px 0 var(--glass-shine);
+    pointer-events: none;
+  }
+}
+/* Edge-to-edge bars: thinner tint, no bright edge. */
+@utility glass-bar {
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--glass-bar);
+    backdrop-filter: blur(20px) saturate(180%);
+    pointer-events: none;
+  }
 }
 
 /* Message bubbles. Outgoing text is always the normal text colour. */
@@ -197,6 +240,12 @@
   transition: opacity 0.2s ease;
 }
 .boot-screen svg { width: 56px; height: 56px; }
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  .light { --glass: #ffffff; --glass-bar: #ffffff; }
+  .dark { --glass: #141414; --glass-bar: #000000; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

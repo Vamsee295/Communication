@@ -94,10 +94,13 @@ export function CommandPalette() {
   return (
     <div
       className="fixed inset-0 z-[90] hidden items-start justify-center bg-black/50 p-4 pt-[12vh] backdrop-blur-sm lg:flex"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Command palette"
       onClick={() => setOpen(false)}
     >
       <div
-        className="bg-card animate-rise-in w-full max-w-lg overflow-hidden rounded-2xl shadow-lg border border-border"
+        className="glass relative animate-rise-in w-full max-w-lg overflow-hidden rounded-2xl shadow-lg border border-border"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">

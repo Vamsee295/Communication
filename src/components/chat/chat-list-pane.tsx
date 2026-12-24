@@ -1,3 +1,4 @@
+import { useDialog } from "@/hooks/use-dialog";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -140,6 +141,13 @@ export function ChatListPane({ className = "" }: { className?: string }) {
   const trimmed = q.trim();
   const items = conversations.data ?? [];
 
+  useEffect(() => {
+    if (!menuFor) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuFor(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuFor]);
+
   const refresh = () => qc.invalidateQueries({ queryKey: ["conversations"] });
 
   const flags = useMutation({
@@ -161,6 +169,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
       toast.success("Marked as unread");
       refresh();
     },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not mark as unread"),
   });
   const leave = useMutation({
     mutationFn: (id: string) => doLeave({ data: { conversation_id: id } }),
@@ -186,6 +195,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
       qc.invalidateQueries({ queryKey: ["blocked"] });
       refresh();
     },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not block contact"),
   });
 
   const createGroup = useMutation({
@@ -320,6 +330,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
                       navigate({
                         to: "/chats/$conversationId",
                         params: { conversationId: h.conversation_id },
+                        search: { jumpToMsg: h.message.id },
                       })
                     }
                     className="w-full rounded-xl px-3 py-2.5 text-left transition hover:bg-surface-2/70"
@@ -353,11 +364,11 @@ export function ChatListPane({ className = "" }: { className?: string }) {
     <>
         <section
           className={[
-            "min-w-0 flex-1 flex-col bg-background lg:h-dvh lg:max-w-[400px] lg:flex-none lg:basis-[400px] lg:overflow-hidden lg:border-r lg:border-border",
+            "relative min-w-0 flex-1 flex-col bg-background lg:h-dvh lg:max-w-[400px] lg:flex-none lg:basis-[400px] lg:overflow-y-auto lg:border-r lg:border-border",
             className,
           ].join(" ")}
         >
-          <header className="sticky top-0 z-20 bg-background px-4 pb-2 pt-3">
+          <header className="glass-bar z-20 shrink-0 border-b border-border px-4 pb-3 pt-3 sticky top-0">
             <div className="flex h-10 items-center justify-between">
               {showArchivedView ? (
                 <div className="flex items-center gap-3">
@@ -444,7 +455,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
             )}
           </header>
 
-          <div className="flex-1 overflow-y-auto px-2 pb-6 pt-1">{renderResults()}</div>
+          <div className="flex-1 px-2 pb-6 pt-2">{renderResults()}</div>
         </section>
 
 
@@ -696,7 +707,7 @@ function ChatRow({
       {menuOpen && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => onOpenMenu(false)} />
-          <div className="absolute right-3 top-12 z-40 w-52 animate-scale-in overflow-hidden rounded-xl border border-border bg-popover py-2 text-popover-foreground shadow-lg">
+          <div className="absolute right-3 top-12 z-40 w-52 animate-scale-in overflow-hidden rounded-xl border border-border glass py-2 text-popover-foreground shadow-lg">
             {item(<MailOpen className="h-4 w-4" />, "Mark as unread", onUnread)}
             {item(
               c.pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />,
@@ -777,6 +788,7 @@ function NewGroupSheet({
   onSubmit: (title: string, memberIds: string[]) => void;
   isPending: boolean;
 }) {
+  const dialog = useDialog(onClose);
   const fetchProfile = useServerFn(getMyProfile);
   const me = useQuery({ queryKey: ["me"], queryFn: () => fetchProfile() });
   const friendships = useQuery({ queryKey: ["friendships-for-group"], queryFn: () => fetchFriendships() });
@@ -800,16 +812,18 @@ function NewGroupSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 animate-fade-in sm:items-center sm:p-4"
+      {...dialog}
+      className="outline-none fixed inset-0 z-50 flex items-end justify-center bg-black/40 animate-fade-in sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="rounded-2xl bg-card shadow-lg flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden !rounded-b-none p-4 animate-slide-up sm:!rounded-b-2xl border border-border"
+        className="rounded-2xl glass relative shadow-lg flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden !rounded-b-none p-4 animate-slide-up sm:!rounded-b-2xl border border-border"
       >
         <div className="flex items-center justify-between">
           <h3 className="font-semibold tracking-tight text-3xl">New group</h3>
           <button
+            aria-label="Close"
             onClick={onClose}
             className="grid h-8 w-8 place-items-center rounded-full hover:bg-secondary"
           >

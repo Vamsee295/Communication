@@ -170,6 +170,25 @@ describe("Milestone 2: Web Push & VAPID Sender Suite", () => {
       expect(mockDb).toHaveBeenCalledTimes(1);
     });
 
+    it("names the sender from public.profiles", async () => {
+      const queries: string[] = [];
+      const mockDb = vi.fn().mockImplementation(async (strings: TemplateStringsArray) => {
+        const query = strings.join("?");
+        queries.push(query);
+        return query.includes("SELECT user_id, muted") ? [{ user_id: "u2", muted: false }] : [];
+      });
+      await new PushDispatcher(mockDb as unknown as DbClient).consume({
+        type: "message.created",
+        conversation_id: "c1",
+        event_id: "evt1",
+        timestamp: new Date().toISOString(),
+        message: dummyMessage("m1", "c1", "u1"),
+      });
+      expect(queries.some((q) => q.includes("FROM public.profiles"))).toBe(true);
+      expect(queries.some((q) => q.includes("user_profiles"))).toBe(false);
+      expect(queries.some((q) => q.includes("push_subscriptions"))).toBe(true);
+    });
+
     it("6. Non-member cannot receive notification", async () => {
       const mockDb = vi.fn().mockImplementation(async (strings: TemplateStringsArray) => {
         const query = strings.join("");

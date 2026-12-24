@@ -1,22 +1,22 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, type LinkProps } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
+  BellOff,
+  BellRing,
   ChevronRight,
-  Smartphone,
-  ShieldBan,
-  Star,
-  User,
-  Info,
+  KeyRound,
+  Loader2,
   Lock,
   LogOut,
-  Palette,
-  Bell,
-  BellRing,
-  Loader2,
+  ShieldBan,
+  Smartphone,
+  Star,
+  type LucideIcon,
 } from "lucide-react";
+import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
 import { UserAvatar } from "@/components/user-avatar";
 import { getMyProfile } from "@/lib/profile.functions";
 import { AppShell, PageFrame } from "@/components/app-shell";
@@ -69,40 +69,65 @@ function areKeyBuffersEqual(buf1: ArrayBuffer | null | undefined, arr2: Uint8Arr
 
 // ── Shared layout primitives ─────────────────────────────────────────────────
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <section className="border-t border-border py-3 first:border-t-0">
-      <h2 className="px-3 pb-1 pt-2 text-sm font-medium text-muted-foreground">{title}</h2>
-      {children}
+    <section className="mt-6">
+      {title && <h2 className="mb-2 px-4 text-sm font-medium text-muted-foreground">{title}</h2>}
+      <div className="glass relative divide-y divide-border overflow-hidden rounded-2xl border border-border">
+        {children}
+      </div>
     </section>
   );
 }
 
-function Row({
-  to,
-  icon: Icon,
-  label,
-  hint,
-}: {
-  to: string;
-  icon: typeof User;
-  label: string;
-  hint?: string;
-}) {
+function IconTile({ icon: Icon, danger = false }: { icon: LucideIcon; danger?: boolean }) {
   return (
-    <Link
-      to={to}
-      className="flex items-center gap-5 rounded-xl px-3 py-3 hover:bg-surface-2"
+    <span
+      className={[
+        "grid h-9 w-9 shrink-0 place-items-center rounded-xl",
+        danger ? "bg-destructive/15 text-destructive" : "bg-foreground/10 text-foreground",
+      ].join(" ")}
     >
-      <Icon className="h-5 w-5 shrink-0 text-muted-foreground" />
-      <div className="min-w-0 flex-1">
-        <p className="text-base text-foreground">{label}</p>
-        {hint && <p className="truncate text-sm text-muted-foreground">{hint}</p>}
-      </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+      <Icon className="h-[18px] w-[18px]" />
+    </span>
+  );
+}
+
+function RowText({ label, hint }: { label: string; hint?: string }) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="block text-base text-foreground">{label}</span>
+      {hint && <span className="mt-0.5 block text-sm text-muted-foreground">{hint}</span>}
+    </span>
+  );
+}
+
+function Row({ to, icon, label, hint }: { to: LinkProps["to"]; icon: LucideIcon; label: string; hint?: string }) {
+  return (
+    <Link to={to} className="flex items-center gap-4 px-4 py-3 hover:bg-foreground/5">
+      <IconTile icon={icon} />
+      <RowText label={label} hint={hint} />
+      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
     </Link>
   );
 }
+
+/** Explains something; nothing to tap. */
+function Info({ icon, label, hint }: { icon: LucideIcon; label: string; hint: string }) {
+  return (
+    <div className="flex items-start gap-4 px-4 py-3">
+      <IconTile icon={icon} />
+      <RowText label={label} hint={hint} />
+    </div>
+  );
+}
+
+const SHORTCUTS = [
+  ["Ctrl K", "Search chats and commands"],
+  ["Ctrl N", "Find people"],
+  ["Ctrl Shift F", "Search in the open chat"],
+  ["Shift Enter", "New line in a message"],
+] as const;
 
 // ── Notifications ─────────────────────────────────────────────────────────────
 
@@ -242,79 +267,85 @@ function WebPushToggle() {
     }
   };
 
+  const blocked = permission === "denied";
+  const hint = !supported
+    ? "Not supported in this browser"
+    : blocked
+      ? "Blocked. Allow notifications for this site in your browser settings"
+      : "Get alerts when Ghostline is closed";
+
   return (
-    <div className="flex items-center justify-between gap-3 px-3 py-3">
-      <div className="flex items-start gap-5">
-        <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
-        <div>
-          <p className="text-base text-foreground">Push notifications</p>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {!supported
-              ? "Unsupported in this browser"
-              : permission === "denied"
-              ? "Permission blocked in browser settings"
-              : subscribed
-              ? "Receiving push alerts for new messages"
-              : "Receive background alerts when Ghostline is closed"}
-          </p>
-        </div>
-      </div>
-      {supported && permission !== "denied" && (
-        <button
-          onClick={subscribed ? disablePush : enablePush}
-          disabled={loading}
+    <button
+      role="switch"
+      aria-checked={subscribed}
+      onClick={subscribed ? disablePush : enablePush}
+      disabled={loading || !supported || blocked}
+      className="flex w-full items-center gap-4 px-4 py-3 text-left enabled:hover:bg-foreground/5"
+    >
+      <IconTile icon={BellRing} />
+      <RowText label="New message alerts" hint={hint} />
+      {loading ? (
+        <Loader2 className="h-5 w-5 shrink-0 animate-spin text-muted-foreground" />
+      ) : (
+        <span
+          aria-hidden
           className={[
-            "press flex h-9 shrink-0 items-center justify-center rounded-full px-4 text-sm font-semibold transition",
-            subscribed
-              ? "border border-border hover:bg-surface-2 text-foreground"
-              : "bg-primary text-primary-foreground ",
+            "h-7 w-12 shrink-0 rounded-full p-0.5 transition-colors",
+            subscribed ? "bg-primary" : "bg-foreground/20",
+            !supported || blocked ? "opacity-40" : "",
           ].join(" ")}
         >
-          {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : subscribed ? (
-            "Disable"
-          ) : (
-            "Enable"
-          )}
-        </button>
+          <span className={`block h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${subscribed ? "translate-x-5" : ""}`} />
+        </span>
       )}
-    </div>
+    </button>
   );
 }
 
 // ── Appearance ─────────────────────────────────────────────────────────────────
 
-const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-  { value: "system", label: "System" },
+const THEME_OPTIONS: { value: ThemeMode; label: string; previews: ("light" | "dark")[] }[] = [
+  { value: "light", label: "White", previews: ["light"] },
+  { value: "dark", label: "Black", previews: ["dark"] },
+  { value: "system", label: "Match device", previews: ["light", "dark"] },
 ];
 
-function AppearanceControls() {
+/** Each option previews itself: a small chat drawn in that theme's own colours. */
+function ThemePicker() {
   const { theme, setTheme } = useTheme();
-
   return (
-    <div className="flex items-center gap-5 px-3 py-3">
-      <Palette className="h-5 w-5 shrink-0 text-muted-foreground" />
-      <p className="flex-1 text-base text-foreground">Theme</p>
-      <div role="radiogroup" aria-label="Theme" className="flex rounded-full bg-surface-2 p-1">
-        {THEME_OPTIONS.map((opt) => (
+    <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-3 p-4">
+      {THEME_OPTIONS.map((opt) => {
+        const active = theme === opt.value;
+        return (
           <button
             key={opt.value}
             id={`theme-${opt.value}`}
             role="radio"
-            aria-checked={theme === opt.value}
+            aria-checked={active}
             onClick={() => setTheme(opt.value)}
-            className={[
-              "h-8 rounded-full px-3.5 text-sm font-medium",
-              theme === opt.value ? "bg-card text-foreground shadow-sm border border-border" : "text-muted-foreground",
-            ].join(" ")}
+            className="group text-center text-sm"
           >
-            {opt.label}
+            <span
+              className={[
+                "flex h-24 overflow-hidden rounded-xl border-2 transition-colors",
+                active ? "border-primary" : "border-border group-hover:border-border-strong",
+              ].join(" ")}
+            >
+              {opt.previews.map((p) => (
+                <span key={p} className={`${p} flex flex-1 flex-col justify-center gap-1.5 bg-background px-2`}>
+                  <span className="h-3.5 w-3/5 rounded-md bg-[var(--bubble-in)]" />
+                  <span className="h-3.5 w-3/5 self-end rounded-md bg-[var(--bubble-out)]" />
+                  <span className="h-3.5 w-2/5 rounded-md bg-[var(--bubble-in)]" />
+                </span>
+              ))}
+            </span>
+            <span className={`mt-2 block ${active ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
+              {opt.label}
+            </span>
           </button>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 }
@@ -327,6 +358,7 @@ function SettingsPage() {
   const fetchProfile = useServerFn(getMyProfile);
   const me = useQuery({ queryKey: ["me"], queryFn: () => fetchProfile() });
   const name = me.data?.display_name ?? me.data?.username ?? "Your profile";
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
 
   const signOut = async () => {
     await qc.cancelQueries();
@@ -334,77 +366,87 @@ function SettingsPage() {
     clearMediaCache();
     rotateDeviceKey();
     await authService.signOut();
-    toast.success("Signed out successfully.");
+    toast.success("Logged out");
     navigate({ to: "/auth", replace: true });
   };
 
   return (
     <AppShell>
       <PageFrame title="Settings">
-
-        <Link to="/profile" className="mb-2 flex items-center gap-4 rounded-xl px-3 py-3 hover:bg-surface-2">
+        <Link
+          to="/profile"
+          className="glass press relative flex items-center gap-4 rounded-2xl border border-border p-4"
+        >
           <UserAvatar avatarUrl={me.data?.avatar_url} name={name} size="h-16 w-16 text-2xl" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-lg font-medium text-foreground">{name}</p>
-            <p className="truncate text-sm text-muted-foreground">
-              {me.data?.bio || (me.data?.username ? `@${me.data.username}` : "Edit your profile")}
-            </p>
-          </div>
-          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-xl font-semibold text-foreground">{name}</span>
+            {me.data?.username && (
+              <span className="block truncate text-sm text-muted-foreground">@{me.data.username}</span>
+            )}
+            {me.data?.bio && <span className="mt-1 line-clamp-2 text-sm text-foreground/80">{me.data.bio}</span>}
+          </span>
+          <span className="shrink-0 rounded-full bg-foreground/10 px-4 py-2 text-sm font-semibold">Edit</span>
         </Link>
 
-        <Section title="Chats">
-          <Row to="/starred" icon={Star} label="Starred messages" />
-          <AppearanceControls />
-        </Section>
-
-        <Section title="Privacy and security">
-          <Row to="/devices" icon={Smartphone} label="Active devices" hint="Where you're signed in" />
-          <Row to="/blocked" icon={ShieldBan} label="Blocked contacts" hint="People who can't reach you" />
-          <div className="flex items-start gap-5 px-3 py-3">
-            <Lock className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
-            <div>
-              <p className="text-base text-foreground">How Ghostline protects you</p>
-              <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
-                Calls connect peer-to-peer and are encrypted in transit (DTLS-SRTP) — they are never
-                recorded or stored. Messages are encrypted in transit and access is restricted to the
-                people in the conversation.
-              </p>
-            </div>
-          </div>
+        <Section title="Appearance">
+          <ThemePicker />
         </Section>
 
         <Section title="Notifications">
           <WebPushToggle />
-          <div className="flex items-start gap-5 px-3 py-3">
-            <Bell className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
-            <div>
-              <p className="text-base text-foreground">Per-chat muting</p>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Mute individual conversations directly from the chat options menu.
-              </p>
-            </div>
-          </div>
+          <Info icon={BellOff} label="Mute one chat" hint="Open the chat, tap the menu, then Mute notifications" />
         </Section>
 
-        <Section title="About">
-          <div className="flex items-start gap-5 px-3 py-3">
-            <Info className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
-            <div>
-              <p className="text-base text-foreground">Ghostline</p>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Version 1.0 · Private messaging with peer-to-peer voice and video calls.
-              </p>
-            </div>
-          </div>
+        <Section title="Chats">
+          <Row to="/starred" icon={Star} label="Starred messages" hint="Messages you saved" />
+          <Row to="/blocked" icon={ShieldBan} label="Blocked contacts" hint="People who can't reach you" />
         </Section>
 
-        <button
-          onClick={signOut}
-          className="mt-2 flex w-full items-center gap-5 rounded-xl px-3 py-3 text-base text-destructive hover:bg-destructive/10"
-        >
-          <LogOut className="h-5 w-5" /> Log out
-        </button>
+        <Section title="Account and security">
+          <Row to="/change-password" icon={KeyRound} label="Change password" />
+          <Row to="/devices" icon={Smartphone} label="Devices" hint="See and sign out other devices" />
+          <Info
+            icon={Lock}
+            label="How your chats are protected"
+            hint="Messages are encrypted on the way to our server, and only people in the chat can open them. End-to-end encryption for messages isn't available yet. Calls go directly between devices when possible, and are never recorded."
+          />
+        </Section>
+
+        <div className="hidden lg:block">
+          <Section title="Keyboard shortcuts">
+            {SHORTCUTS.map(([keys, what]) => (
+              <div key={keys} className="flex items-center justify-between gap-4 px-4 py-3 text-[15px]">
+                <span>{what}</span>
+                <kbd className="rounded-md border border-border bg-foreground/5 px-2 py-0.5 font-sans text-[13px] text-muted-foreground">
+                  {keys}
+                </kbd>
+              </div>
+            ))}
+          </Section>
+        </div>
+
+        <Section>
+          <button
+            onClick={() => setConfirmingLogout(true)}
+            className="flex w-full items-center gap-4 px-4 py-3.5 text-base text-destructive hover:bg-destructive/10"
+          >
+            <IconTile icon={LogOut} danger /> Log out
+          </button>
+        </Section>
+        <p className="mt-6 text-center text-xs text-muted-foreground">Ghostline 1.0</p>
+
+        {confirmingLogout && (
+          <ConfirmDialog
+            title="Log out?"
+            body="You'll need your email and password to sign in again on this device."
+            action="Log out"
+            onCancel={() => setConfirmingLogout(false)}
+            onConfirm={() => {
+              setConfirmingLogout(false);
+              void signOut();
+            }}
+          />
+        )}
       </PageFrame>
     </AppShell>
   );

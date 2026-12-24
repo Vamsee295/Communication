@@ -373,7 +373,7 @@ export function VoiceRecorder({ onSend, onCancel }: VoiceRecorderProps) {
       {showDeviceMenu && deviceList.length > 0 && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setShowDeviceMenu(false)} />
-          <div className="bg-card absolute bottom-14 left-12 z-50 w-72 overflow-hidden rounded-2xl border border-border bg-popover/95 p-2 shadow-lg backdrop-blur-xl animate-scale-in">
+          <div className="glass absolute bottom-14 left-12 z-50 w-72 overflow-hidden rounded-2xl border border-border bg-popover/95 p-2 shadow-lg backdrop-blur-xl animate-scale-in">
             <p className="px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
               Select Microphone
             </p>

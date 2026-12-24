@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
+import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
+import { LoadState } from "@/components/load-state";
 import { UserAvatar } from "@/components/user-avatar";
 import { groupCalls } from "@/lib/call-groups";
 import {
@@ -442,6 +444,7 @@ function CallsPage() {
         )}
 
         {/* Call Items List / Empty State */}
+        <LoadState query={calls}>
         {items.length === 0 ? (
           <div className="bg-card mt-8 flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/20 shadow-xs">
@@ -589,46 +592,19 @@ function CallsPage() {
             </ul>
           </div>
         )}
+        </LoadState>
       </div>
 
       {/* Confirmation Dialog */}
       {confirmModal && (
-        <div className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-sm rounded-2xl p-6 bg-card border border-border shadow-lg animate-scale-in">
-            <h2 className="text-lg font-semibold text-foreground">{confirmModal.title}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {confirmModal.message}
-            </p>
-            <div className="mt-5 flex justify-end gap-2.5">
-              <button
-                onClick={() => setConfirmModal(null)}
-                disabled={
-                  deleteSingle.isPending ||
-                  deleteBulk.isPending ||
-                  clearHistory.isPending
-                }
-                className="h-10 rounded-full border border-border px-5 text-sm font-semibold text-foreground transition hover:bg-surface-2 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirmAction}
-                disabled={
-                  deleteSingle.isPending ||
-                  deleteBulk.isPending ||
-                  clearHistory.isPending
-                }
-                className="h-10 rounded-full bg-destructive px-5 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
-              >
-                {deleteSingle.isPending ||
-                deleteBulk.isPending ||
-                clearHistory.isPending
-                  ? "Deleting…"
-                  : confirmModal.action}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title={confirmModal.title}
+          body={confirmModal.message}
+          action={confirmModal.action}
+          busy={deleteSingle.isPending || deleteBulk.isPending || clearHistory.isPending}
+          onCancel={() => setConfirmModal(null)}
+          onConfirm={handleConfirmAction}
+        />
       )}
     </AppShell>
   );

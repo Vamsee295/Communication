@@ -1,3 +1,4 @@
+import { useDialog } from "@/hooks/use-dialog";
 import { useState } from "react";
 import {
   X,
@@ -48,6 +49,7 @@ export function UserProfileSheet({
   onBlock,
   onOpenMedia,
 }: UserProfileSheetProps) {
+  const dialog = useDialog(onClose);
   const [copied, setCopied] = useState(false);
   const name = user.display_name ?? user.username ?? "Ghost";
 
@@ -60,12 +62,13 @@ export function UserProfileSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/40 animate-fade-in"
+      {...dialog}
+      className="fixed inset-0 z-50 outline-none flex justify-end bg-black/40 animate-fade-in"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full animate-panel-in flex-col overflow-y-auto bg-card px-5 pb-8 pt-4 shadow-lg sm:max-w-[400px] border-l border-border"
+        className="flex h-full w-full animate-panel-in flex-col overflow-y-auto bg-[var(--glass)] backdrop-blur-xl px-5 pb-8 pt-4 shadow-lg sm:max-w-[400px] border-l border-border"
       >
         {/* Header bar */}
         <div className="flex items-center justify-between pb-3 border-b border-border/50">

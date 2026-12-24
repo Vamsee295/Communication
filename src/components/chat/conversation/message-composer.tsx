@@ -168,7 +168,7 @@ export function MessageComposer({
           />
         ) : (
           <div className="relative flex items-end gap-2">
-            <div className="flex min-w-0 flex-1 items-end rounded-3xl bg-card shadow-sm border border-border">
+            <div className="flex min-w-0 flex-1 items-end rounded-3xl glass relative shadow-sm border border-border">
             {!editing && (
               <div className="relative shrink-0 self-end pb-1 pl-1">
                 <button

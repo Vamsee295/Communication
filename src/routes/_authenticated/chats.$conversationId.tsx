@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState, useCallback, Fragment } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, Fragment } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GroupInfoSheet, type GroupMember } from "@/components/group/group-info-sheet";
@@ -19,6 +19,7 @@ import {
   ChevronUp,
   ChevronDown,
   Moon,
+  Loader2,
 } from "lucide-react";
 import { getAuthenticatedAttachment } from "@/lib/authenticated-media";
 import { optimizeImageBeforeUpload } from "@/lib/image-optimizer";
@@ -99,13 +100,18 @@ export const Route = createFileRoute("/_authenticated/chats/$conversationId")({
   validateSearch: (search: Record<string, unknown>): { jumpToMsg?: string } => ({
     jumpToMsg: typeof search.jumpToMsg === "string" ? search.jumpToMsg : undefined,
   }),
-  component: ChatRoom,
+  component: ChatRoute,
 });
 
 type OptimisticMsg = MessageRow & { pending?: boolean; failed?: boolean };
 
-function ChatRoom() {
+/** Keyed by chat: without it a draft, reply or staged file would carry over into the next chat opened. */
+function ChatRoute() {
   const { conversationId } = Route.useParams();
+  return <ChatRoom key={conversationId} conversationId={conversationId} />;
+}
+
+function ChatRoom({ conversationId }: { conversationId: string }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -156,9 +162,21 @@ function ChatRoom() {
     staleTime: 30_000,
   });
 
+  /** Oldest message of the unbroken run we hold. Messages fetched by a jump can be older, with a gap between. */
+  const olderCursor = useRef<string | null>(null);
   const messages = useQuery({
     queryKey: ["messages", conversationId],
-    queryFn: () => fetchMessages({ data: { conversation_id: conversationId, limit: 50 } }),
+    queryFn: async () => {
+      const newest = await fetchMessages({ data: { conversation_id: conversationId, limit: 50 } });
+      const first = oldestMessage(newest);
+      if (!first) return newest;
+      olderCursor.current ??= first.created_at;
+      // Keep older pages already loaded; a refresh only replaces the newest page.
+      const older = (qc.getQueryData<MessageRow[]>(["messages", conversationId]) ?? []).filter(
+        (m) => compareMessagesChronologically(m, first) < 0,
+      );
+      return dedupeMessages([...newest, ...older]);
+    },
   });
 
   const receipts = useQuery({
@@ -238,30 +256,16 @@ function ChatRoom() {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const bubbleRefs = useRef<Map<string, HTMLLIElement>>(new Map());
 
-  const handleJumpToMessage = (messageId: string) => {
-    const el = bubbleRefs.current.get(messageId);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      el.classList.add("ring-2", "ring-primary", "ring-offset-2");
-      setTimeout(() => el.classList.remove("ring-2", "ring-primary", "ring-offset-2"), 2500);
-    }
-  };
-
   const meId = me.data?.id;
   const otherId = conv.data?.other?.id;
   const otherProfile = conv.data?.other ?? null;
   const { setActiveConversationId, isUserOnline, getUserStatusLabel } = usePresence();
   const { startCall } = useCalls();
 
-  // ── Desktop Keyboard Shortcuts (Ctrl/Cmd+K, Ctrl/Cmd+Shift+F, ArrowUp) ────
+  // ── Desktop Keyboard Shortcuts (Ctrl/Cmd+Shift+F; Ctrl/Cmd+K is the global palette) ────
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        setSearchQ("");
-        setSearchHits([]);
-        setSearchOpen(true);
-      } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === "F" || e.key === "f")) {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === "F" || e.key === "f")) {
         e.preventDefault();
         setSearchQ("");
         setSearchHits([]);
@@ -758,58 +762,60 @@ function ChatRoom() {
   }, [typingUsers, isGroup]);
 
   // Auto-scroll on initial load or non-scrolled state
+  // Reads the scroll position from a ref: reacting to it would drag the view down
+  // in the middle of a jump to an older message.
+  const scrolledUpRef = useRef(false);
   useEffect(() => {
     const el = scrollerRef.current;
-    if (!el || searchOpen || isScrolledUp) return;
+    if (!el || searchOpen || scrolledUpRef.current) return;
     el.scrollTop = el.scrollHeight;
-  }, [rendered.length, searchOpen, isScrolledUp]);
-
-  // Unread messages calculation
-  const myLastReadAt = useMemo(() => {
-    const myMember = conv.data?.members.find((mb) => mb.id === meId) as (ChatProfile & { last_read_at?: string }) | undefined;
-    return myMember?.last_read_at ?? null;
-  }, [conv.data?.members, meId]);
-
-  const firstUnreadMsgId = useMemo(() => {
-    if (!myLastReadAt) return null;
-    const lastReadDate = new Date(myLastReadAt).getTime();
-    const unreadMsg = rendered.find(
-      (m) => m.sender_id !== meId && new Date(m.created_at).getTime() > lastReadDate,
-    );
-    return unreadMsg?.id ?? null;
-  }, [rendered, myLastReadAt, meId]);
+  }, [rendered.length, searchOpen]);
 
   // Track incoming new messages when user is scrolled up
-  const prevRenderedLength = useRef(rendered.length);
+  // (counted after the last one seen, so older pages loading above don't count).
+  const lastSeenId = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (rendered.length > prevRenderedLength.current) {
-      if (isScrolledUp) {
-        setNewBelowCount((c) => c + (rendered.length - prevRenderedLength.current));
+    const seenAt = rendered.findIndex((m) => m.id === lastSeenId.current);
+    if (scrolledUpRef.current && seenAt >= 0) {
+      const added = rendered.slice(seenAt + 1).filter((m) => m.sender_id !== meId).length;
+      if (added > 0) setNewBelowCount((c) => c + added);
+    }
+    lastSeenId.current = rendered[rendered.length - 1]?.id;
+  }, [rendered, meId]);
+
+  // Older messages can land above or below the one being read (after a jump), so hold on to
+  // that message rather than to the scroll height.
+  const anchor = useRef<{ id: string; top: number } | null>(null);
+  const holdPosition = () => {
+    const edge = scrollerRef.current?.getBoundingClientRect().top ?? 0;
+    for (const m of rendered) {
+      const rect = bubbleRefs.current.get(m.id)?.getBoundingClientRect();
+      if (rect && rect.bottom > edge + 64) {
+        anchor.current = { id: m.id, top: rect.top };
+        return;
       }
     }
-    prevRenderedLength.current = rendered.length;
-  }, [rendered.length, isScrolledUp]);
+  };
+  const holdPositionRef = useRef(holdPosition);
+  holdPositionRef.current = holdPosition;
+  useLayoutEffect(() => {
+    const held = anchor.current;
+    const el = held && bubbleRefs.current.get(held.id);
+    if (!held || !el || !scrollerRef.current) return;
+    anchor.current = null;
+    scrollerRef.current.scrollTop += el.getBoundingClientRect().top - held.top;
+  }, [rendered]);
 
   const loadOlderMessages = useCallback(async () => {
     if (loadingOlder || !hasMoreOlder) return;
-    const serverMessages = messages.data ?? [];
-    if (serverMessages.length === 0) return;
-    // The cache is DESC (newest-first). The oldest message we hold is the
-    // correct keyset cursor for "load older"; serverMessages[0] would be the
-    // newest and would drag in the entire history on the first page load.
-    const oldest = oldestMessage(serverMessages);
-    if (!oldest?.created_at) return;
-
-    const scroller = scrollerRef.current;
-    const previousScrollHeight = scroller ? scroller.scrollHeight : 0;
-    const previousScrollTop = scroller ? scroller.scrollTop : 0;
+    if (!olderCursor.current) return;
 
     setLoadingOlder(true);
     try {
       const older = await fetchMessages({
         data: {
           conversation_id: conversationId,
-          before: oldest.created_at,
+          before: olderCursor.current,
           limit: 50,
         },
       });
@@ -817,9 +823,11 @@ function ChatRoom() {
       if (!older || older.length === 0) {
         setHasMoreOlder(false);
       } else {
+        olderCursor.current = oldestMessage(older as MessageRow[])?.created_at ?? olderCursor.current;
         if (older.length < 50) {
           setHasMoreOlder(false);
         }
+        holdPositionRef.current();
         qc.setQueryData<MessageRow[]>(["messages", conversationId], (existing) => {
           const current = existing ?? [];
           // Keep the cache in the server's newest-first order, deduping by
@@ -830,19 +838,13 @@ function ChatRoom() {
           );
         });
 
-        requestAnimationFrame(() => {
-          if (scroller) {
-            const newScrollHeight = scroller.scrollHeight;
-            scroller.scrollTop = previousScrollTop + (newScrollHeight - previousScrollHeight);
-          }
-        });
       }
     } catch (err) {
       console.error("[Ghostline] Failed to load older messages", err);
     } finally {
       setLoadingOlder(false);
     }
-  }, [loadingOlder, hasMoreOlder, messages.data, fetchMessages, conversationId, qc]);
+  }, [loadingOlder, hasMoreOlder, fetchMessages, conversationId, qc]);
 
   const handleScroll = () => {
     const el = scrollerRef.current;
@@ -850,6 +852,7 @@ function ChatRoom() {
     const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     const scrolledUp = distFromBottom > 240;
     setIsScrolledUp(scrolledUp);
+    scrolledUpRef.current = scrolledUp;
     if (!scrolledUp) {
       setNewBelowCount(0);
     }
@@ -876,9 +879,8 @@ function ChatRoom() {
   }, [rendered.length, conversationId, doMarkRead, qc]);
 
   const send = useMutation({
-    mutationFn: async (body: string) => {
+    mutationFn: async ({ body, parentId }: { body: string; parentId: string | null }) => {
       const client_id = crypto.randomUUID();
-      const parentId = replyTo?.id ?? null;
       
       const pending: OptimisticMsg = {
         id: client_id,
@@ -1034,7 +1036,22 @@ function ChatRoom() {
       localStorage.removeItem(draftKey);
     } catch {}
     notifyTyping(false);
-    send.mutate(body);
+    send.mutate({ body, parentId: replyTo?.id ?? null });
+  };
+
+  const retrySend = (m: MessageRow) => {
+    setOptimistic((prev) => prev.filter((x) => x.id !== m.id));
+    send.mutate({ body: m.body, parentId: m.reply_to_id });
+  };
+
+  /** Runs a small server action; says so instead of failing silently. */
+  const attempt = async (run: () => Promise<unknown>, failed: string) => {
+    try {
+      await run();
+    } catch (err) {
+      console.error("[Ghostline]", failed, err);
+      showToast(failed);
+    }
   };
 
 
@@ -1062,10 +1079,12 @@ function ChatRoom() {
   };
 
   const highlightBubble = (el: HTMLLIElement) => {
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    // Smooth only when close: a long glide passes the top and starts loading history mid-way.
+    const far = Math.abs(el.getBoundingClientRect().top) > window.innerHeight * 2;
+    el.scrollIntoView({ behavior: far ? "auto" : "smooth", block: "center" });
     el.animate(
       [
-        { boxShadow: "0 0 0 3px oklch(0.72 0.19 240 / 0.55)" },
+        { boxShadow: "0 0 0 4px var(--primary)" },
         { boxShadow: "0 0 0 0 transparent" },
       ],
       { duration: 1600, easing: "ease-out" },
@@ -1089,16 +1108,25 @@ function ChatRoom() {
           compareMessagesChronologically(b, a),
         );
       });
-      // Wait a frame for the DOM to update, then highlight
-      requestAnimationFrame(() => {
+      // Wait for React to put it on the page to update, then highlight
+      setTimeout(() => {
         const rendered = bubbleRefs.current.get(id);
         if (rendered) highlightBubble(rendered);
         else showToast("Scroll up to see message");
-      });
+      }, 150);
     } catch {
       showToast("Message not in view — scroll up");
     }
   }, [conversationId, fetchMsgsByIds, qc]);
+
+  // Opened from a starred message: go to it once the chat has loaded.
+  const jumpTarget = useRef(searchParams.jumpToMsg);
+  useEffect(() => {
+    if (!messages.isSuccess || !jumpTarget.current) return;
+    const id = jumpTarget.current;
+    jumpTarget.current = undefined;
+    requestAnimationFrame(() => void scrollToMessage(id));
+  }, [messages.isSuccess, scrollToMessage]);
 
   const stageFiles = async (files: File[]) => {
     const processedFiles: File[] = [];
@@ -1194,8 +1222,11 @@ function ChatRoom() {
         },
       });
       qc.invalidateQueries({ queryKey: ["messages", conversationId] });
-      setStagedFiles([]);
+      setStagedFiles((prev) => prev.filter((s) => s.error));
       setAttachCaption("");
+      if (attachmentIds.length < stagedFiles.length) {
+        showToast(`${stagedFiles.length - attachmentIds.length} not sent. Try again.`);
+      }
     } catch (err) {
       console.error("[Ghostline] sendAttachmentMessage error:", err);
       showToast("Failed to send — please try again");
@@ -1419,10 +1450,14 @@ function ChatRoom() {
           </button>
           <button
             onClick={async () => {
-              await Promise.all(Array.from(selected).map((id) => doStar({ data: { message_id: id } })));
+              await attempt(async () => {
+                // Toggling an already starred message would unstar it.
+                const ids = Array.from(selected).filter((id) => !starSet.has(id));
+                await Promise.all(ids.map((id) => doStar({ data: { message_id: id } })));
+                setSelected(new Set());
+                showToast("Starred");
+              }, "Couldn't star those messages");
               qc.invalidateQueries({ queryKey: ["stars-in-conv", conversationId] });
-              setSelected(new Set());
-              showToast("Starred");
             }}
             className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/10"
             aria-label="Star"
@@ -1459,9 +1494,26 @@ function ChatRoom() {
 
       <div
         ref={scrollerRef}
-        className="relative z-10 flex-1 overflow-y-auto px-2 py-3 sm:px-6"
+        onScroll={handleScroll}
+        className="relative z-10 -mb-16 -mt-16 flex-1 overflow-y-auto px-2 pb-[4.75rem] pt-[4.75rem] sm:px-6"
       >
         <ul className="mx-auto flex min-h-full max-w-4xl flex-col">
+          {messages.isPending && (
+            <li className="flex flex-1 items-center justify-center" aria-label="Loading messages">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </li>
+          )}
+          {messages.isError && rendered.length === 0 && (
+            <li className="flex flex-1 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+              Couldn't load this chat.
+              <button onClick={() => messages.refetch()} className="font-semibold text-primary">Try again</button>
+            </li>
+          )}
+          {loadingOlder && (
+            <li className="flex justify-center py-2" aria-label="Loading older messages">
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            </li>
+          )}
           {rendered.map((m, i) => {
             const mine = m.sender_id === meId;
             const prev = rendered[i - 1];
@@ -1517,6 +1569,7 @@ function ChatRoom() {
                     isSearchHit={isSearchHit}
                     pending={(m as OptimisticMsg).pending}
                     failed={(m as OptimisticMsg).failed}
+                    onRetry={(m as OptimisticMsg).failed ? () => retrySend(m) : undefined}
                     receipt={receipt}
                     reactions={rlist}
                     parent={
@@ -1545,7 +1598,7 @@ function ChatRoom() {
                     }}
                     onScrollToParent={scrollToMessage}
                     onReact={async (msgId, emoji) => {
-                      await doReact({ data: { message_id: msgId, emoji } });
+                      await attempt(() => doReact({ data: { message_id: msgId, emoji } }), "Couldn't add that reaction");
                       qc.invalidateQueries({ queryKey: ["reactions", conversationId] });
                     }}
                     bubbleRef={(el) => {
@@ -1560,7 +1613,7 @@ function ChatRoom() {
           })}
           {messages.isSuccess && rendered.length === 0 && (
             <li className="flex flex-1 flex-col items-center justify-center py-16 text-center">
-              <p className="rounded-lg bg-card px-4 py-2 text-sm text-muted-foreground shadow-sm border border-border">
+              <p className="rounded-lg glass relative px-4 py-2 text-sm text-muted-foreground shadow-sm border border-border">
                 {isGroup
                   ? "Be the first to break the silence in this group."
                   : "Send the first message to start this conversation."}
@@ -1579,6 +1632,26 @@ function ChatRoom() {
           )}
         </ul>
       </div>
+
+      {isScrolledUp && (
+        <div className="relative z-20 h-0">
+          <button
+            onClick={() => {
+              setNewBelowCount(0);
+              scrollerRef.current?.scrollTo({ top: scrollerRef.current.scrollHeight, behavior: "smooth" });
+            }}
+            aria-label={newBelowCount > 0 ? `${newBelowCount} new messages, scroll to latest` : "Scroll to latest"}
+            className="glass absolute bottom-20 right-4 grid h-11 w-11 place-items-center rounded-full border border-border"
+          >
+            <ChevronDown className="h-5 w-5" />
+            {newBelowCount > 0 && (
+              <span className="absolute -top-1.5 right-0 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground">
+                {newBelowCount > 99 ? "99+" : newBelowCount}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
 
       <MessageComposer
         text={text}
@@ -1608,7 +1681,7 @@ function ChatRoom() {
         submit={submit}
         showToast={showToast}
         onSendRaw={async (body) => {
-          await doSend({ data: { conversation_id: conversationId, body } });
+          await attempt(() => doSend({ data: { conversation_id: conversationId, body } }), "Couldn't send that");
           qc.invalidateQueries({ queryKey: ["messages", conversationId] });
         }}
       />
@@ -1632,7 +1705,7 @@ function ChatRoom() {
           onClose={() => setMenu(null)}
           onShowToast={showToast}
           onReact={async (emoji) => {
-            await doReact({ data: { message_id: menu.id, emoji } });
+            await attempt(() => doReact({ data: { message_id: menu.id, emoji } }), "Couldn't add that reaction");
             qc.invalidateQueries({ queryKey: ["reactions", conversationId] });
           }}
           onReply={() => setReplyTo(menu.msg)}
@@ -1661,10 +1734,12 @@ function ChatRoom() {
             }
           }}
           onStar={async () => {
-            const res = await doStar({ data: { message_id: menu.id } });
+            await attempt(async () => {
+              const res = await doStar({ data: { message_id: menu.id } });
+              showToast(res.starred ? "Starred" : "Unstarred");
+            }, "Couldn't star that message");
             qc.invalidateQueries({ queryKey: ["stars-in-conv", conversationId] });
             qc.invalidateQueries({ queryKey: ["starred"] });
-            showToast(res.starred ? "Starred" : "Unstarred");
           }}
         />
       )}
@@ -1673,14 +1748,12 @@ function ChatRoom() {
         <ContactPickerModal
           onClose={() => setShowContactPicker(false)}
           onSendContact={async (contact) => {
-            await doSend({
-              data: {
-                conversation_id: conversationId,
-                body: formatContactPayload(contact),
-              },
-            });
+            await attempt(async () => {
+              await doSend({ data: { conversation_id: conversationId, body: formatContactPayload(contact) } });
+              showToast("Contact shared");
+            }, "Couldn't share that contact");
             qc.invalidateQueries({ queryKey: ["messages", conversationId] });
-            showToast("Contact shared");
+
           }}
         />
       )}
@@ -1689,14 +1762,12 @@ function ChatRoom() {
         <LocationPickerModal
           onClose={() => setShowLocationPicker(false)}
           onSendLocation={async (loc) => {
-            await doSend({
-              data: {
-                conversation_id: conversationId,
-                body: formatLocationPayload(loc),
-              },
-            });
+            await attempt(async () => {
+              await doSend({ data: { conversation_id: conversationId, body: formatLocationPayload(loc) } });
+              showToast("Location shared");
+            }, "Couldn't share that location");
             qc.invalidateQueries({ queryKey: ["messages", conversationId] });
-            showToast("Location shared");
+
           }}
         />
       )}

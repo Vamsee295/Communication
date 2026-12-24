@@ -1,3 +1,4 @@
+import { useDialog } from "@/hooks/use-dialog";
 import { useState, useEffect } from "react";
 import { X, MapPin, Send, Loader2, Navigation, AlertCircle } from "lucide-react";
 
@@ -7,6 +8,7 @@ interface LocationPickerModalProps {
 }
 
 export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerModalProps) {
+  const dialog = useDialog(onClose);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
@@ -57,11 +59,12 @@ export function LocationPickerModal({ onClose, onSendLocation }: LocationPickerM
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
+      {...dialog}
+      className="fixed inset-0 z-50 outline-none flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm overflow-hidden rounded-t-3xl sm:rounded-2xl border-t sm:border border-border bg-card shadow-lg animate-in slide-in-from-bottom-6 duration-200 sm:animate-scale-in pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
+        className="w-full max-w-sm overflow-hidden rounded-t-3xl sm:rounded-2xl border-t sm:border border-border glass relative shadow-lg animate-in slide-in-from-bottom-6 duration-200 sm:animate-scale-in pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

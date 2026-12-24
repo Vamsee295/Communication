@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShieldBan } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/user-avatar";
+import { LoadState } from "@/components/load-state";
 import { AppShell, PageFrame } from "@/components/app-shell";
 import { listBlockedContacts, unblockContact } from "@/lib/chat.functions";
 
@@ -44,6 +45,7 @@ function BlockedPage() {
     <AppShell>
       <PageFrame title="Blocked" back="/settings">
 
+        <LoadState query={blocked}>
         {items.length === 0 ? (
           <div className="bg-card mt-2 flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/20">
@@ -79,6 +81,7 @@ function BlockedPage() {
             })}
           </ul>
         )}
+        </LoadState>
       </PageFrame>
     </AppShell>
   );

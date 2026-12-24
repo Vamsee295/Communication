@@ -41,7 +41,7 @@ export function isEmailNotConfirmed(error: unknown): boolean {
 
 export function getPasswordUpdateErrorMessage(error: unknown): string {
   console.error("[auth password update failure]", error);
-  return knownErrorMessage(error) ?? "Couldn't change your password. Request a new reset link and try again.";
+  return knownErrorMessage(error) ?? "Couldn't change your password. Try again, or request a new reset link.";
 }
 
 export function getSignupErrorMessage(error: unknown): { title: string; message: string } {

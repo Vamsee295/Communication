@@ -2,6 +2,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { Star, StarOff } from "lucide-react";
+import { toast } from "sonner";
+import { LoadState } from "@/components/load-state";
 import { AppShell, PageFrame } from "@/components/app-shell";
 import { listMyStarred, toggleStar } from "@/lib/chat.functions";
 
@@ -20,12 +22,13 @@ function StarredPage() {
   const unstar = useMutation({
     mutationFn: (id: string) => doToggle({ data: { message_id: id } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["starred"] }),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not unstar"),
   });
 
   return (
     <AppShell>
     <PageFrame title="Starred" back="/settings">
-      <div>
+      <LoadState query={items}>
         {(items.data ?? []).length === 0 ? (
           <div className="bg-card mt-2 flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
             <Star className="h-8 w-8 fill-amber-500 text-amber-500" />
@@ -76,7 +79,7 @@ function StarredPage() {
             })}
           </ul>
         )}
-      </div>
+      </LoadState>
     </PageFrame>
     </AppShell>
   );

@@ -1,3 +1,4 @@
+import { useDialog } from "@/hooks/use-dialog";
 import { UserAvatar } from "@/components/user-avatar";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -94,6 +95,7 @@ export function GroupInfoSheet({
   onClose: () => void;
   onOpenMedia?: (attachmentId: string, allMedia: Attachment[]) => void;
 }) {
+  const dialog = useDialog(onClose);
   const qc = useQueryClient();
   const navigate = useNavigate();
 
@@ -434,10 +436,10 @@ export function GroupInfoSheet({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40 animate-fade-in" onClick={onClose}>
+    <div {...dialog} className="outline-none fixed inset-0 z-50 flex justify-end bg-black/40 animate-fade-in" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full animate-panel-in flex-col overflow-hidden bg-card px-5 pb-4 pt-4 shadow-lg sm:max-w-[420px] border-l border-border"
+        className="flex h-full w-full animate-panel-in flex-col overflow-hidden glass relative px-5 pb-4 pt-4 shadow-lg sm:max-w-[420px] border-l border-border"
       >
         {/* Top Header Bar */}
         <div className="flex items-center justify-between pb-3 border-b border-border/50">
@@ -515,7 +517,7 @@ export function GroupInfoSheet({
                       <button
                         onClick={() => setEditTitle(true)}
                         className="grid h-7 w-7 place-items-center rounded-full hover:bg-muted text-muted-foreground hover:text-primary transition"
-                        title="Edit group name"
+                        aria-label="Edit group name" title="Edit group name"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -551,7 +553,7 @@ export function GroupInfoSheet({
                       <button
                         onClick={() => setEditBio(true)}
                         className="grid h-6 w-6 place-items-center rounded-full hover:bg-muted text-muted-foreground hover:text-primary transition"
-                        title="Edit description"
+                        aria-label="Edit description" title="Edit description"
                       >
                         <Pencil className="h-3 w-3" />
                       </button>
@@ -775,7 +777,7 @@ export function GroupInfoSheet({
                                   <button
                                     onClick={() => changeRole(m.id, "admin")}
                                     className="p-1.5 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition text-xs"
-                                    title="Promote to Admin"
+                                    aria-label="Promote to Admin" title="Promote to Admin"
                                   >
                                     <Shield className="h-3.5 w-3.5" />
                                   </button>
@@ -784,7 +786,7 @@ export function GroupInfoSheet({
                                   <button
                                     onClick={() => changeRole(m.id, "member")}
                                     className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition text-xs"
-                                    title="Demote to Member"
+                                    aria-label="Demote to Member" title="Demote to Member"
                                   >
                                     <UserMinus className="h-3.5 w-3.5" />
                                   </button>
@@ -794,7 +796,7 @@ export function GroupInfoSheet({
                                 <button
                                   onClick={() => openRestrictionEditor(m)}
                                   className="p-1.5 rounded-lg hover:bg-amber-500/10 text-muted-foreground hover:text-amber-600 transition"
-                                  title="Restrict Permissions"
+                                  aria-label="Restrict Permissions" title="Restrict Permissions"
                                 >
                                   <Ban className="h-3.5 w-3.5" />
                                 </button>
@@ -803,7 +805,7 @@ export function GroupInfoSheet({
                                 <button
                                   onClick={() => setConfirmRemove(m.id)}
                                   className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition"
-                                  title="Remove Member"
+                                  aria-label="Remove Member" title="Remove Member"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
@@ -991,7 +993,7 @@ export function GroupInfoSheet({
                               onClick={() => removeRestriction(res.user_id)}
                               disabled={loading === `remove-res-${res.user_id}`}
                               className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg hover:bg-destructive/10"
-                              title="Remove restriction"
+                              aria-label="Remove restriction" title="Remove restriction"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>

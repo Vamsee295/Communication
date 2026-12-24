@@ -1,3 +1,4 @@
+import { useDialog } from "@/hooks/use-dialog";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -59,6 +60,7 @@ export function ContextMenu({
   onStar: () => void;
   onTranslate?: () => void;
 }) {
+  const dialog = useDialog(onClose);
   const ref = useRef<HTMLDivElement>(null);
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.innerWidth < 640);
 
@@ -135,7 +137,7 @@ export function ContextMenu({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-start bg-black/40 backdrop-blur-[2px] animate-fade-in" onClick={onClose}>
+    <div {...dialog} className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-start bg-black/40 backdrop-blur-[2px] animate-fade-in outline-none" onClick={onClose}>
       <div
         ref={ref}
         onClick={(e) => e.stopPropagation()}
@@ -143,7 +145,7 @@ export function ContextMenu({
         className={
           isMobile
             ? "w-full max-w-lg mx-auto bg-card text-card-foreground border-2 border-b-0 border-border rounded-t-3xl p-4 animate-slide-up pb-[max(1rem,env(safe-area-inset-bottom))]"
-            : "bg-card text-card-foreground rounded-2xl border border-border p-1.5 shadow-lg animate-scale-in"
+            : "glass relative text-card-foreground rounded-2xl border border-border p-1.5 shadow-lg animate-scale-in"
         }
       >
         <div className="flex justify-around px-1 py-1">
@@ -209,11 +211,12 @@ export function ConfirmDeleteDialog({
   onDeleteForMe: () => void;
   onDeleteForEveryone: () => void;
 }) {
+  const dialog = useDialog(onCancel);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 animate-fade-in sm:items-center" onClick={onCancel}>
+    <div {...dialog} className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 animate-fade-in sm:items-center outline-none" onClick={onCancel}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="rounded-2xl bg-card shadow-lg w-full max-w-sm p-5 animate-scale-in border border-border"
+        className="rounded-2xl glass relative shadow-lg w-full max-w-sm p-5 animate-scale-in border border-border"
       >
         <h3 className="font-semibold tracking-tight text-2xl">Delete message?</h3>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -258,6 +261,7 @@ export function InfoDialog({
   }>;
   onClose: () => void;
 }) {
+  const dialog = useDialog(onClose);
   const info = useQuery({
     queryKey: ["message-info", messageId],
     queryFn: () => fetchInfo({ data: { message_id: messageId } }),
@@ -267,10 +271,10 @@ export function InfoDialog({
   const read = info.data?.receipts.find((r) => r.read_at)?.read_at ?? null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in" onClick={onClose}>
+    <div {...dialog} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in outline-none" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="rounded-2xl bg-card shadow-lg w-full max-w-sm p-5 animate-scale-in border border-border"
+        className="rounded-2xl glass relative shadow-lg w-full max-w-sm p-5 animate-scale-in border border-border"
       >
         <h3 className="font-semibold tracking-tight text-2xl">Message info</h3>
         {!info.data ? (
@@ -335,16 +339,17 @@ export function ForwardSheet({
   me: { id: string } | undefined;
   selfProfile: ChatProfile | null;
 }) {
+  const dialog = useDialog(onClose);
   const list = useQuery({ queryKey: ["conversations"], queryFn: () => fetchConversations() });
   const [picked, setPicked] = useState<Set<string>>(new Set());
   void me;
   void selfProfile;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 animate-fade-in" onClick={onClose}>
+    <div {...dialog} className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 animate-fade-in outline-none" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="rounded-2xl bg-card shadow-lg w-full max-w-md !rounded-b-none p-4 animate-slide-up max-h-[80vh] overflow-hidden flex flex-col border border-border"
+        className="rounded-2xl glass relative shadow-lg w-full max-w-md !rounded-b-none p-4 animate-slide-up max-h-[80vh] overflow-hidden flex flex-col border border-border"
       >
         <div className="flex items-center justify-between">
           <h3 className="font-semibold tracking-tight text-2xl">Forward to…</h3>
@@ -428,6 +433,7 @@ export function ConfirmDialog({
   body,
   action,
   danger = true,
+  busy = false,
   onCancel,
   onConfirm,
 }: {
@@ -435,20 +441,14 @@ export function ConfirmDialog({
   body: string;
   action: string;
   danger?: boolean;
+  busy?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
-
+  const dialog = useDialog(onCancel);
   return (
-    <div className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="rounded-2xl bg-card shadow-lg animate-rise-in w-full max-w-sm p-6 border border-border">
+    <div {...dialog} className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4 backdrop-blur-sm animate-fade-in outline-none">
+      <div className="rounded-2xl glass relative shadow-lg animate-rise-in w-full max-w-sm p-6 border border-border">
         <h2 className="font-semibold tracking-tight text-2xl text-foreground">{title}</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
         <div className="mt-5 flex justify-end gap-2.5">
@@ -460,12 +460,13 @@ export function ConfirmDialog({
           </button>
           <button
             onClick={onConfirm}
+            disabled={busy}
             className={[
-              "rounded-full transition active:scale-95 h-10 px-4 font-semibold text-[15px] text-white",
+              "h-10 rounded-full px-5 text-[15px] font-semibold text-destructive-foreground transition active:scale-95 disabled:opacity-60",
               danger ? "bg-destructive hover:bg-destructive/90" : "bg-primary hover:bg-primary/90",
             ].join(" ")}
           >
-            {action}
+            {busy ? "Working…" : action}
           </button>
         </div>
       </div>
