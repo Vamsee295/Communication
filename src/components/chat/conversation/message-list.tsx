@@ -185,7 +185,8 @@ export const MessageList = memo(function MessageList({
     noteReading();
   });
 
-  useLayoutEffect(keepPlace, [list, near, keepPlace]);
+  // The loading row counts too: left to the observer below, a scroll could slip in first.
+  useLayoutEffect(keepPlace, [list, near, messages.loadingOlder, keepPlace]);
   useEffect(() => {
     const watch = new ResizeObserver(keepPlace);
     watch.observe(content.current!);
