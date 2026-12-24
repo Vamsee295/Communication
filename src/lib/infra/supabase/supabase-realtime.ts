@@ -9,7 +9,7 @@ import type {
 export class SupabaseRealtimeService implements RealtimeService {
   subscribeInbox(
     userId: string,
-    handlers: { onMessageInsert: () => void; onFriendshipChange: () => void },
+    handlers: { onMessageInsert: () => void; onFriendshipChange: () => void; onReceipts?: () => void },
   ): Unsubscribe {
     const channel = supabase
       .channel(`chat:global:${userId}`)
@@ -18,6 +18,9 @@ export class SupabaseRealtimeService implements RealtimeService {
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => {
         handlers.onFriendshipChange();
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "message_receipts" }, () => {
+        handlers.onReceipts?.();
       })
       .subscribe();
     return () => {

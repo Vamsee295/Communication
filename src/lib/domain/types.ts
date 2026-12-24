@@ -197,7 +197,12 @@ export type ConversationSummary = {
   members: ChatProfile[];
   other: ChatProfile | null;
   last_message_at: string;
-  last_message: Pick<Message, "id" | "sender_id" | "body" | "created_at" | "deleted_at"> | null;
+  last_message:
+    | (Pick<Message, "id" | "sender_id" | "body" | "created_at" | "deleted_at"> & {
+        /** Only on my own messages. */
+        receipt?: { delivered_at: string | null; read_at: string | null } | null;
+      })
+    | null;
   unread: number;
   pinned: boolean;
   muted: boolean;

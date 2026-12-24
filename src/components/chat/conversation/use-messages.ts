@@ -14,6 +14,7 @@ import {
   type MessageRow,
 } from "@/lib/chat.functions";
 import { useEvent } from "@/hooks/use-event";
+import { combineReceipts } from "@/lib/receipts";
 import {
   compareMessagesChronologically,
   dedupeMessages,
@@ -181,7 +182,7 @@ export function useMessages({
     staleTime: 30_000,
   });
 
-  const receiptOf = useMemo(() => new Map((receipts.data ?? []).map((r) => [r.message_id, r])), [receipts.data]);
+  const receiptOf = useMemo(() => combineReceipts(receipts.data ?? []), [receipts.data]);
   const reactionsOf = useMemo(() => {
     const map = new Map<string, { emoji: string; count: number; mine: boolean }[]>();
     for (const r of reactions.data ?? []) {

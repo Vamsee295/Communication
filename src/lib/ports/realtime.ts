@@ -21,7 +21,7 @@ export type ConversationRealtimeSession = {
 export interface RealtimeService {
   subscribeInbox(
     userId: string,
-    handlers: { onMessageInsert: () => void; onFriendshipChange: () => void },
+    handlers: { onMessageInsert: () => void; onFriendshipChange: () => void; onReceipts?: () => void },
   ): Unsubscribe;
   subscribeConversation(
     conversationId: string,

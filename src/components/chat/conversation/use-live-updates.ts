@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { announceTyping } from "@/lib/realtime/typing";
 import { useVanishMode } from "@/hooks/use-vanish-mode";
 import { finalizeVanishSession, type MessageRow } from "@/lib/chat.functions";
 
@@ -167,8 +168,9 @@ export function useLiveUpdates({
         event: "typing",
         payload: { user_id: meId, name: myName, typing: active },
       });
+      announceTyping(conversationId, meId, active);
     },
-    [ready, meId, myName],
+    [ready, conversationId, meId, myName],
   );
 
   /** Sends straight to the other devices in the chat. Never touches the server. */

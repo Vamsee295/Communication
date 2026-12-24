@@ -33,5 +33,8 @@ that isn't an action, an unread count or your own message.
   answer (`src/lib/first-unread.ts`). A chat may only be marked read after `last_read_at` has loaded.
 - **Held message:** its menu passes the message to `Dialog` as `behind`, so it stays bright.
 - **Groups:** a small photo beside the last message of each person's turn.
-- **Ticks:** one = sent, two grey = delivered, two blue = read.
+- **Chat rows:** one line, in this order: typing, unread message, draft, last message (yours with its
+  ticks). Text goes through `messagePreview`. Typing uses its own channel per chat (`lib/realtime/typing.ts`).
+- **Starting a chat:** one "New chat" button; friends, groups and finding people are inside it.
+- **Ticks:** one = sent, two grey = delivered, two blue = read. In a group, once that's true for everyone (`combineReceipts`).
 - **Honesty:** message E2EE is not wired up, so the UI must not claim it.

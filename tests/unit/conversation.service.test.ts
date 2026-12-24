@@ -71,6 +71,7 @@ describe("ConversationService", () => {
 
     mockMessagesRepo = {
       listRecentPreview: async () => [],
+      listReceiptsForMessages: async () => [],
       countUnread: async () => 3,
       lastFromOthers: async () => ({ created_at: "2026-09-01T12:30:00.000Z" }),
     };
@@ -112,6 +113,22 @@ describe("ConversationService", () => {
     expect(list[0].unread).toBe(3);
     expect(list[0].other?.id).toBe(otherUserId);
     expect(list[0].pinned).toBe(false);
+  });
+
+  it("says whether my last message was read, and never asks about someone else's", async () => {
+    const asked: string[][] = [];
+    mockMessagesRepo.listReceiptsForMessages = async (ids) => {
+      asked.push(ids);
+      return ids.map((message_id) => ({ message_id, delivered_at: "2026-09-01", read_at: "2026-09-02" }));
+    };
+    const last = (sender_id: string) => async () =>
+      [{ id: "m1", conversation_id: convId, sender_id, body: "Hi", created_at: "2026-09-01", deleted_at: null }] as never;
+
+    mockMessagesRepo.listRecentPreview = last(currentUserId);
+    expect((await service.list())[0].last_message?.receipt?.read_at).toBe("2026-09-02");
+    mockMessagesRepo.listRecentPreview = last(otherUserId);
+    expect((await service.list())[0].last_message?.receipt).toBeUndefined();
+    expect(asked).toEqual([["m1"], []]);
   });
 
   it("updates conversation flags (pinned, muted, archived)", async () => {

@@ -1,9 +1,11 @@
 import React, { memo, useState, useRef } from "react";
-import { Check, CheckCheck, CircleAlert, Clock, ExternalLink, Forward, MapPin, Reply, Star } from "lucide-react";
+import { CircleAlert, Clock, ExternalLink, Forward, MapPin, Reply, Star } from "lucide-react";
 import { UserAvatar } from "@/components/user-avatar";
 import type { Attachment } from "@/lib/domain/types";
 import { AttachmentRenderer, AudioAttachment, FileAttachment } from "./attachment-renderer";
 import { LinkPreviewCard } from "./link-preview-card";
+import { Ticks } from "./ticks";
+import { messagePreview } from "@/lib/message-preview";
 import { extractUrls, LINK } from "@/lib/link-preview.functions";
 import { parseStickerMessage } from "@/lib/stickers";
 import { parseGifMessage } from "./gif-picker";
@@ -156,12 +158,8 @@ export const MessageBubble = memo(function MessageBubble({
           <CircleAlert aria-label="Not sent" className="h-3.5 w-3.5 text-destructive" />
         ) : pending ? (
           <Clock aria-label="Sending" className="h-3 w-3" />
-        ) : receipt?.read_at ? (
-          <CheckCheck aria-label="Read" className={["h-4 w-4", overlay ? "text-sky-300" : "text-tick"].join(" ")} />
-        ) : receipt?.delivered_at ? (
-          <CheckCheck aria-label="Delivered" className="h-4 w-4" />
         ) : (
-          <Check aria-label="Sent" className="h-4 w-4" />
+          <Ticks receipt={receipt} readClass={overlay ? "text-sky-300" : undefined} />
         ))}
     </span>
   );
@@ -209,7 +207,7 @@ export const MessageBubble = memo(function MessageBubble({
         >
           {parent.sender_name && <span className="block truncate font-medium">{parent.sender_name}</span>}
           <span className="line-clamp-2 text-foreground/70">
-            {parent.body || (parent.media_type ? parent.media_type : "Attachment")}
+            {messagePreview(parent.body)}
           </span>
         </button>
       )}

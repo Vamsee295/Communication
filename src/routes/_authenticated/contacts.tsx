@@ -21,13 +21,16 @@ import { openDirectConversation } from "@/lib/chat.functions";
 
 export const Route = createFileRoute("/_authenticated/contacts")({
   head: () => ({ meta: [{ title: "People · Ghostline" }] }),
+  validateSearch: (search: Record<string, unknown>): { tab?: Tab } => ({
+    tab: search.tab === "requests" || search.tab === "find" ? search.tab : undefined,
+  }),
   component: ContactsPage,
 });
 
 type Tab = "friends" | "requests" | "find";
 
 function ContactsPage() {
-  const [tab, setTab] = useState<Tab>("friends");
+  const [tab, setTab] = useState<Tab>(Route.useSearch().tab ?? "friends");
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const qc = useQueryClient();
   const navigate = useNavigate();

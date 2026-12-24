@@ -1,3 +1,4 @@
+import { messagePreview } from "@/lib/message-preview";
 import type { MessageBox } from "@/components/chat/conversation/use-message-box";
 import type { Say } from "@/components/chat/conversation/use-notice";
 import type { Uploads } from "@/components/chat/conversation/use-uploads";
@@ -84,7 +85,7 @@ export function MessageComposer({
               <p className="text-[13px] font-medium text-[11px] text-primary">
                 {editing ? "Editing" : "Replying to"}
               </p>
-              <p className="truncate text-sm text-muted-foreground">{(editing ?? replyTo)?.body}</p>
+              <p className="truncate text-sm text-muted-foreground">{messagePreview((editing ?? replyTo)?.body ?? "")}</p>
             </div>
             <IconButton size="sm"
               onClick={() => { box.setReplyTo(null); if (editing) box.stopEditing(); }}

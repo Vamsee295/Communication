@@ -1,15 +1,13 @@
 import { Menu, type MenuItem } from "@/components/ui/menu";
 import { SearchField } from "@/components/ui/field";
-import { Button, IconButton, LinkButton } from "@/components/ui/button";
-import { Dialog, DialogTitle } from "@/components/ui/dialog";
+import { IconButton, LinkButton } from "@/components/ui/button";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  UserPlus,
+  SquarePen,
   UsersRound,
-  X,
   MoreVertical,
   Pin,
   PinOff,
@@ -21,16 +19,16 @@ import {
   ShieldBan,
   MailOpen,
   ArrowLeft,
-  Check,
 } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/user-avatar";
+import { NewChatSheet } from "@/components/chat/new-chat-sheet";
+import { Ticks } from "@/components/chat/ticks";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
 import { registerDevice } from "@/lib/devices.functions";
 import { getMyProfile } from "@/lib/profile.functions";
 import {
   listConversations,
-  createGroupConversation,
   searchMessagesGlobal,
   setConversationFlags,
   markConversationUnread,
@@ -40,9 +38,11 @@ import {
   markRead,
   type ConversationSummary,
 } from "@/lib/chat.functions";
-import { listFriendships, type FriendshipRow } from "@/lib/friendships.functions";
 import { getDeviceKey, guessDeviceName } from "@/lib/device-key";
 import { listTime } from "@/lib/chat-dates";
+import { useDraft } from "@/lib/drafts";
+import { messagePreview } from "@/lib/message-preview";
+import { listenForTyping, stopListeningForTyping, useTyping } from "@/lib/realtime/typing";
 import { usePresence } from "@/components/presence-provider";
 import { realtimeService } from "@/lib/realtime/create-realtime";
 
@@ -72,7 +72,6 @@ export function ChatListPane({ className = "" }: { className?: string }) {
 
   const fetchConversations = useServerFn(listConversations);
   const fetchMyProfile = useServerFn(getMyProfile);
-  const fetchFriendships = useServerFn(listFriendships);
   const doRegister = useServerFn(registerDevice);
   const doFlags = useServerFn(setConversationFlags);
   const doUnread = useServerFn(markConversationUnread);
@@ -80,14 +79,13 @@ export function ChatListPane({ className = "" }: { className?: string }) {
   const doDeleteConversation = useServerFn(deleteConversation);
   const doBlock = useServerFn(blockContact);
   const doMarkRead = useServerFn(markRead);
-  const doCreateGroup = useServerFn(createGroupConversation);
 
   const profile = useQuery({
     queryKey: ["my-profile"],
     queryFn: () => fetchMyProfile(),
   });
 
-  const [showNewGroup, setShowNewGroup] = useState(false);
+  const [startingChat, setStartingChat] = useState(false);
   const { isUserOnline } = usePresence();
 
   // Register device key on mount once we know our profile
@@ -124,15 +122,32 @@ export function ChatListPane({ className = "" }: { className?: string }) {
   // Realtime: any message insert refreshes conversation list
   useEffect(() => {
     if (!profile.data?.id) return;
-    return realtimeService.subscribeInbox(profile.data.id, {
+    // Reading a chat updates many receipts at once: refresh once for the lot.
+    let soon: ReturnType<typeof setTimeout>;
+    const stop = realtimeService.subscribeInbox(profile.data.id, {
       onMessageInsert: () => {
         qc.invalidateQueries({ queryKey: ["conversations"] });
       },
       onFriendshipChange: () => {
         qc.invalidateQueries({ queryKey: ["friendships"] });
       },
+      onReceipts: () => {
+        clearTimeout(soon);
+        soon = setTimeout(() => qc.invalidateQueries({ queryKey: ["conversations"] }), 500);
+      },
     });
+    return () => {
+      clearTimeout(soon);
+      stop();
+    };
   }, [profile.data?.id, qc]);
+
+  // ponytail: typing shows for the 20 most recent chats and the open one; each needs its own channel.
+  const typingIn = [...new Set([...(conversations.data ?? []).slice(0, 20).map((c) => c.id), ...(activeId ? [activeId] : [])])].sort().join();
+  useEffect(() => {
+    if (typingIn) listenForTyping(typingIn.split(","));
+  }, [typingIn]);
+  useEffect(() => stopListeningForTyping, []);
 
   const [q, setQ] = useState("");
   const [showArchivedView, setShowArchivedView] = useState(false);
@@ -191,16 +206,6 @@ export function ChatListPane({ className = "" }: { className?: string }) {
       refresh();
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not block contact"),
-  });
-
-  const createGroup = useMutation({
-    mutationFn: (v: { title: string; member_ids: string[] }) => doCreateGroup({ data: v }),
-    onSuccess: (res) => {
-      refresh();
-      setShowNewGroup(false);
-      navigate({ to: "/chats/$conversationId", params: { conversationId: res.conversation_id } });
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not create group"),
   });
 
   const archivedItems = useMemo(() => items.filter((c) => c.archived), [items]);
@@ -380,19 +385,9 @@ export function ChatListPane({ className = "" }: { className?: string }) {
                 <>
                   <h1 className="text-[26px] font-semibold tracking-tight text-foreground">Chats</h1>
                   <div className="-mr-2 flex items-center">
-                    <IconButton
-                      onClick={() => setShowNewGroup(true)}
-                      label="New Group"
-                    >
-                      <UsersRound className="h-5 w-5" />
+                    <IconButton onClick={() => setStartingChat(true)} label="New chat">
+                      <SquarePen className="h-5 w-5" />
                     </IconButton>
-                    <Link
-                      to="/contacts"
-                      className="grid h-10 w-10 place-items-center rounded-full text-foreground hover:bg-surface-2"
-                      aria-label="Add friend"
-                    >
-                      <UserPlus className="h-5 w-5" />
-                    </Link>
                   </div>
                 </>
               )}
@@ -488,14 +483,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
         </div>
       )}
 
-      {showNewGroup && (
-        <NewGroupSheet
-          fetchFriendships={fetchFriendships}
-          onClose={() => setShowNewGroup(false)}
-          onSubmit={(title, memberIds) => createGroup.mutate({ title, member_ids: memberIds })}
-          isPending={createGroup.isPending}
-        />
-      )}
+      {startingChat && <NewChatSheet onClose={() => setStartingChat(false)} />}
 
     </>
   );
@@ -546,7 +534,7 @@ function ChatRow({
   const preview = last
     ? (last.deleted_at
         ? "Message deleted"
-        : (senderName ? `${senderName}: ${last.body}` : last.body))
+        : (senderName ? `${senderName}: ${messagePreview(last.body)}` : messagePreview(last.body)))
     : null;
 
   const ts = last ? listTime(last.created_at) : "";
@@ -558,6 +546,18 @@ function ChatRow({
   const groupMeta = `${memberCount} ${memberCount === 1 ? "member" : "members"}`;
 
   const subtitle = preview ?? (isGroup ? groupMeta : (directStatus || "Say hello"));
+  const draft = useDraft(c.id);
+  const typers = useTyping(c.id).flatMap((id) => (id === meId ? [] : (c.members?.find((m) => m.id === id) ?? [])));
+  const typing =
+    typers.length === 0
+      ? null
+      : !isGroup
+        ? "typing…"
+        : typers.length === 1
+          ? `${(typers[0].display_name ?? typers[0].username ?? "Someone").split(" ")[0]} is typing…`
+          : `${typers.length} people are typing…`;
+  // Something new to read matters more than something half written.
+  const showDraft = !typing && !active && c.unread === 0 && draft.trim() !== "";
   const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const noun = isGroup ? "group" : "chat";
@@ -621,14 +621,19 @@ function ChatRow({
             </span>
           </div>
           <div className="mt-0.5 flex items-center gap-1">
+            {mine && !last?.deleted_at && !typing && !showDraft && (
+              <span className="text-muted-foreground">
+                <Ticks receipt={last?.receipt} />
+              </span>
+            )}
             <p
               className={[
                 "min-w-0 flex-1 truncate text-sm",
-                c.unread > 0 ? "font-medium text-foreground" : "text-muted-foreground",
+                typing ? "text-primary" : c.unread > 0 ? "font-medium text-foreground" : "text-muted-foreground",
               ].join(" ")}
             >
-              {mine && !last?.deleted_at && "You: "}
-              {subtitle}
+              {showDraft && <span className="font-medium text-foreground">Draft: </span>}
+              {typing ?? (showDraft ? draft : subtitle)}
             </p>
             {c.muted && <BellOff aria-label="Muted" className="h-4 w-4 shrink-0 text-muted-foreground" />}
             {c.pinned && <Pin aria-label="Pinned" className="h-4 w-4 shrink-0 text-muted-foreground" />}
@@ -688,114 +693,11 @@ function EmptyState() {
       <p className="mt-1 text-sm text-muted-foreground">Add a friend to start your first conversation.</p>
       <Link
         to="/contacts"
+        search={{ tab: "find" }}
         className="press mt-5 inline-flex h-11 items-center rounded-full bg-primary px-6 text-[15px] font-semibold text-primary-foreground"
       >
         Find friends
       </Link>
     </div>
-  );
-}
-
-function NewGroupSheet({
-  fetchFriendships,
-  onClose,
-  onSubmit,
-  isPending,
-}: {
-  fetchFriendships: () => Promise<{ friendships: FriendshipRow[]; profiles: Record<string, unknown> }>;
-  onClose: () => void;
-  onSubmit: (title: string, memberIds: string[]) => void;
-  isPending: boolean;
-}) {
-  const fetchProfile = useServerFn(getMyProfile);
-  const me = useQuery({ queryKey: ["me"], queryFn: () => fetchProfile() });
-  const friendships = useQuery({ queryKey: ["friendships-for-group"], queryFn: () => fetchFriendships() });
-  
-  const meId = me.data?.id;
-  const accepted = (friendships.data?.friendships ?? []).filter((f) => f.status === "accepted");
-  const profilesMap = (friendships.data?.profiles ?? {}) as Record<string, { display_name?: string | null; username?: string | null; avatar_url?: string | null }>;
-
-  const [title, setTitle] = useState("");
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-
-  const toggle = (id: string) =>
-    setPicked((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
-
-  const canSubmit = title.trim().length > 0 && picked.size > 0 && !isPending;
-
-  return (
-    <Dialog onClose={onClose} layout="sheet" className="max-h-[85vh] p-4">
-        <div className="flex items-center justify-between">
-          <DialogTitle>New group</DialogTitle>
-          <IconButton size="sm"
-            label="Close"
-            onClick={onClose}
-          >
-            <X className="h-4 w-4" />
-          </IconButton>
-        </div>
-
-        <div className="mt-3">
-          <input
-            autoFocus
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Group name…"
-            maxLength={100}
-            className="w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm outline-none placeholder:text-muted-foreground"
-          />
-        </div>
-
-        <p className="text-[13px] font-medium mt-4 text-muted-foreground">
-          Add members ({picked.size} selected)
-        </p>
-        <ul className="mt-2 flex-1 overflow-y-auto grid gap-1 pb-2">
-          {friendships.isPending && (
-            <li className="py-8 text-center text-sm text-muted-foreground">Loading friends…</li>
-          )}
-          {!friendships.isPending && accepted.length === 0 && (
-            <li className="py-8 text-center text-sm text-muted-foreground">No friends to add yet.</li>
-          )}
-          {accepted.map((f) => {
-            const friendId = f.requester_id === meId ? f.addressee_id : f.requester_id;
-            const prof = profilesMap[friendId];
-            const name = prof?.display_name ?? prof?.username ?? "Ghost Friend";
-            const handle = prof?.username ? `@${prof.username}` : undefined;
-            const on = picked.has(friendId);
-
-            return (
-              <li key={f.id}>
-                <button
-                  onClick={() => toggle(friendId)}
-                  className={[
-                    "flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition",
-                    on ? "bg-accent ring-2 ring-primary" : "hover:bg-accent/60",
-                  ].join(" ")}
-                >
-                  <UserAvatar avatarUrl={prof?.avatar_url} name={name} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{name}</p>
-                    {handle && <p className="truncate text-[11px] text-muted-foreground">{handle}</p>}
-                  </div>
-                  {on && <Check className="h-4 w-4 text-primary" />}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-
-        <Button size="lg"
-          onClick={() => onSubmit(title.trim(), Array.from(picked))}
-          disabled={!canSubmit}
-          className="mt-3"
-        >
-          {isPending ? "Creating…" : `Create group (${picked.size} member${picked.size === 1 ? "" : "s"})`}
-        </Button>
-      </Dialog>
   );
 }

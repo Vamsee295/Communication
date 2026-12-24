@@ -1,3 +1,4 @@
+import { combineReceipts } from "@/lib/receipts";
 import type {
   ChatProfile,
   ConversationMemberFlags,
@@ -386,6 +387,10 @@ export class ConversationService {
         });
       }
     }
+
+    const mine = [...lastByConv.values()].filter((m) => !!m && m.sender_id === this.userId && !m.deleted_at);
+    const receipts = combineReceipts(await this.messages.listReceiptsForMessages(mine.map((m) => m!.id)));
+    for (const m of mine) m!.receipt = receipts.get(m!.id) ?? null;
 
     const flagsByConv = new Map<string, ConversationMemberFlags>();
     for (const m of myMemberships) {

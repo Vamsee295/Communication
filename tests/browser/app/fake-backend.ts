@@ -93,7 +93,7 @@ export class FakeBackend {
       my_role: group ? "owner" : "member",
       disappearing_messages_enabled: false,
       last_message_at: last?.created_at ?? minutesAgo(0),
-      last_message: last,
+      last_message: last && { ...last, receipt: this.receipts.find((r) => r.message_id === last.id) ?? null },
     };
   }
 
@@ -146,6 +146,8 @@ export class FakeBackend {
       friendships: [{ id: "f1", requester_id: user(1), addressee_id: user(2), status: "accepted" }],
       profiles: { [user(2)]: this.asha },
     }),
+    openDirectConversation: () => ({ conversation_id: chat(1) }),
+    createGroupConversation: () => ({ conversation_id: chat(3) }),
     listMyStarred: () => [{ message: this.messages[chat(1)][4], other: this.asha }],
   };
 
@@ -201,12 +203,15 @@ export class FakeBackend {
 
   // ---- realtime: just enough of Supabase's protocol to join channels and push events
   private channels: { topic: string; send: (event: string, payload: object) => void; changes: any[] }[] = [];
+  /** What the page itself sent over its live connection. */
+  sent: { topic: string; event: string }[] = [];
   /** How many times the open chat has connected. */
   joins = 0;
 
   private realtime(ws: WebSocketRoute) {
     ws.onMessage((raw) => {
-      if (typeof raw !== "string") return;
+      // Broadcasts go out as binary: the topic and event are readable inside.
+      if (typeof raw !== "string") return void this.sent.push({ topic: raw.toString("latin1"), event: "broadcast" });
       const parsed = JSON.parse(raw);
       const array = Array.isArray(parsed);
       const [join_ref, ref, topic, event, payload] = array
@@ -214,6 +219,7 @@ export class FakeBackend {
         : [parsed.join_ref, parsed.ref, parsed.topic, parsed.event, parsed.payload];
       const send = (ev: string, body: object, r: string | null = null) =>
         ws.send(JSON.stringify(array ? [join_ref, r, topic, ev, body] : { join_ref, ref: r, topic, event: ev, payload: body }));
+      this.sent.push({ topic, event });
       let response = {};
       if (event === "phx_join") {
         const changes = (payload?.config?.postgres_changes ?? []).map((c: object, i: number) => ({ ...c, id: i + 1 }));
@@ -229,6 +235,22 @@ export class FakeBackend {
 
   private open(n: number) {
     return this.channels.find((c) => c.topic.endsWith(`chat:conv:${chat(n)}`));
+  }
+
+  /** Typing as chat lists hear it. Resolves once the list is listening. */
+  async typing(n: number, from: number, active = true) {
+    const find = () => this.channels.find((c) => c.topic.endsWith(`chat:typing:${chat(n)}`));
+    await expect.poll(() => !!find()).toBe(true);
+    find()!.send("broadcast", { type: "broadcast", event: "typing", payload: { user_id: user(from), typing: active } });
+  }
+
+  /** Someone read my messages, as the chat list hears it. */
+  async receiptsChanged() {
+    const find = () => this.channels.find((c) => c.topic.includes("chat:global:"));
+    await expect.poll(() => !!find()).toBe(true);
+    const ids = find()!.changes.filter((c) => c.table === "message_receipts").map((c) => c.id);
+    const row = { schema: "public", table: "message_receipts", commit_timestamp: new Date().toISOString(), columns: [], errors: null };
+    find()!.send("postgres_changes", { ids, data: { type: "UPDATE", ...row, record: {}, old_record: {} } });
   }
 
   /** Resolves once the page is listening to a chat. */

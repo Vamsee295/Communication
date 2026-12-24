@@ -4,25 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import type { Messages, ShownMessage } from "@/components/chat/conversation/use-messages";
 import type { Attempt, Say } from "@/components/chat/conversation/use-notice";
 import { editMessage, sendMessage, type MessageRow } from "@/lib/chat.functions";
-
-const draftKey = (conversationId: string) => `ghostline:draft:${conversationId}`;
-
-function readDraft(conversationId: string): string {
-  try {
-    return localStorage.getItem(draftKey(conversationId)) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-function saveDraft(conversationId: string, text: string) {
-  try {
-    if (text.trim()) localStorage.setItem(draftKey(conversationId), text);
-    else localStorage.removeItem(draftKey(conversationId));
-  } catch {
-    // Private browsing: the draft just isn't kept.
-  }
-}
+import { readDraft, saveDraft } from "@/lib/drafts";
 
 /** What's being written: the text and its draft, replying, editing, and sending. */
 export function useMessageBox({

@@ -93,6 +93,7 @@ function makeService(
 
   const msgRepo = {
     listRecentPreview: async () => [],
+    listReceiptsForMessages: async () => [],
     countUnread: async () => 0,
     lastFromOthers: async () => null,
   } as unknown as MessageRepository;
