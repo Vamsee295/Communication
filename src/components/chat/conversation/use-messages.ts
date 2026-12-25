@@ -3,16 +3,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   getConversation,
-  getMessagesByIds,
-  listMessages,
   listMyMessageReceipts,
   listMyStarIds,
-  listPins,
   listReactions,
   markRead,
   type ConversationSummary,
   type MessageRow,
 } from "@/lib/chat.functions";
+import { getMessagesByIds, listMessages, listPins } from "@/lib/sealed-messages";
 import { useEvent } from "@/hooks/use-event";
 import { combineReceipts } from "@/lib/receipts";
 import {

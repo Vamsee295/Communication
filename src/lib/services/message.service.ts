@@ -1,3 +1,4 @@
+import type { Envelope } from "@/lib/e2ee/message-crypto";
 import { AuthorizationError, NotFoundError, ValidationError } from "@/lib/domain/errors";
 import { escapeIlike } from "@/lib/domain/search";
 import type { ChatProfile, GlobalSearchHit, Message } from "@/lib/domain/types";
@@ -67,6 +68,7 @@ export class MessageService {
     reply_to_id?: string | null;
     forwarded_from_id?: string | null;
     is_vanish?: boolean;
+    e2ee_envelope?: Envelope | null;
   }): Promise<Message> {
     await this.rateLimiter.hit("messages.send", this.userId);
 
@@ -100,10 +102,11 @@ export class MessageService {
       reply_to_id: input.reply_to_id ?? null,
       forwarded_from_id: input.forwarded_from_id ?? null,
       is_vanish: Boolean(input.is_vanish),
+      ...(input.e2ee_envelope ? { e2ee_envelope: input.e2ee_envelope } : {}),
     });
   }
 
-  async edit(messageId: string, body: string): Promise<Message> {
+  async edit(messageId: string, body: string, envelope?: Envelope | null): Promise<Message> {
     if (this.messagePolicy) {
       const message = await this.messagePolicy.requireOwner(this.userId, messageId);
       await this.conversationPolicy?.requireCanSend(this.userId, message.conversation_id, []);
@@ -112,6 +115,7 @@ export class MessageService {
       if (!existing) throw new NotFoundError("Message not found");
       if (existing.sender_id !== this.userId) throw new AuthorizationError("Only the sender can edit");
     }
+    if (envelope && this.messages.updateEnvelope) return this.messages.updateEnvelope(messageId, envelope);
     return this.messages.updateBody(messageId, body);
   }
 

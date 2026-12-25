@@ -4,7 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import type { StagedFile } from "@/components/chat/media-preview-bar";
 import type { Say } from "@/components/chat/conversation/use-notice";
 import { supabase } from "@/integrations/supabase/client";
-import { confirmAttachmentUpload, sendAttachmentMessage, startAttachmentUpload } from "@/lib/chat.functions";
+import { confirmAttachmentUpload, startAttachmentUpload } from "@/lib/chat.functions";
+import { sendAttachmentMessage } from "@/lib/sealed-messages";
 import { PIECE_BYTES } from "@/lib/file-pieces";
 import { optimizeImageBeforeUpload } from "@/lib/image-optimizer";
 

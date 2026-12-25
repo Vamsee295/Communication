@@ -27,11 +27,8 @@ import { Empty } from "@/components/empty";
 import { NewChatSheet } from "@/components/chat/new-chat-sheet";
 import { Ticks } from "@/components/chat/ticks";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
-import { registerDevice } from "@/lib/devices.functions";
 import { getMyProfile } from "@/lib/profile.functions";
 import {
-  listConversations,
-  searchMessagesGlobal,
   setConversationFlags,
   markConversationUnread,
   leaveConversation,
@@ -40,7 +37,7 @@ import {
   markRead,
   type ConversationSummary,
 } from "@/lib/chat.functions";
-import { getDeviceKey, guessDeviceName } from "@/lib/device-key";
+import { listConversations, searchMessagesGlobal } from "@/lib/sealed-messages";
 import { listTime } from "@/lib/chat-dates";
 import { useDraft } from "@/lib/drafts";
 import { messagePreview } from "@/lib/message-preview";
@@ -74,7 +71,6 @@ export function ChatListPane({ className = "" }: { className?: string }) {
 
   const fetchConversations = useServerFn(listConversations);
   const fetchMyProfile = useServerFn(getMyProfile);
-  const doRegister = useServerFn(registerDevice);
   const doFlags = useServerFn(setConversationFlags);
   const doUnread = useServerFn(markConversationUnread);
   const doLeave = useServerFn(leaveConversation);
@@ -89,23 +85,6 @@ export function ChatListPane({ className = "" }: { className?: string }) {
 
   const [startingChat, setStartingChat] = useState(false);
   const { isUserOnline } = usePresence();
-
-  // Register device key on mount once we know our profile
-  useEffect(() => {
-    if (!profile.data?.id) return;
-    doRegister({
-      data: {
-        device_key: getDeviceKey(profile.data.id),
-        device_name: guessDeviceName(),
-        // Capacitor (Android/iOS shell) reports its native platform; plain browsers are "web".
-        platform:
-          (typeof window !== "undefined" &&
-            (window as { Capacitor?: { getPlatform?: () => string } }).Capacitor?.getPlatform?.()) ||
-          "web",
-        user_agent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 500) : undefined,
-      },
-    }).catch(() => {});
-  }, [profile.data?.id, doRegister]);
 
   // If user has no username yet, bounce them to onboarding
   useEffect(() => {

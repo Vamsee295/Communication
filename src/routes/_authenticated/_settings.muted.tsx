@@ -9,7 +9,8 @@ import { LoadState } from "@/components/load-state";
 import { personName } from "@/components/person-panel";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
-import { listConversations, setConversationFlags, type ConversationSummary } from "@/lib/chat.functions";
+import { setConversationFlags, type ConversationSummary } from "@/lib/chat.functions";
+import { listConversations } from "@/lib/sealed-messages";
 
 export const Route = createFileRoute("/_authenticated/_settings/muted")({
   head: () => ({ meta: [{ title: "Muted chats · Ghostline" }] }),

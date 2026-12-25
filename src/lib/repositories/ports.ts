@@ -1,3 +1,4 @@
+import type { Envelope } from "@/lib/e2ee/message-crypto";
 import type {
   Call,
   CallHistoryItem,
@@ -135,6 +136,7 @@ export type InsertMessage = {
   reply_to_id?: string | null;
   forwarded_from_id?: string | null;
   is_vanish?: boolean;
+  e2ee_envelope?: Envelope | null;
 };
 
 export interface MessageRepository {
@@ -144,6 +146,8 @@ export interface MessageRepository {
   insert(row: InsertMessage): Promise<Message>;
   findByClientId(conversationId: string, senderId: string, clientId: string): Promise<Message | null>;
   updateBody(id: string, body: string): Promise<Message>;
+  /** An edit of an encrypted message, or one that becomes encrypted. */
+  updateEnvelope?(id: string, envelope: Envelope): Promise<Message>;
   /** Current product behavior: hard DELETE (not deleted_at). */
   hardDelete(id: string): Promise<void>;
   deleteVanishMessages(conversationId: string): Promise<void>;
@@ -230,37 +234,5 @@ export interface CallRepository {
   deleteFromHistory(callId: string, userId: string): Promise<void>;
   deleteManyFromHistory(callIds: string[], userId: string): Promise<number>;
   clearHistory(userId: string): Promise<number>;
-}
-
-export interface PrekeyRepository {
-  upsertPrekeys(row: {
-    device_id: string;
-    user_id: string;
-    identity_key: string;
-    signed_prekey: string;
-    signed_prekey_signature: string;
-  }): Promise<void>;
-
-  insertOneTimePrekeys(
-    deviceId: string,
-    keys: Array<{ key_id: number; public_key: string }>
-  ): Promise<void>;
-
-  getPublicBundle(deviceId: string): Promise<{
-    device_id: string;
-    user_id: string;
-    identity_key: string;
-    signed_prekey: string;
-    signed_prekey_signature: string;
-    one_time_prekey: { key_id: number; public_key: string } | null;
-  } | null>;
-
-  consumeOneTimePrekey(
-    deviceId: string
-  ): Promise<{ key_id: number; public_key: string } | null>;
-
-  getOneTimePrekeyCount(deviceId: string): Promise<number>;
-
-  revokeDevicePrekeys(deviceId: string): Promise<void>;
 }
 

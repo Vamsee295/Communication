@@ -13,6 +13,7 @@ type Handler = (data: any) => unknown;
 const pad = (n: number, w: number) => String(n).padStart(w, "0");
 export const user = (n: number) => `00000000-0000-4000-8000-${pad(n, 12)}`;
 export const chat = (n: number) => `10000000-0000-4000-8000-${pad(n, 12)}`;
+export const DEVICE = "40000000-0000-4000-8000-000000000001";
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 const person = (n: number, name: string) => ({
   id: user(n),
@@ -106,6 +107,9 @@ export class FakeBackend {
     getMyProfile: () => this.me,
     setMyPhoto: (d) => Object.assign(this.me, { avatar_url: d.photo }),
     getLiveTopic: () => ({ topic: "live:test", calls: "calls:test" }),
+    registerDevice: () => ({ id: DEVICE }),
+    getChatKeys: () => ({}),
+    registerDeviceKeys: () => ({ id: "50000000-0000-4000-8000-000000000001" }),
     sendCallSignal: () => ({ ok: true }),
     shareMyPresence: () => ({ online: this.online }),
     validateDeviceSession: () => ({ valid: true }),
@@ -182,8 +186,12 @@ export class FakeBackend {
     if (this.offline.has(name)) return route.abort("internetdisconnected");
     const handler = this.handlers[name];
     // Unlisted lists are empty; unlisted actions succeed.
-    const result = handler ? handler(data) : name.startsWith("list") ? [] : { ok: true };
-    return route.fulfill({ json: { result, context: {} } });
+    try {
+      const result = handler ? await handler(data) : name.startsWith("list") ? [] : { ok: true };
+      return route.fulfill({ json: { result, context: {} } });
+    } catch (err) {
+      return route.fulfill({ status: 500, contentType: "text/plain", body: err instanceof Error ? err.message : String(err) });
+    }
   }
 
   /** Friends using the app right now. */

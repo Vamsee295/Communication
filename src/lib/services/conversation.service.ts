@@ -407,6 +407,7 @@ export class ConversationService {
           body: m.body,
           created_at: m.created_at,
           deleted_at: m.deleted_at,
+          ...(m.e2ee_envelope ? { e2ee_envelope: m.e2ee_envelope, client_id: m.client_id } : {}),
         });
       }
     }

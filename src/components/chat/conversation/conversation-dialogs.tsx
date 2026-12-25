@@ -201,13 +201,13 @@ export function ContextMenu({
 
         {/* Messaging actions */}
         <Item icon={Reply} label="Reply" onClick={onReply} />
-        {menu.mine && !firstImage && !firstAudio && !firstFile && menu.msg.body && (
+        {menu.mine && !firstImage && !firstAudio && !firstFile && menu.msg.body && !menu.msg.locked && (
           <Item icon={Pencil} label="Edit" onClick={onEdit} />
         )}
-        {menu.msg.body && (
+        {menu.msg.body && !menu.msg.locked && (
           <Item icon={Copy} label={firstImage || firstFile || firstAudio ? "Copy caption" : "Copy text"} onClick={onCopy} />
         )}
-        <Item icon={Forward} label="Forward" onClick={onForward} />
+        {!menu.msg.locked && <Item icon={Forward} label="Forward" onClick={onForward} />}
         <Item icon={isPinned ? PinOff : Pin} label={isPinned ? "Unpin" : "Pin"} onClick={onPin} />
         <Item icon={Star} label={isStarred ? "Unstar" : "Star"} onClick={onStar} />
         <Item icon={CheckSquare} label="Select" onClick={onSelect} />

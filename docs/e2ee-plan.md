@@ -1,7 +1,7 @@
 # End-to-end encrypted messages: the plan
 
-Status: 25 December 2026. Not built yet. Replaces `docs/e2ee-wiring.md` on the branch `claude/cool-easley-5c8242`,
-whose envelope code and tests we reuse.
+Status: 25 December 2026. Stages 1 and 2 are built, and switched off. Replaces `docs/e2ee-wiring.md` on the branch `claude/cool-easley-5c8242`,
+whose envelope idea and tests it builds on.
 
 ## The goal
 
@@ -25,7 +25,8 @@ Built in stage 1 and 2 from code that already exists and is tested.
 3. **The server stores a sealed envelope** it can't open, change, move to another chat or credit to someone else.
 4. **Reading:** each device opens its own copy of the key, checks the signature, and shows the message.
 
-Primitives: X25519, Ed25519 (`@noble/curves`, installed), HKDF-SHA256 and AES-256-GCM (built into browsers).
+Primitives: X25519, Ed25519, HKDF-SHA256 and AES-256-GCM, all from the browser itself, so private keys can be used but never
+read. Needs Chrome 137, Firefox 130 or Safari 17, or later.
 
 ### Why this and not the Signal protocol
 
@@ -52,15 +53,19 @@ Envelopes carry a version number, so MLS can replace this later without losing c
 
 Each is its own commit with tests, behind a server switch (`E2EE_MESSAGES`), so nothing changes until it's turned on.
 
-1. **Device keys.** Bring over the branch. Make and register keys at sign-in. Needs two new tables and one new column in
-   Neon: `device_prekeys`, `device_one_time_prekeys` (both already in `schema.sql`) and `messages.e2ee_envelope`.
-   Keep private keys so scripts can't copy them out, where the browser allows it.
-   Delete the unused SDK adapter, relay tables and call-signalling code, so there's one system.
-   *Done when:* two test browsers each have keys, and the server holds only public ones.
-2. **One-to-one messages.** Lock on send, open in one place as messages arrive, so bubbles, replies, the chat list, pins and
-   stars all work. Edit, forward and search move to the device. **The server refuses plain text in an encrypted chat**, so
-   nobody can be quietly downgraded.
-   *Done when:* two browsers chat, and a test finds none of the words in the database.
+1. **Device keys. Built.** `useThisDevice` makes keys at sign-in (`e2ee/keys.ts`, `e2ee/key-store.ts`) and registers the public
+   ones (`DeviceKeyService`). Signing out erases them. The envelope (`e2ee/message-crypto.ts`) is written and tested, not yet
+   used. Neon gets one table, `device_keys`, and one column, `messages.e2ee_envelope`: run `scripts/e2ee-stage-1.sql`.
+   Public keys are never deleted with a device, or its old messages couldn't be checked.
+2. **One-to-one messages. Built.** Screens import from `lib/sealed-messages.ts`, never from `chat.functions.ts`: it locks on the way
+   out and opens on the way in, so the rest of the app only sees text. `SealService` is the server's side. A chat is encrypted once
+   both people have a device with keys, and never goes back. **The server refuses readable text in an encrypted chat**, and the
+   sending device refuses too, because it remembers (`ghostline.encrypted.*`), so a dishonest server can't quietly turn it off.
+   What a message replies to is sealed with it. Readable messages that turn up later are labelled "Not encrypted".
+   Edits, forwards and search happen on the device. Link previews are off in encrypted chats.
+   Limits: search reads back 2,000 messages in a chat, and 100 in each of 20 chats from the list; the server could show an
+   edited message's older version; devices unused for 60 days are left out.
+   **The switch:** `E2EE_MESSAGES=true` on the server. Leave it off until stages 3 to 5 are done.
 3. **Files, vanish mode and calls.** Lock files and their names before upload (`attachment-crypto-service.ts`). Send vanish
    messages as envelopes. Sign call setup with the device key.
 4. **Recovery and new devices.** A recovery key, shown once, protects an encrypted backup of the message keys. Signing in on

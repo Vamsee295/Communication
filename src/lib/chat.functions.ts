@@ -1,3 +1,4 @@
+import { SealService } from "@/lib/services/seal.service";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { photoSchema } from "@/lib/avatar";
@@ -236,6 +237,18 @@ async function cleanupVanishMessages() {
 const tellSenders = (written: { conversation_id: string; sender_id: string }[]) =>
   sendSignals(written.map((w) => ({ to: w.sender_id, change: { kind: "receipts", conversation_id: w.conversation_id } })));
 
+const onNeon = () => process.env.DATA_REPOSITORY_DRIVER?.toLowerCase() === "neon";
+
+/** The envelope if there is one and it's acceptable. Throws if this chat wants one and there isn't. */
+const sealed = async (context: { userId: string }, chatId: string, text: string, envelope: unknown) =>
+  onNeon() ? new SealService(getPostgresClient(), context.userId).check(chatId, text, envelope) : null;
+
+/** The public keys of everyone's devices in these chats, and whether each chat is encrypted. */
+export const getChatKeys = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: unknown) => z.object({ conversation_ids: z.array(z.string().uuid()).min(1).max(500) }).parse(data))
+  .handler(async ({ data, context }) => (onNeon() ? new SealService(getPostgresClient(), context.userId).keysFor(data.conversation_ids) : {}));
+
 export const listConversations = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ConversationSummary[]> => {
@@ -268,7 +281,8 @@ export const listMessages = createServerFn({ method: "GET" })
     z
       .object({
         conversation_id: z.string().uuid(),
-        before: z.string().datetime().optional(),
+        // A message's created_at, as the database writes it: not quite the format z.datetime() wants.
+        before: z.string().max(40).refine((t) => !Number.isNaN(Date.parse(t))).optional(),
         limit: z.number().int().min(1).max(100).default(50),
       })
       .parse(data),
@@ -305,10 +319,11 @@ export const getAttachmentAccessUrl = createServerFn({ method: "POST" })
   .handler(({ data, context }) => new AttachmentService(getPostgresClient(), context.userId).access(data.attachment_id));
 export const sendAttachmentMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
-  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), body: z.string().max(4000).default(""), attachment_ids: z.array(z.string().uuid()).min(1).max(10), client_id: z.string().max(64).optional() }).parse(data))
-  .handler(async ({ data, context }) => {
+  .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), body: z.string().max(4000).default(""), attachment_ids: z.array(z.string().uuid()).min(1).max(10), client_id: z.string().max(64).optional(), envelope: z.unknown().optional() }).parse(data))
+  .handler(async ({ data: { envelope, ...data }, context }) => {
     await app(context).policies.conversations.requireCanSend(context.userId, data.conversation_id);
-    const message = await new AttachmentService(getPostgresClient(), context.userId).send(data);
+    const e2ee_envelope = await sealed(context, data.conversation_id, data.body, envelope);
+    const message = await new AttachmentService(getPostgresClient(), context.userId).send({ ...data, e2ee_envelope });
     await postCommitPublisher.messageCreated(message);
     return message;
   });
@@ -350,16 +365,19 @@ export const sendMessage = createServerFn({ method: "POST" })
     z
       .object({
         conversation_id: z.string().uuid(),
-        body: z.string().trim().min(1).max(4000),
+        body: z.string().trim().max(4000),
+        envelope: z.unknown().optional(),
         client_id: z.string().max(64).optional(),
         reply_to_id: z.string().uuid().optional().nullable(),
         forwarded_from_id: z.string().uuid().optional().nullable(),
         is_vanish: z.boolean().optional(),
       })
+      .refine((m) => m.body !== "" || (m.envelope != null && m.client_id), "A message needs text")
       .parse(data),
   )
-  .handler(async ({ data, context }): Promise<MessageRow> => {
-    const message = await app(context).messages.send(data);
+  .handler(async ({ data: { envelope, ...data }, context }): Promise<MessageRow> => {
+    const e2ee_envelope = await sealed(context, data.conversation_id, data.body, envelope);
+    const message = await app(context).messages.send({ ...data, e2ee_envelope });
     await postCommitPublisher.messageCreated(message);
     return message;
   });
@@ -370,12 +388,18 @@ export const editMessage = createServerFn({ method: "POST" })
     z
       .object({
         message_id: z.string().uuid(),
-        body: z.string().trim().min(1).max(4000),
+        body: z.string().trim().max(4000),
+        envelope: z.unknown().optional(),
       })
+      .refine((m) => m.body !== "" || m.envelope != null, "A message needs text")
       .parse(data),
   )
-  .handler(live("message", async ({ data, context }): Promise<MessageRow> =>
-    app(context).messages.edit(data.message_id, data.body)));
+  .handler(live("message", async ({ data, context }): Promise<MessageRow> => {
+    const [message] = await app(context).messages.getByIds([data.message_id]);
+    const envelope = message && (await sealed(context, message.conversation_id, data.body, data.envelope));
+    if (message?.e2ee_envelope && !envelope) throw new Error("An encrypted message stays encrypted");
+    return app(context).messages.edit(data.message_id, data.body, envelope);
+  }));
 
 export const forwardMessages = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
@@ -387,8 +411,10 @@ export const forwardMessages = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(live("message", async ({ data, context }) =>
-    app(context).messages.forward(data.message_ids, data.conversation_ids)));
+  .handler(live("message", async ({ data, context }) => {
+    if (onNeon()) await new SealService(getPostgresClient(), context.userId).refuseServerForward(data.message_ids, data.conversation_ids);
+    return app(context).messages.forward(data.message_ids, data.conversation_ids);
+  }));
 
 export const getMessageInfo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

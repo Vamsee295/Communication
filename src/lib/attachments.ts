@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import type { Attachment, Message } from "@/lib/domain/types";
 import { AuthorizationError, NotFoundError, ValidationError } from "@/lib/domain/errors";
+import type { Envelope } from "@/lib/e2ee/message-crypto";
 import type { DbClient } from "@/lib/infra/postgres/client";
 import { PostgresRateLimiter } from "@/lib/infra/postgres/rate-limiter";
 
@@ -132,14 +133,14 @@ export class AttachmentService {
       // Table may not exist yet; safe fallback
     }
   }
-  async send(input: { conversation_id: string; body: string; attachment_ids: string[]; client_id?: string }) : Promise<Message> {
+  async send(input: { conversation_id: string; body: string; attachment_ids: string[]; client_id?: string; e2ee_envelope?: Envelope | null }) : Promise<Message> {
     await this.member(input.conversation_id);
     await new PostgresRateLimiter(this.db).hit("messages.send", this.userId);
-    if (!input.body.trim() && !input.attachment_ids.length) throw new ValidationError("A message needs text or an attachment");
+    if (!input.body.trim() && !input.e2ee_envelope && !input.attachment_ids.length) throw new ValidationError("A message needs text or an attachment");
     if (input.attachment_ids.length > 10 || new Set(input.attachment_ids).size !== input.attachment_ids.length) throw new ValidationError("Invalid attachments");
     const items = await this.db<Stored[]>`SELECT id,conversation_id,uploader_id,message_id,storage_key,original_filename,mime_type,file_size,status,created_at::text FROM public.attachments WHERE id = ANY(${input.attachment_ids})`;
     if (items.length !== input.attachment_ids.length || items.some(a => a.uploader_id !== this.userId || a.conversation_id !== input.conversation_id || a.status !== "uploaded")) throw new AuthorizationError("Attachment cannot be sent");
-    const rows = await this.db<Message[]>`INSERT INTO public.messages (conversation_id,sender_id,body,client_id) VALUES (${input.conversation_id},${this.userId},${input.body.trim()},${input.client_id ?? null}) RETURNING id,conversation_id,sender_id,body,client_id,created_at::text,edited_at::text,deleted_at::text,reply_to_id,forwarded_from_id`;
+    const rows = await this.db<Message[]>`INSERT INTO public.messages (conversation_id,sender_id,body,client_id,e2ee_envelope) VALUES (${input.conversation_id},${this.userId},${input.body.trim()},${input.client_id ?? null},${input.e2ee_envelope ? JSON.stringify(input.e2ee_envelope) : null}::text::jsonb) RETURNING id,conversation_id,sender_id,body,client_id,created_at::text,edited_at::text,deleted_at::text,reply_to_id,forwarded_from_id,e2ee_envelope`;
     await this.db`UPDATE public.attachments SET message_id=${rows[0].id},status='attached' WHERE id = ANY(${input.attachment_ids})`;
     const updatedItems = items.map((item) => ({ ...this.public(item), status: "attached" as const, message_id: rows[0].id }));
     return { ...rows[0], attachments: updatedItems };

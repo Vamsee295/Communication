@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/rea
 import { AppShell } from "@/components/app-shell";
 import { BootScreen } from "@/components/boot-screen";
 import { useLiveInbox } from "@/hooks/use-live-inbox";
+import { useThisDevice } from "@/hooks/use-this-device";
 import { authService } from "@/lib/auth/session";
 import { getMyProfile } from "@/lib/profile.functions";
 import { validateDeviceSession } from "@/lib/devices.functions";
@@ -102,7 +103,9 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function SignedIn() {
-  useLiveInbox(Route.useRouteContext().user.id);
+  const { user } = Route.useRouteContext();
+  useLiveInbox(user.id);
+  useThisDevice(user.id);
   const settingUp = useRouterState({ select: (s) => s.location.pathname === "/onboarding" });
   if (settingUp) return <Outlet />;
   return (

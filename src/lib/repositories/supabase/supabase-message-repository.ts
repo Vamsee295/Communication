@@ -36,7 +36,8 @@ export class SupabaseMessageRepository implements MessageRepository {
     return (data as Message | null) ?? null;
   }
 
-  async insert(row: InsertMessage): Promise<Message> {
+  // This driver has no encrypted messages.
+  async insert({ e2ee_envelope: _, ...row }: InsertMessage): Promise<Message> {
     const { data, error } = await this.supabase.from("messages").insert(row).select().single();
     if (error) {
       if (isUniqueViolation(error)) {
@@ -241,7 +242,7 @@ export class SupabaseMessageRepository implements MessageRepository {
 
   async insertMany(rows: InsertMessage[]): Promise<void> {
     if (rows.length === 0) return;
-    const { error } = await this.supabase.from("messages").insert(rows);
+    const { error } = await this.supabase.from("messages").insert(rows.map(({ e2ee_envelope: _, ...row }) => row));
     if (error) mapInfraError(error);
   }
 }

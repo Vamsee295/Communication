@@ -36,7 +36,7 @@ Ghostline strictly separates identity authentication from application data and b
 * **Supabase**: sign-in, and passing small live signals between devices. It stores no messages.
 * **Neon PostgreSQL**: everything else: profiles, chats, messages, files and call history.
 * **WebRTC**: calls go directly between devices when possible, encrypted with DTLS-SRTP.
-* **`src/lib/e2ee`**: groundwork for encrypted messages. Nothing in the app uses it yet.
+* **`src/lib/e2ee`**: encrypted messages, being built in stages (`docs/e2ee-plan.md`). One-to-one text messages work, but are switched off (`E2EE_MESSAGES`).
 
 ---
 

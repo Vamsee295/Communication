@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ChevronDown, ChevronUp, Copy, Forward, Search, Star, Trash2, X } from "lucide-react";
 import type { Say } from "@/components/chat/conversation/use-notice";
 import { IconButton } from "@/components/ui/button";
-import { searchMessagesInConversation } from "@/lib/chat.functions";
+import { searchMessagesInConversation } from "@/lib/sealed-messages";
 
 const BAR = "relative z-20 flex items-center gap-2 border-b border-border bg-card px-3 py-2";
 

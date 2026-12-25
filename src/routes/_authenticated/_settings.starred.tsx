@@ -8,7 +8,8 @@ import { Empty } from "@/components/empty";
 import { messagePreview } from "@/lib/message-preview";
 import { LoadState } from "@/components/load-state";
 import { PageFrame } from "@/components/app-shell";
-import { listMyStarred, toggleStar } from "@/lib/chat.functions";
+import { toggleStar } from "@/lib/chat.functions";
+import { listMyStarred } from "@/lib/sealed-messages";
 
 export const Route = createFileRoute("/_authenticated/_settings/starred")({
   head: () => ({ meta: [{ title: "Starred · Ghostline" }] }),

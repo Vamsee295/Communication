@@ -31,7 +31,7 @@ import {
   clearCallHistory,
   type CallHistoryItem,
 } from "@/lib/calls.functions";
-import { listConversations } from "@/lib/chat.functions";
+import { listConversations } from "@/lib/sealed-messages";
 import { useCalls } from "@/components/calls/call-provider";
 import { formatDuration } from "@/lib/webrtc-config";
 

@@ -1,3 +1,5 @@
+import type { Envelope } from "@/lib/e2ee/message-crypto";
+
 /** Provider-independent domain types. Column names match the current API so UI imports stay stable. */
 
 export type Profile = {
@@ -139,6 +141,12 @@ export type Message = {
   reply_to_id: string | null;
   forwarded_from_id: string | null;
   is_vanish: boolean;
+  /** Encrypted: `body` is empty until a device opens it. */
+  e2ee_envelope?: Envelope | null;
+  /** Set on the device: it was encrypted, and who sent it checks out. */
+  sealed?: boolean;
+  /** Set on the device: it couldn't be opened here. `body` says why. */
+  locked?: boolean;
   expires_at?: number;
   attachments?: Attachment[];
 };
@@ -198,7 +206,8 @@ export type ConversationSummary = {
   other: ChatProfile | null;
   last_message_at: string;
   last_message:
-    | (Pick<Message, "id" | "sender_id" | "body" | "created_at" | "deleted_at"> & {
+    | (Pick<Message, "id" | "sender_id" | "body" | "created_at" | "deleted_at"> &
+        Partial<Pick<Message, "client_id" | "e2ee_envelope" | "sealed" | "locked">> & {
         /** Only on my own messages. */
         receipt?: { delivered_at: string | null; read_at: string | null } | null;
       })
@@ -268,49 +277,5 @@ export type Device = {
   last_seen_at: string;
   revoked_at: string | null;
   created_at: string;
-};
-
-export type DeviceCryptoPublicBundle = {
-  device_id: string;
-  user_id: string;
-  identity_key: string;
-  signed_prekey: string;
-  signed_prekey_signature: string;
-  one_time_prekey: {
-    key_id: number;
-    public_key: string;
-  } | null;
-};
-
-export type PublicPrekeyRecord = {
-  device_id: string;
-  user_id: string;
-  identity_key: string;
-  signed_prekey: string;
-  signed_prekey_signature: string;
-  created_at: string;
-  updated_at: string;
-};
-
-export type OneTimePrekeyRecord = {
-  id: string;
-  device_id: string;
-  key_id: number;
-  public_key: string;
-  created_at: string;
-};
-
-export type LocalDevicePrivateState = {
-  device_id: string;
-  identity_key_private: string;
-  identity_key_public: string;
-  signed_prekey_private: string;
-  signed_prekey_public: string;
-  signed_prekey_signature: string;
-  one_time_prekeys: Array<{
-    key_id: number;
-    private_key: string;
-    public_key: string;
-  }>;
 };
 

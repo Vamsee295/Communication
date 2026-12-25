@@ -38,11 +38,9 @@ import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { getAuthenticatedAttachment } from "@/lib/authenticated-media";
 import {
   deleteMessageForEveryone,
-  forwardMessages,
   getConversation,
   getMessageInfo,
   hideMessageForMe,
-  listConversations,
   pinMessage,
   toggleReaction,
   toggleStar,
@@ -50,6 +48,7 @@ import {
   type ChatProfile,
   type MessageRow,
 } from "@/lib/chat.functions";
+import { forwardMessages, listConversations } from "@/lib/sealed-messages";
 import {
   CHAT_THEMES,
   CHAT_WALLPAPERS,
@@ -346,6 +345,7 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
         isOnline={isUserOnline(other?.id)}
         isMuted={isMuted}
         isArchived={isArchived}
+        encrypted={messages.list.some((m) => m.sealed)}
         vanishActive={live.vanishActive}
         callDisabled={!other || other.id === meId}
         callTitle={otherName ?? undefined}

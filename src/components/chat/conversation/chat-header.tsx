@@ -34,6 +34,7 @@ export function ChatHeader({
   isOnline,
   isMuted,
   isArchived,
+  encrypted,
   vanishActive,
   callDisabled,
   callTitle,
@@ -54,6 +55,8 @@ export function ChatHeader({
   isOnline: boolean;
   isMuted: boolean;
   isArchived: boolean;
+  /** Its messages are end-to-end encrypted. */
+  encrypted: boolean;
   vanishActive: boolean;
   callDisabled: boolean;
   callTitle?: string;
@@ -156,8 +159,9 @@ export function ChatHeader({
           <DialogTitle>How this chat is protected</DialogTitle>
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">
             Calls go directly between devices when possible, are encrypted on the way, and are never recorded.
-            Messages are encrypted on the way to our server, and only people in this chat can open them.
-            End-to-end encryption for messages isn't available yet.
+            {encrypted
+              ? "New messages are locked on your device and can only be opened on this chat's devices. Our server can't read them, but it can see when you write and to whom. Files, and messages from before, aren't covered yet."
+              : "Messages are encrypted on the way to our server, and only people in this chat can open them. End-to-end encryption for messages isn't available yet."}
           </p>
           <Button variant="secondary" className="mt-5 self-end" onClick={() => setPrivacyOpen(false)}>
             Close

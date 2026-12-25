@@ -1,3 +1,4 @@
+import { encryptedSince } from "@/lib/sealed-messages";
 import {
   Fragment,
   memo,
@@ -10,7 +11,7 @@ import {
   type Ref,
 } from "react";
 import { flushSync } from "react-dom";
-import { ChevronDown, Loader2, Moon } from "lucide-react";
+import { Lock, ChevronDown, Loader2, Moon } from "lucide-react";
 import { TypingDot, type MenuState } from "@/components/chat/conversation/conversation-dialogs";
 import type { Messages, ShownMessage } from "@/components/chat/conversation/use-messages";
 import type { Say } from "@/components/chat/conversation/use-notice";
@@ -425,7 +426,12 @@ export const MessageList = memo(function MessageList({
     onTouchMove: cancelPress,
   });
 
+  // Once a chat is encrypted, anything that isn't stands out: the server could have added it.
+  const since = list.length > 0 ? encryptedSince(list[0].conversation_id) : NaN;
+
   const renderMessage = (m: ShownMessage, i: number) => {
+    const startsHere = !!m.sealed && Date.parse(m.created_at) === since;
+    const readable = Date.parse(m.created_at) > since && !m.pending && !m.failed && !m.is_vanish && !m.locked && (!m.sealed || !!m.attachments?.length);
     const prev = list[i - 1];
     const next = list[i + 1];
     const mine = m.sender_id === meId;
@@ -444,6 +450,11 @@ export const MessageList = memo(function MessageList({
     return (
       <Fragment key={m.id}>
         {newDay && <li className="my-3 text-center text-sm text-muted-foreground">{day}</li>}
+        {startsHere && (
+          <li className="mx-auto my-4 flex max-w-xs items-center justify-center gap-1.5 text-center text-sm text-muted-foreground">
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden /> Messages from here on can only be read in this chat
+          </li>
+        )}
         {firstNew && (
           <li className="my-4 flex items-center gap-3 text-sm font-medium text-primary before:h-px before:flex-1 before:bg-primary/30 after:h-px after:flex-1 after:bg-primary/30">
             New messages
@@ -467,6 +478,9 @@ export const MessageList = memo(function MessageList({
             sender_id={m.sender_id}
             created_at={m.created_at}
             edited_at={m.edited_at}
+            sealed={m.sealed}
+            locked={m.locked}
+            notEncrypted={readable ? (m.attachments?.length ? "File not encrypted" : "Not encrypted") : undefined}
             forwarded_from_id={m.forwarded_from_id}
             reply_to_id={m.reply_to_id}
             attachments={m.attachments}
@@ -528,7 +542,7 @@ export const MessageList = memo(function MessageList({
   const drawnGroups = useMemo(
     () => new Map<string, React.ReactNode>(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [messages, meId, isGroup, nameOf, photoOf, newFrom, themeClass, selected, highlightedId],
+    [messages, meId, isGroup, nameOf, photoOf, newFrom, themeClass, selected, highlightedId, since],
   );
   const drawGroup = (g: MessageGroup) => {
     let nodes = drawnGroups.get(g.key);

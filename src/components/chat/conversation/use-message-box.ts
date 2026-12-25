@@ -3,7 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import type { Messages, ShownMessage } from "@/components/chat/conversation/use-messages";
 import type { Attempt, Say } from "@/components/chat/conversation/use-notice";
-import { editMessage, sendMessage, type MessageRow } from "@/lib/chat.functions";
+import { type MessageRow } from "@/lib/chat.functions";
+import { editMessage, sendMessage } from "@/lib/sealed-messages";
 import { readDraft, saveDraft } from "@/lib/drafts";
 
 /** What's being written: the text and its draft, replying, editing, and sending. */

@@ -36,9 +36,5 @@ export default defineConfig({
       testMatch: "app/phone.spec.ts",
       use: { ...chrome, viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true },
     },
-    // Needs @open-e2ee/signal-protocol-sdk, which isn't installed. Run with --project=chromium etc.
-    { name: "chromium", testMatch: "e2ee-browser.spec.ts", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", testMatch: "e2ee-browser.spec.ts", use: { ...devices["Desktop Firefox"] } },
-    { name: "webkit", testMatch: "e2ee-browser.spec.ts", use: { ...devices["Desktop Safari"] } },
   ],
 });

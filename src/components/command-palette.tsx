@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { MessageCircle, Phone, User, Settings, UserPlus, Search, UsersRound } from "lucide-react";
-import { listConversations } from "@/lib/chat.functions";
+import { listConversations } from "@/lib/sealed-messages";
 
 type Command = {
   id: string;

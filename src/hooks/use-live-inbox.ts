@@ -4,7 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { getLiveTopic } from "@/lib/live.functions";
 import { useEvent } from "@/hooks/use-event";
-import { listConversations, type MessageRow } from "@/lib/chat.functions";
+import { type MessageRow } from "@/lib/chat.functions";
+import { listConversations } from "@/lib/sealed-messages";
 import type { LiveChange } from "@/lib/realtime/live-signal";
 
 /** What to load again for each kind of change. Per chat, except the lists. */

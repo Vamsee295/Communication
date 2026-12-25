@@ -25,6 +25,12 @@ export interface MessageBubbleProps {
   sender_id: string;
   created_at: string;
   edited_at?: string | null;
+  /** It was encrypted. */
+  sealed?: boolean;
+  /** It was, but couldn't be opened: `body` says why. */
+  locked?: boolean;
+  /** Said under a readable message in an encrypted chat. */
+  notEncrypted?: string;
   forwarded_from_id?: string | null;
   reply_to_id?: string | null;
   mine: boolean;
@@ -67,6 +73,9 @@ export const MessageBubble = memo(function MessageBubble({
   body,
   created_at,
   edited_at,
+  sealed,
+  locked,
+  notEncrypted,
   forwarded_from_id,
   mine,
   grouped,
@@ -148,10 +157,11 @@ export const MessageBubble = memo(function MessageBubble({
   const gif = parseGifMessage(body);
   const contact = parseContactMessage(body);
   const location = parseLocationMessage(body);
-  const urls = extractUrls(body);
+  // Fetching a preview would tell the server which link was sent.
+  const urls = sealed || locked ? [] : extractUrls(body);
 
   // Things worth saying on any message; the plain time only closes a run.
-  const showStatus = endsRun || isStarred || Boolean(edited_at) || failed || pending;
+  const showStatus = endsRun || notEncrypted || isStarred || Boolean(edited_at) || failed || pending;
   const status = (overlay = false) => showStatus && (
     <span
       className={[
@@ -162,6 +172,7 @@ export const MessageBubble = memo(function MessageBubble({
       ].join(" ")}
     >
       {isStarred && <Star aria-label="Starred" className="h-3 w-3 fill-current" />}
+      {notEncrypted && <span className="text-destructive">{notEncrypted}</span>}
       {edited_at && <span>Edited</span>}
       <span className="tabular-nums">{formattedTime}</span>
       {mine &&
@@ -245,7 +256,7 @@ export const MessageBubble = memo(function MessageBubble({
 
   const text = (
     <div className="flow-root">
-      {body && <span className="whitespace-pre-wrap break-words">{words}</span>}
+      {body && <span className={`whitespace-pre-wrap break-words ${locked ? "italic text-foreground/65" : ""}`}>{words}</span>}
       {urls.map((u) => (
         <LinkPreviewCard key={u} url={u} />
       ))}

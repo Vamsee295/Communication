@@ -4,6 +4,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireNotFrozen } from "@/lib/infra/write-gate";
 import type { AppSupabase } from "@/lib/infra/supabase/app-client";
 import { createApp } from "@/lib/infra/create-app";
+import { getPostgresClient } from "@/lib/infra/postgres/client";
+import { DeviceKeyService } from "@/lib/services/device-key.service";
 
 function app(context: { supabase: AppSupabase; userId: string }) {
   return createApp(context);
@@ -22,6 +24,19 @@ export const registerDevice = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => app(context).devices.register(data));
+
+const base64 = (bytes: number) => z.string().length(4 * Math.ceil(bytes / 3)).base64();
+
+/** The public half of this device's keys. See docs/e2ee-plan.md. */
+export const registerDeviceKeys = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, requireNotFrozen])
+  .validator((data: unknown) =>
+    z
+      .object({ device_id: z.string().uuid(), signing_key: base64(32), agreement_key: base64(32), signature: base64(64) })
+      .strict() // nothing else, least of all a private key, may come along
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => new DeviceKeyService(getPostgresClient(), context.userId).register(data));
 
 export const listDevices = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

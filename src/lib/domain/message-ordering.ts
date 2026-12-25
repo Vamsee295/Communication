@@ -76,9 +76,10 @@ export function sortMessagesChronologically<
  * Deduplicate by canonical identity:
  *  - by stable `id`
  *  - by `client_id`, preferring the persisted server row over a pending /
- *    ephemeral row that carries the same client_id.
+ *    ephemeral row that carries the same client_id. Per sender: someone else's
+ *    message can't take the place of mine by using its client_id.
  */
-export function dedupeMessages<M extends Pick<Message, "id" | "client_id">>(
+export function dedupeMessages<M extends Pick<Message, "id" | "client_id"> & Partial<Pick<Message, "sender_id">>>(
   messages: readonly M[],
 ): M[] {
   const seenId = new Set<string>();
@@ -94,18 +95,19 @@ export function dedupeMessages<M extends Pick<Message, "id" | "client_id">>(
     }
 
     if (m.client_id) {
-      const existing = byClient.get(m.client_id);
+      const key = `${m.sender_id ?? ""}:${m.client_id}`;
+      const existing = byClient.get(key);
       if (existing) {
         // A persisted row (real id) replaces an earlier pending/ephemeral row
         // that carried the same client_id; a pending never replaces a server row.
         if (isServerRow(m) && !isServerRow(existing)) {
           const idx = out.indexOf(existing);
           out[idx] = m;
-          byClient.set(m.client_id, m);
+          byClient.set(key, m);
         }
         continue; // otherwise keep the first occurrence
       }
-      byClient.set(m.client_id, m);
+      byClient.set(key, m);
     }
 
     out.push(m);

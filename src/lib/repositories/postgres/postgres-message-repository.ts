@@ -1,3 +1,4 @@
+import type { Envelope } from "@/lib/e2ee/message-crypto";
 import type { Message, MessageEdit } from "@/lib/domain/types";
 import type { InsertMessage, MessageRepository } from "@/lib/repositories/ports";
 import type { DbClient } from "@/lib/infra/postgres/client";
@@ -13,7 +14,7 @@ export class PostgresMessageRepository implements MessageRepository {
       const rows = await this.db<Message[]>`
         SELECT id, conversation_id, sender_id, body, client_id,
                created_at::text, edited_at::text, deleted_at::text,
-               reply_to_id, forwarded_from_id, is_vanish
+               reply_to_id, forwarded_from_id, is_vanish, e2ee_envelope
           FROM public.messages
          WHERE conversation_id = ${conversationId}
            AND created_at < ${opts.before}
@@ -26,7 +27,7 @@ export class PostgresMessageRepository implements MessageRepository {
     const rows = await this.db<Message[]>`
       SELECT id, conversation_id, sender_id, body, client_id,
              created_at::text, edited_at::text, deleted_at::text,
-             reply_to_id, forwarded_from_id, is_vanish
+             reply_to_id, forwarded_from_id, is_vanish, e2ee_envelope
         FROM public.messages
        WHERE conversation_id = ${conversationId}
        ORDER BY created_at DESC, id DESC
@@ -40,7 +41,7 @@ export class PostgresMessageRepository implements MessageRepository {
     const rows = await this.db<Message[]>`
       SELECT id, conversation_id, sender_id, body, client_id,
              created_at::text, edited_at::text, deleted_at::text,
-             reply_to_id, forwarded_from_id, is_vanish
+             reply_to_id, forwarded_from_id, is_vanish, e2ee_envelope
         FROM public.messages
        WHERE id = ANY(${ids});
     `;
@@ -51,7 +52,7 @@ export class PostgresMessageRepository implements MessageRepository {
     const rows = await this.db<Message[]>`
       SELECT id, conversation_id, sender_id, body, client_id,
              created_at::text, edited_at::text, deleted_at::text,
-             reply_to_id, forwarded_from_id, is_vanish
+             reply_to_id, forwarded_from_id, is_vanish, e2ee_envelope
         FROM public.messages
        WHERE id = ${id}
        LIMIT 1;
@@ -62,14 +63,15 @@ export class PostgresMessageRepository implements MessageRepository {
   async insert(row: InsertMessage): Promise<Message> {
     const rows = await this.db<Message[]>`
       INSERT INTO public.messages (
-        conversation_id, sender_id, body, client_id, reply_to_id, forwarded_from_id, is_vanish
+        conversation_id, sender_id, body, client_id, reply_to_id, forwarded_from_id, is_vanish, e2ee_envelope
       ) VALUES (
         ${row.conversation_id}, ${row.sender_id}, ${row.body},
-        ${row.client_id ?? null}, ${row.reply_to_id ?? null}, ${row.forwarded_from_id ?? null}, ${row.is_vanish ?? false}
+        ${row.client_id ?? null}, ${row.reply_to_id ?? null}, ${row.forwarded_from_id ?? null}, ${row.is_vanish ?? false},
+        ${row.e2ee_envelope ? JSON.stringify(row.e2ee_envelope) : null}::text::jsonb
       )
       RETURNING id, conversation_id, sender_id, body, client_id,
                 created_at::text, edited_at::text, deleted_at::text,
-                reply_to_id, forwarded_from_id, is_vanish;
+                reply_to_id, forwarded_from_id, is_vanish, e2ee_envelope;
     `;
     return rows[0];
   }
@@ -78,7 +80,7 @@ export class PostgresMessageRepository implements MessageRepository {
     const rows = await this.db<Message[]>`
       SELECT id, conversation_id, sender_id, body, client_id,
              created_at::text, edited_at::text, deleted_at::text,
-             reply_to_id, forwarded_from_id, is_vanish
+             reply_to_id, forwarded_from_id, is_vanish, e2ee_envelope
         FROM public.messages
        WHERE conversation_id = ${conversationId}
          AND sender_id = ${senderId}
@@ -95,7 +97,20 @@ export class PostgresMessageRepository implements MessageRepository {
        WHERE id = ${id}
    RETURNING id, conversation_id, sender_id, body, client_id,
              created_at::text, edited_at::text, deleted_at::text,
-             reply_to_id, forwarded_from_id, is_vanish;
+             reply_to_id, forwarded_from_id, is_vanish, e2ee_envelope;
+    `;
+    if (!rows[0]) throw new Error("Message not found");
+    return rows[0];
+  }
+
+  async updateEnvelope(id: string, envelope: Envelope): Promise<Message> {
+    const rows = await this.db<Message[]>`
+      UPDATE public.messages
+         SET body = '', e2ee_envelope = ${JSON.stringify(envelope)}::text::jsonb, edited_at = now()
+       WHERE id = ${id}
+   RETURNING id, conversation_id, sender_id, body, client_id,
+             created_at::text, edited_at::text, deleted_at::text,
+             reply_to_id, forwarded_from_id, is_vanish, e2ee_envelope;
     `;
     if (!rows[0]) throw new Error("Message not found");
     return rows[0];
@@ -140,7 +155,7 @@ export class PostgresMessageRepository implements MessageRepository {
     const rows = await this.db<Message[]>`
       SELECT id, conversation_id, sender_id, body, client_id,
              created_at::text, edited_at::text, deleted_at::text,
-             reply_to_id, forwarded_from_id, is_vanish
+             reply_to_id, forwarded_from_id, is_vanish, e2ee_envelope
         FROM public.messages
        WHERE conversation_id = ${conversationId}
          AND body ILIKE ${term}
@@ -156,7 +171,7 @@ export class PostgresMessageRepository implements MessageRepository {
     const rows = await this.db<Message[]>`
       SELECT id, conversation_id, sender_id, body, client_id,
              created_at::text, edited_at::text, deleted_at::text,
-             reply_to_id, forwarded_from_id, is_vanish
+             reply_to_id, forwarded_from_id, is_vanish, e2ee_envelope
         FROM public.messages
        WHERE conversation_id = ANY(${conversationIds})
          AND body ILIKE ${term}
@@ -172,7 +187,7 @@ export class PostgresMessageRepository implements MessageRepository {
       SELECT DISTINCT ON (conversation_id)
              id, conversation_id, sender_id, body, client_id,
              created_at::text, edited_at::text, deleted_at::text,
-             reply_to_id, forwarded_from_id, is_vanish
+             reply_to_id, forwarded_from_id, is_vanish, e2ee_envelope
         FROM public.messages
        WHERE conversation_id = ANY(${conversationIds})
        ORDER BY conversation_id, created_at DESC

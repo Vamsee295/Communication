@@ -1,3 +1,5 @@
+import { forgetDeviceKeys } from "@/lib/e2ee/key-store";
+
 const KEY = "ghostline.device_key";
 
 export function getDeviceKey(userId?: string): string {
@@ -14,8 +16,10 @@ export function getDeviceKey(userId?: string): string {
   return key;
 }
 
+/** This browser becomes a new device: on signing out, or in. Its old encryption keys go too. */
 export function rotateDeviceKey(userId?: string): string {
   if (typeof window === "undefined") return "ssr";
+  void forgetDeviceKeys().catch(() => {});
   const newKey = crypto.randomUUID();
   if (userId) {
     localStorage.setItem(`${KEY}.${userId}`, newKey);
