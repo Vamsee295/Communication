@@ -89,6 +89,7 @@ describe("ConversationService", () => {
 
     mockFriendshipsRepo = {
       setBlockedBetween: async () => {},
+      listForUser: async () => [],
       unblockBetween: async () => {},
     };
 

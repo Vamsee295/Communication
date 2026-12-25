@@ -10,12 +10,6 @@ export async function createTestDatabase() {
   const pg = await PGlite.create({ extensions: { pgcrypto, uuid_ossp } });
   await pg.exec(fs.readFileSync("src/lib/infra/postgres/schema.sql", "utf8"));
 
-  // schema.sql lags behind the migrations. The Supabase-only parts of those can't run here.
-  await pg.exec(`
-    ALTER TABLE public.messages ADD COLUMN IF NOT EXISTS is_vanish boolean NOT NULL DEFAULT false;
-    ALTER TABLE public.conversations ADD COLUMN IF NOT EXISTS disappearing_messages_enabled boolean NOT NULL DEFAULT false;`);
-  await pg.exec(fs.readFileSync("supabase/migrations/20261012000000_group_system_v1.sql", "utf8"));
-
   // ponytail: covers sql`...${value}`, nested fragments and begin(). No sql(...) helpers, no real rollback.
   type Query = { parts: readonly string[]; values: unknown[] };
   const isQuery = (v: unknown): v is Query => typeof v === "object" && v !== null && "parts" in v;

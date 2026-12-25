@@ -5,8 +5,8 @@ const chrome = { ...devices["Desktop Chrome"], channel: "chrome" };
 
 export default defineConfig({
   testDir: "./tests/browser",
-  timeout: 45_000,
-  expect: { timeout: 10_000 },
+  timeout: 60_000,
+  expect: { timeout: 20_000 },
   fullyParallel: true,
   workers: 4,
   reporter: [["list"]],

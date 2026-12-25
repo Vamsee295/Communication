@@ -182,10 +182,13 @@ export const MessageList = memo(function MessageList({
     return inner.offsetTop + inner.offsetHeight + parseFloat(getComputedStyle(el).paddingBottom) - el.clientHeight;
   };
 
-  /** Where a smooth scroll is heading. Setting scrollTop cancels it, so anything that does must aim again. */
+  /**
+   * Where we're heading, or have just jumped to. Setting scrollTop cancels a smooth scroll, and pages loading
+   * around the target push it away, so whatever moves things must aim again. Ends when the person takes over.
+   */
   const glide = useRef<{ aim: () => void; until: number } | null>(null);
   const glideTo = (aim: () => void) => {
-    glide.current = { aim, until: performance.now() + 1000 };
+    glide.current = { aim, until: performance.now() + 5000 };
     aim();
   };
   const stopGlide = () => {
@@ -211,7 +214,7 @@ export const MessageList = memo(function MessageList({
       if (Math.abs(shift) >= 1) el.scrollTop += shift;
       noteReading();
     }
-    if (gliding) glideTo(gliding.aim);
+    if (gliding) gliding.aim();
   });
 
   // The loading row counts too: left to the observer below, a scroll could slip in first.
@@ -315,26 +318,23 @@ export const MessageList = memo(function MessageList({
   };
 
   // ── Going to a message ─────────────────────────────────────────────────────
-  const point = (el: HTMLLIElement) => {
+  const point = (id: string, el: HTMLLIElement) => {
     // Smooth only when close: a long glide passes the top and starts loading history mid-way.
     const far = Math.abs(el.getBoundingClientRect().top) > window.innerHeight * 2;
-    if (far) {
-      stopGlide();
-      el.scrollIntoView({ block: "center" });
-      jumped();
-    } else {
-      glideTo(() => el.scrollIntoView({ behavior: "smooth", block: "center" }));
-    }
+    glideTo(() => {
+      // Looked up each time: it's drawn anew when messages around it load.
+      const target = bubbles.current.get(id);
+      target?.scrollIntoView({ behavior: far ? "auto" : "smooth", block: "center" });
+      if (far) jumped();
+    });
     el.animate([{ boxShadow: "0 0 0 4px var(--primary)" }, { boxShadow: "0 0 0 0 transparent" }], {
       duration: 1600,
       easing: "ease-out",
     });
   };
 
-  const showLoaded = useEvent(async (id: string) => {
-    if (list.some((m) => m.id === id)) await show(id);
-    else say("Scroll up to see message");
-  });
+  /** Fetched, and shown as soon as it's in the list, however long a slow phone takes. */
+  const wanted = useRef<string | null>(null);
 
   const show = async (id: string): Promise<void> => {
     const drawn = () => {
@@ -345,17 +345,25 @@ export const MessageList = memo(function MessageList({
       return bubbles.current.get(id);
     };
     const el = drawn();
-    if (el) return point(el);
+    if (el) return point(id, el);
     try {
-      if (!(await fetchOne(id))) return say("Message not found");
-      // Wait for React to put it on the page.
-      setTimeout(() => {
-        void showLoaded(id);
-      }, 150);
+      wanted.current = id;
+      if (await fetchOne(id)) return;
+      wanted.current = null;
+      say("Message not found");
     } catch {
+      wanted.current = null;
       say("Message not in view — scroll up");
     }
   };
+
+  useEffect(() => {
+    const id = wanted.current;
+    if (!id || !list.some((m) => m.id === id)) return;
+    wanted.current = null;
+    setTimeout(() => void show(id)); // after this update: it may have to draw at once, which effects can't
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list]);
 
   const toBottom = (behavior: ScrollBehavior = "auto") => {
     const el = scroller.current;
@@ -540,6 +548,7 @@ export const MessageList = memo(function MessageList({
         // Taking over by hand ends a glide.
         onWheel={stopGlide}
         onPointerDown={stopGlide}
+        onKeyDown={stopGlide}
         tabIndex={0} // so arrow keys can scroll it
         role="region"
         aria-label="Messages"

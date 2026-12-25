@@ -1,6 +1,10 @@
 import { getPostgresClient } from "@/lib/infra/postgres/client";
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
+import { FILE_SIZE_HEADER, PIECE_BYTES } from "@/lib/file-pieces";
+
+const refuse = (error: string, status: number) =>
+  new Response(JSON.stringify({ error }), { status, headers: { "Content-Type": "application/json" } });
 
 function parseCookieString(cookieHeader: string | null): Record<string, string> {
   if (!cookieHeader) return {};
@@ -114,20 +118,24 @@ export async function handleAttachmentApiRequest(request: Request): Promise<Resp
         });
       }
 
-      const buffer = await request.arrayBuffer();
-      if (!buffer || buffer.byteLength === 0) {
-        return new Response(JSON.stringify({ error: "Empty file body" }), {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
+      // Where this piece goes. Starting again from 0 replaces what was there.
+      const from = Number(url.searchParams.get("from") ?? 0);
+      const size = Number(att.file_size);
+      if (!Number.isSafeInteger(from) || from < 0) return refuse("Invalid position", 400);
+      if (Number(request.headers.get("content-length") ?? 0) > PIECE_BYTES) return refuse("Send the file in smaller pieces", 413);
+      const piece = Buffer.from(await request.arrayBuffer());
+      if (piece.byteLength === 0) return refuse("Empty file body", 400);
+      if (piece.byteLength > PIECE_BYTES) return refuse("Send the file in smaller pieces", 413);
+      if (from + piece.byteLength > size) return refuse("The file is bigger than it said", 413);
 
-      const bytea = Buffer.from(buffer);
-      await db`
+      const saved = await db`
         UPDATE public.attachments
-        SET file_data = ${bytea}
-        WHERE id = ${attachmentId}
+           SET file_data = CASE WHEN ${from}::int = 0 THEN ${piece}::bytea ELSE file_data || ${piece}::bytea END
+         WHERE id = ${attachmentId} AND status = 'pending'
+           AND (${from}::int = 0 OR octet_length(file_data) = ${from}::int)
+        RETURNING id
       `;
+      if (!saved.length) return refuse("A piece is missing. Start again.", 409);
 
       return new Response(JSON.stringify({ ok: true }), {
         status: 200,
@@ -145,7 +153,7 @@ export async function handleAttachmentApiRequest(request: Request): Promise<Resp
   if (request.method === "GET") {
     try {
       const attachments = await db`
-        SELECT conversation_id, mime_type, file_data, status, original_filename
+        SELECT conversation_id, mime_type, status, original_filename, octet_length(file_data) AS size
         FROM public.attachments
         WHERE id = ${attachmentId}
       `;
@@ -176,9 +184,9 @@ export async function handleAttachmentApiRequest(request: Request): Promise<Resp
         });
       }
 
-      const etag = `W/"${attachmentId}-${att.status}"`;
+      const etag = `W/"${attachmentId}-${att.status}-${url.searchParams.get("from") ?? 0}"`;
       const ifNoneMatch = request.headers.get("if-none-match");
-      if (ifNoneMatch && (ifNoneMatch === etag || ifNoneMatch.includes(attachmentId))) {
+      if (ifNoneMatch === etag) {
         return new Response(null, {
           status: 304,
           headers: {
@@ -189,14 +197,19 @@ export async function handleAttachmentApiRequest(request: Request): Promise<Resp
         });
       }
 
-      const fileData = att.file_data;
-      const contentLength = fileData ? (fileData.byteLength || fileData.length || 0).toString() : "0";
+      const from = Number(url.searchParams.get("from") ?? 0);
+      if (!Number.isSafeInteger(from) || from < 0) return refuse("Invalid position", 400);
+      const [{ piece }] = await db<{ piece: Uint8Array<ArrayBuffer> | null }[]>`
+        SELECT substring(file_data FROM ${from + 1}::int FOR ${PIECE_BYTES}::int) AS piece
+          FROM public.attachments WHERE id = ${attachmentId}
+      `;
 
-      return new Response(fileData, {
+      return new Response(piece, {
         status: 200,
         headers: {
           "Content-Type": att.mime_type || "application/octet-stream",
-          "Content-Length": contentLength,
+          "Content-Length": String(piece?.byteLength ?? 0),
+          [FILE_SIZE_HEADER]: String(att.size ?? 0),
           "ETag": etag,
           "Cache-Control": "private, max-age=31536000, immutable",
           "Content-Disposition": `inline; filename="${encodeURIComponent(att.original_filename || "attachment")}"`,

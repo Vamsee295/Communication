@@ -28,6 +28,14 @@ export function onMessageRemoved(listener: (conversationId: string, messageId: s
   return () => void removedListeners.delete(listener);
 }
 
+const presenceListeners = new Set<(change: LiveChange) => void>();
+
+/** Runs when a friend comes, goes, or opens a chat. */
+export function onPresence(listener: (change: LiveChange) => void) {
+  presenceListeners.add(listener);
+  return () => void presenceListeners.delete(listener);
+}
+
 /** Keeps the whole app up to date with what other people, and my other devices, do. */
 export function useLiveInbox(meId: string) {
   const qc = useQueryClient();
@@ -66,6 +74,7 @@ export function useLiveInbox(meId: string) {
       .channel(topic, { config: { broadcast: { self: false } } })
       .on("broadcast", { event: "change" }, ({ payload }) => {
         const { kind, conversation_id: chat, message_id } = payload as LiveChange;
+        if (kind === "presence") return presenceListeners.forEach((l) => l(payload as LiveChange));
         if (kind === "friendships") return reload(["friendships"], 50);
         if (CHANGES_LIST.has(kind)) reload(["conversations"], kind === "receipts" ? 400 : 50);
         if (!chat) return;

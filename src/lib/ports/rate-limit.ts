@@ -1,11 +1,11 @@
-/** Placeholder for login/message/call abuse protection. Phase 1 is a no-op. */
+export type RateLimitBucket = "messages.send" | "files";
 
+/** Throws when someone does too much too quickly. */
 export interface RateLimiter {
-  hit(_bucket: string, _userId: string): Promise<void>;
+  hit(bucket: RateLimitBucket, userId: string, amount?: number): Promise<void>;
 }
 
+/** For tests, and the Supabase driver. */
 export class NoopRateLimiter implements RateLimiter {
-  async hit(_bucket: string, _userId: string): Promise<void> {
-    /* Phase 1: no throttling. Wire a real limiter in a later phase. */
-  }
+  async hit(): Promise<void> {}
 }

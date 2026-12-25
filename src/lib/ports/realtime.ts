@@ -28,5 +28,4 @@ export interface RealtimeService {
     userId: string,
     handlers: ConversationRealtimeHandlers,
   ): ConversationRealtimeSession;
-  subscribeGlobalPresence(userId: string, onOnlineIds: (ids: Set<string>) => void): Unsubscribe;
 }

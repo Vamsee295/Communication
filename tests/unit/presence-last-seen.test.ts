@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatLastSeen, type UserPresenceData } from "@/components/presence-provider";
+import { formatLastSeen, statusLabel } from "@/components/presence-provider";
 import { PostgresProfileRepository } from "@/lib/repositories/postgres/postgres-profile-repository";
 import { ProfileService } from "@/lib/services/profile.service";
 
@@ -116,120 +116,16 @@ describe("PostgresProfileRepository.updateLastSeen & ProfileService", () => {
   });
 });
 
-describe("Presence and Status Rules", () => {
-  function computeStatusLabel({
-    userId,
-    convId,
-    lastSeenAt,
-    presences,
-    now = Date.now(),
-  }: {
-    userId: string | null | undefined;
-    convId: string | null | undefined;
-    lastSeenAt: string | null | undefined;
-    presences: Map<string, UserPresenceData[]>;
-    now?: number;
-  }) {
-    if (!userId) return "Offline";
-    const userPresences = presences.get(userId) ?? [];
-    const isOnline = userPresences.some((p) => now - p.heartbeat_at < 45000);
-
-    if (isOnline) {
-      const isActiveInChat = userPresences.some(
-        (p) => now - p.heartbeat_at < 45000 && p.active_conversation_id === convId
-      );
-      if (convId && isActiveInChat) return "Active now";
-      return "Online";
-    }
-
-    if (lastSeenAt) {
-      return formatLastSeen(lastSeenAt);
-    }
-    return "Offline";
-  }
-
-  it("TEST 1: User opens app -> Online", () => {
-    const presences = new Map<string, UserPresenceData[]>();
-    presences.set("user-1", [
-      { user_id: "user-1", active_conversation_id: null, heartbeat_at: Date.now(), tab_id: "tab-1" },
-    ]);
-
-    const status = computeStatusLabel({
-      userId: "user-1",
-      convId: "conv-abc",
-      lastSeenAt: "2026-09-09T10:00:00Z",
-      presences,
-    });
-    expect(status).toBe("Online");
+describe("statusLabel", () => {
+  const now = Date.parse("2026-01-01T12:00:00Z");
+  const seen = "2020-01-01T12:00:00Z";
+  it("goes from Active now to Online to last seen", () => {
+    expect(statusLabel({ at: now - 1_000, chat: "a" }, "a", seen, now)).toBe("Active now");
+    expect(statusLabel({ at: now - 1_000, chat: null }, "a", seen, now)).toBe("Online");
+    expect(statusLabel({ at: now - 1_000, chat: "b" }, "a", seen, now)).toBe("Online");
+    expect(statusLabel({ at: now - 80_000, chat: "a" }, "a", seen, now)).toMatch(/^Last seen/);
   });
-
-  it("TEST 2: User opens specific chat -> Active now", () => {
-    const presences = new Map<string, UserPresenceData[]>();
-    presences.set("user-1", [
-      { user_id: "user-1", active_conversation_id: "conv-abc", heartbeat_at: Date.now(), tab_id: "tab-1" },
-    ]);
-
-    const status = computeStatusLabel({
-      userId: "user-1",
-      convId: "conv-abc",
-      lastSeenAt: "2026-09-09T10:00:00Z",
-      presences,
-    });
-    expect(status).toBe("Active now");
-  });
-
-  it("TEST 3: User leaves chat but remains in app -> Online", () => {
-    const presences = new Map<string, UserPresenceData[]>();
-    presences.set("user-1", [
-      { user_id: "user-1", active_conversation_id: null, heartbeat_at: Date.now(), tab_id: "tab-1" },
-    ]);
-
-    const status = computeStatusLabel({
-      userId: "user-1",
-      convId: "conv-abc",
-      lastSeenAt: "2026-09-09T10:00:00Z",
-      presences,
-    });
-    expect(status).toBe("Online");
-  });
-
-  it("TEST 4: Multi-device: Phone disconnects but Laptop remains online -> Still Online", () => {
-    const now = Date.now();
-    const presences = new Map<string, UserPresenceData[]>();
-    presences.set("user-1", [
-      // Phone is stale (disconnected 60s ago)
-      { user_id: "user-1", active_conversation_id: null, heartbeat_at: now - 60000, tab_id: "phone" },
-      // Laptop is fresh (heartbeat 5s ago)
-      { user_id: "user-1", active_conversation_id: null, heartbeat_at: now - 5000, tab_id: "laptop" },
-    ]);
-
-    const status = computeStatusLabel({
-      userId: "user-1",
-      convId: "conv-abc",
-      lastSeenAt: "2026-09-09T10:00:00Z",
-      presences,
-      now,
-    });
-    expect(status).toBe("Online");
-  });
-
-  it("TEST 5: All devices disconnect -> shows Last Seen with DB timestamp", () => {
-    const now = Date.now();
-    const presences = new Map<string, UserPresenceData[]>();
-    presences.set("user-1", [
-      // Both stale (> 45s ago)
-      { user_id: "user-1", active_conversation_id: null, heartbeat_at: now - 50000, tab_id: "phone" },
-      { user_id: "user-1", active_conversation_id: null, heartbeat_at: now - 55000, tab_id: "laptop" },
-    ]);
-
-    const lastSeen = new Date(now - 120000).toISOString(); // 2 minutes ago
-    const status = computeStatusLabel({
-      userId: "user-1",
-      convId: "conv-abc",
-      lastSeenAt: lastSeen,
-      presences,
-      now,
-    });
-    expect(status).toMatch(/Last seen/);
+  it("says nothing about people who aren't friends", () => {
+    expect(statusLabel(undefined, "a", null, now)).toBe("");
   });
 });

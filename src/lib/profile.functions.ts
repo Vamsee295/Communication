@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireNotFrozen } from "@/lib/infra/write-gate";
 import type { AppSupabase } from "@/lib/infra/supabase/app-client";
 import { createApp } from "@/lib/infra/create-app";
+import { sharePresence } from "@/lib/realtime/presence";
 import { photoSchema } from "@/lib/avatar";
 import { normalizeUsername, validateUsername } from "@/lib/username";
 import type { UsernameAvailabilityResult } from "@/lib/repositories/ports";
@@ -69,16 +70,10 @@ export const checkUsernameAvailability = createServerFn({ method: "POST" })
     app(context).profiles.checkUsernameAvailability(data.username)
   );
 
-export const heartbeatLastSeen = createServerFn({ method: "POST" })
+/** I'm using the app, or leaving it. Tells friends, and returns the friends who are here. */
+export const shareMyPresence = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: unknown) =>
-    z
-      .object({
-        lastSeen: z.string().datetime().optional(),
-      })
-      .optional()
-      .parse(data),
+    z.object({ online: z.boolean(), conversation_id: z.string().uuid().nullable() }).parse(data),
   )
-  .handler(async ({ data, context }) =>
-    app(context).profiles.heartbeatLastSeen(data?.lastSeen),
-  );
+  .handler(async ({ data, context }) => sharePresence(context.userId, data.online, data.conversation_id));

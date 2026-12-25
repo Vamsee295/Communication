@@ -119,3 +119,16 @@ test("after losing the connection, the app catches up on what it missed", async 
   backend.messages[chat(2)].push(backend.message(chat(2), 3, "Sent while you were offline"));
   await expect(bubble(app, "Sent while you were offline")).toBeVisible({ timeout: 25_000 });
 });
+
+test("shows when a friend is here, by private signals only", async ({ app, backend }) => {
+  backend.online = [user(2)];
+  await app.goto(`/chats/${chat(1)}`);
+  const header = app.locator("header").filter({ has: app.getByRole("button", { name: "Voice call" }) });
+  await expect(header.getByText("Online")).toBeVisible();
+  await backend.signal("presence", 1, undefined, { user_id: user(2), online: true });
+  await expect(header.getByText("Active now")).toBeVisible();
+  await backend.signal("presence", undefined, undefined, { user_id: user(2), online: false });
+  await expect(header.getByText(/^Last seen/)).toBeVisible();
+  expect(backend.listeningOn.filter((t) => t.includes("presence"))).toEqual([]);
+  expect(backend.callsTo("shareMyPresence").at(-1)).toEqual({ online: true, conversation_id: chat(1) });
+});

@@ -2,6 +2,7 @@ import { createHash, createHmac, randomUUID } from "node:crypto";
 import type { Attachment, Message } from "@/lib/domain/types";
 import { AuthorizationError, NotFoundError, ValidationError } from "@/lib/domain/errors";
 import type { DbClient } from "@/lib/infra/postgres/client";
+import { PostgresRateLimiter } from "@/lib/infra/postgres/rate-limiter";
 
 const TYPES = new Map([
   // Images
@@ -76,6 +77,7 @@ export class AttachmentService {
   }
   async start(input: { conversation_id: string; filename: string; mime_type: string; file_size: number }) {
     await this.member(input.conversation_id); const { name: filename, mime: mime_type } = validate(input.filename, input.mime_type, input.file_size);
+    await new PostgresRateLimiter(this.db).hit("files", this.userId);
     const id = randomUUID(), storageKey = `attachments/${input.conversation_id}/${id}/${filename.replace(/[^A-Za-z0-9._-]/g, "_")}`;
     const rows = await this.db<Stored[]>`INSERT INTO public.attachments (id,conversation_id,uploader_id,storage_key,original_filename,mime_type,file_size) VALUES (${id},${input.conversation_id},${this.userId},${storageKey},${filename},${mime_type},${input.file_size}) RETURNING id,conversation_id,uploader_id,message_id,storage_key,original_filename,mime_type,file_size,status,created_at::text`;
     const c = config();
@@ -90,10 +92,10 @@ export class AttachmentService {
         throw new ValidationError("Uploaded object did not match its approved metadata");
       }
     } else {
-      const check = await this.db<{ has_data: boolean }[]>`SELECT (file_data IS NOT NULL) AS has_data FROM public.attachments WHERE id = ${a.id}`;
+      const check = await this.db<{ has_data: boolean }[]>`SELECT (octet_length(file_data) = file_size) AS has_data FROM public.attachments WHERE id = ${a.id}`;
       if (!check[0]?.has_data) {
         await this.db`UPDATE public.attachments SET status='failed' WHERE id=${a.id}`;
-        throw new ValidationError("Uploaded object did not receive binary payload");
+        throw new ValidationError("The file didn't arrive complete");
       }
     }
     await this.db`UPDATE public.attachments SET status='uploaded' WHERE id=${a.id}`; return { ok: true as const };
@@ -132,6 +134,7 @@ export class AttachmentService {
   }
   async send(input: { conversation_id: string; body: string; attachment_ids: string[]; client_id?: string }) : Promise<Message> {
     await this.member(input.conversation_id);
+    await new PostgresRateLimiter(this.db).hit("messages.send", this.userId);
     if (!input.body.trim() && !input.attachment_ids.length) throw new ValidationError("A message needs text or an attachment");
     if (input.attachment_ids.length > 10 || new Set(input.attachment_ids).size !== input.attachment_ids.length) throw new ValidationError("Invalid attachments");
     const items = await this.db<Stored[]>`SELECT id,conversation_id,uploader_id,message_id,storage_key,original_filename,mime_type,file_size,status,created_at::text FROM public.attachments WHERE id = ANY(${input.attachment_ids})`;

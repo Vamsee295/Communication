@@ -103,26 +103,6 @@ export class SupabaseRealtimeService implements RealtimeService {
       },
     };
   }
-
-  subscribeGlobalPresence(userId: string, onOnlineIds: (ids: Set<string>) => void): Unsubscribe {
-    const channel = supabase.channel("presence:ghostline", {
-      config: { presence: { key: userId } },
-    });
-    const sync = () => {
-      const state = channel.presenceState() as Record<string, unknown>;
-      onOnlineIds(new Set(Object.keys(state)));
-    };
-    channel
-      .on("presence", { event: "sync" }, sync)
-      .on("presence", { event: "join" }, sync)
-      .on("presence", { event: "leave" }, sync)
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") channel.track({ at: Date.now() });
-      });
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }
 }
 
 export const realtimeService: RealtimeService = new SupabaseRealtimeService();

@@ -118,6 +118,8 @@ export class MessageService {
   async forward(messageIds: string[], conversationIds: string[]): Promise<{ count: number }> {
     if (messageIds.length === 0 || conversationIds.length === 0) return { count: 0 };
 
+    await this.rateLimiter.hit("messages.send", this.userId, messageIds.length * conversationIds.length);
+
     // 1. Verify access to all source messages
     let sources: Message[];
     if (this.messagePolicy) {

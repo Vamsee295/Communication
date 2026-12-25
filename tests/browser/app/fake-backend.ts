@@ -107,6 +107,7 @@ export class FakeBackend {
     setMyPhoto: (d) => Object.assign(this.me, { avatar_url: d.photo }),
     getLiveTopic: () => ({ topic: "live:test", calls: "calls:test" }),
     sendCallSignal: () => ({ ok: true }),
+    shareMyPresence: () => ({ online: this.online }),
     validateDeviceSession: () => ({ valid: true }),
     listConversations: () => [1, 2, 3].map((n) => this.conversation(n)),
     getConversation: (d) => {
@@ -184,6 +185,9 @@ export class FakeBackend {
     const result = handler ? handler(data) : name.startsWith("list") ? [] : { ok: true };
     return route.fulfill({ json: { result, context: {} } });
   }
+
+  /** Friends using the app right now. */
+  online: string[] = [];
 
   /** Who's signed in. */
   signedInAs = user(1);
@@ -268,10 +272,10 @@ export class FakeBackend {
   }
 
   /** What the server sends when something changes. Nothing is announced by the database: it's in Neon. */
-  async signal(kind: LiveChange["kind"], n?: number, message_id?: string) {
+  async signal(kind: LiveChange["kind"], n?: number, message_id?: string, extra: Partial<LiveChange> = {}) {
     const inbox = () => this.channels.find((c) => c.topic.endsWith("live:test"));
     await expect.poll(() => !!inbox()).toBe(true);
-    const payload: LiveChange = { kind, conversation_id: n ? chat(n) : undefined, message_id };
+    const payload: LiveChange = { kind, conversation_id: n ? chat(n) : undefined, message_id, ...extra };
     inbox()!.send("broadcast", { type: "broadcast", event: "change", payload });
   }
 

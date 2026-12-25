@@ -8,9 +8,12 @@ import type { CallEvent, SignalPayload } from "@/lib/ports/signaling";
  * Signals carry ids only, never content: the device still has to ask the server, which checks access.
  */
 export type LiveChange = {
-  kind: "message" | "removed" | "cleared" | "receipts" | "reactions" | "pins" | "conversation" | "friendships";
+  kind: "message" | "removed" | "cleared" | "receipts" | "reactions" | "pins" | "conversation" | "friendships" | "presence";
   conversation_id?: string;
   message_id?: string;
+  /** For presence: who, and whether they're here. */
+  user_id?: string;
+  online?: boolean;
 };
 type Signal = { to: string; change: LiveChange };
 

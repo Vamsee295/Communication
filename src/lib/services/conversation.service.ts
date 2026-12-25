@@ -41,13 +41,20 @@ export class ConversationService {
     return { conversation_id: id };
   }
 
+  private async friendIds(): Promise<Set<string>> {
+    const all = await this.friendships.listForUser(this.userId);
+    return new Set(all.filter((f) => f.status === "accepted").flatMap((f) => [f.requester_id, f.addressee_id]));
+  }
+
+  /** When someone was last here is only for their friends, not everyone who shares a chat with them. */
+  private async profilesFor(ids: string[]): Promise<ChatProfile[]> {
+    const [profiles, friends] = await Promise.all([this.profiles.getChatProfiles(ids), this.friendIds()]);
+    return profiles.map((p) => (p.id === this.userId || friends.has(p.id) ? p : { ...p, last_seen: null }));
+  }
+
   /** People can only be put in a group by a friend. Anyone else needs an invite link, which they choose to open. */
   private async requireFriends(userIds: string[]) {
-    const friends = new Set(
-      (await this.friendships.listForUser(this.userId))
-        .filter((f) => f.status === "accepted")
-        .flatMap((f) => [f.requester_id, f.addressee_id]),
-    );
+    const friends = await this.friendIds();
     if (!userIds.every((id) => id === this.userId || friends.has(id))) {
       throw new AuthorizationError("You can only add friends to a group");
     }
@@ -386,7 +393,7 @@ export class ConversationService {
     const allMemberUserIds = Array.from(new Set(allMembers.map((m) => m.user_id)));
     const profilesById = new Map<string, ChatProfile>();
     if (allMemberUserIds.length > 0) {
-      const profs = await this.profiles.getChatProfiles(allMemberUserIds);
+      const profs = await this.profilesFor(allMemberUserIds);
       for (const p of profs) profilesById.set(p.id, p);
     }
 
@@ -467,7 +474,7 @@ export class ConversationService {
       this.conversations.listMyMemberships(this.userId),
     ]);
     const memberIds = memberRows.map((m) => m.user_id);
-    const memberProfiles = await this.profiles.getChatProfiles(memberIds);
+    const memberProfiles = await this.profilesFor(memberIds);
 
     const rolesByUserId = new Map<string, GroupMemberRole>();
     for (const m of memberRows) {

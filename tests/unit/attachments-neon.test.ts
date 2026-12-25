@@ -120,7 +120,7 @@ describe("Ghostline Neon Media Attachments Lifecycle", () => {
     });
 
     // Attempt confirm without putting BYTEA data
-    await expect(service.confirm(startResult.attachment.id)).rejects.toThrow(/did not receive binary payload/);
+    await expect(service.confirm(startResult.attachment.id)).rejects.toThrow(/didn't arrive complete/);
   });
 
   it("should return 401 Unauthorized for unauthenticated requests to API route", async () => {

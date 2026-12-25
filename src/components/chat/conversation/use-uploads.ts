@@ -5,6 +5,7 @@ import type { StagedFile } from "@/components/chat/media-preview-bar";
 import type { Say } from "@/components/chat/conversation/use-notice";
 import { supabase } from "@/integrations/supabase/client";
 import { confirmAttachmentUpload, sendAttachmentMessage, startAttachmentUpload } from "@/lib/chat.functions";
+import { PIECE_BYTES } from "@/lib/file-pieces";
 import { optimizeImageBeforeUpload } from "@/lib/image-optimizer";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -44,15 +45,20 @@ export function useUploads({ conversationId, say }: { conversationId: string; sa
 
     // "neon": our own server keeps the file. Otherwise it's a one-time link to object storage.
     const ours = upload_url === "neon";
-    const headers: Record<string, string> = {};
+    const put = async (url: string, body: Blob, headers: Record<string, string>) => {
+      const res = await fetch(url, { method: "PUT", body, headers });
+      if (!res.ok) throw new Error(`Upload failed: ${res.status}`);
+    };
     if (ours) {
       const token = (await supabase.auth.getSession()).data.session?.access_token;
-      if (token) headers.Authorization = `Bearer ${token}`;
+      for (let from = 0; from < file.size; from += PIECE_BYTES) {
+        const piece = file.slice(from, from + PIECE_BYTES);
+        await put(`/api/attachments/${attachment.id}?from=${from}`, piece, token ? { Authorization: `Bearer ${token}` } : {});
+        update(id, { progress: 0.1 + 0.8 * ((from + piece.size) / file.size) });
+      }
     } else {
-      headers["Content-Type"] = type;
+      await put(upload_url, file, { "Content-Type": type });
     }
-    const res = await fetch(ours ? `/api/attachments/${attachment.id}` : upload_url, { method: "PUT", body: file, headers });
-    if (!res.ok) throw new Error(`Upload failed: ${res.status}`);
     update(id, { progress: 0.9 });
 
     await confirm({ data: { attachment_id: attachment.id } });

@@ -94,6 +94,11 @@ CREATE TABLE IF NOT EXISTS public.conversations (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   last_message_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE public.conversations
+  ADD COLUMN IF NOT EXISTS description TEXT,
+  ADD COLUMN IF NOT EXISTS avatar_url TEXT,
+  ADD COLUMN IF NOT EXISTS disappearing_messages_enabled BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS vanish_session_active_until TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS conversations_last_msg_idx ON public.conversations(last_message_at DESC);
 
 -- 8. CONVERSATION MEMBERS
@@ -124,6 +129,7 @@ CREATE TABLE IF NOT EXISTS public.messages (
   reply_to_id UUID REFERENCES public.messages(id) ON DELETE SET NULL,
   forwarded_from_id UUID REFERENCES public.messages(id) ON DELETE SET NULL
 );
+ALTER TABLE public.messages ADD COLUMN IF NOT EXISTS is_vanish BOOLEAN NOT NULL DEFAULT false;
 
 -- Core keyset pagination & retrieval index
 CREATE INDEX IF NOT EXISTS messages_conv_created_idx ON public.messages(conversation_id, created_at DESC, id DESC);
@@ -136,7 +142,7 @@ CREATE INDEX IF NOT EXISTS messages_sender_idx ON public.messages(sender_id, cre
 CREATE INDEX IF NOT EXISTS messages_reply_to_idx ON public.messages(reply_to_id) WHERE reply_to_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS messages_forwarded_from_idx ON public.messages(forwarded_from_id) WHERE forwarded_from_id IS NOT NULL;
 
--- 9a. Private media metadata. Binary data always remains in Cloudflare R2.
+-- 9a. Files in chats. The bytes are in file_data, or in Cloudflare R2 when its keys are set.
 CREATE TABLE IF NOT EXISTS public.attachments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   conversation_id UUID NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
@@ -164,7 +170,11 @@ CREATE TABLE IF NOT EXISTS public.push_subscriptions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE public.push_subscriptions
+  ADD COLUMN IF NOT EXISTS device_id UUID REFERENCES public.devices(id) ON DELETE CASCADE,
+  ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'disabled', 'revoked'));
 CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON public.push_subscriptions(user_id);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user_device ON public.push_subscriptions(user_id, device_id, status);
 
 -- 10. MESSAGE RECEIPTS
 CREATE TABLE IF NOT EXISTS public.message_receipts (
@@ -243,6 +253,88 @@ CREATE TABLE IF NOT EXISTS public.calls (
 CREATE INDEX IF NOT EXISTS calls_caller_idx ON public.calls(caller_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS calls_callee_idx ON public.calls(callee_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS calls_conv_idx ON public.calls(conversation_id, created_at DESC);
+
+-- 16a. GROUP RULES, INVITE LINKS AND HISTORY
+CREATE TABLE IF NOT EXISTS public.group_permissions (
+  conversation_id UUID PRIMARY KEY REFERENCES public.conversations(id) ON DELETE CASCADE,
+  send_messages BOOLEAN NOT NULL DEFAULT true,
+  send_media BOOLEAN NOT NULL DEFAULT true,
+  send_files BOOLEAN NOT NULL DEFAULT true,
+  send_voice BOOLEAN NOT NULL DEFAULT true,
+  send_links BOOLEAN NOT NULL DEFAULT true,
+  create_polls BOOLEAN NOT NULL DEFAULT true,
+  add_members BOOLEAN NOT NULL DEFAULT false,
+  pin_messages BOOLEAN NOT NULL DEFAULT false,
+  change_group_info BOOLEAN NOT NULL DEFAULT false,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.member_restrictions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  conversation_id UUID NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  restricted_by UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  send_messages BOOLEAN NOT NULL DEFAULT true,
+  send_media BOOLEAN NOT NULL DEFAULT true,
+  send_files BOOLEAN NOT NULL DEFAULT true,
+  send_voice BOOLEAN NOT NULL DEFAULT true,
+  send_links BOOLEAN NOT NULL DEFAULT true,
+  create_polls BOOLEAN NOT NULL DEFAULT true,
+  add_members BOOLEAN NOT NULL DEFAULT true,
+  pin_messages BOOLEAN NOT NULL DEFAULT true,
+  change_group_info BOOLEAN NOT NULL DEFAULT true,
+  restricted_until TIMESTAMPTZ NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(conversation_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS member_restrictions_conv_user_idx ON public.member_restrictions(conversation_id, user_id);
+
+CREATE TABLE IF NOT EXISTS public.group_invite_links (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  conversation_id UUID NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
+  created_by UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE DEFAULT encode(gen_random_bytes(16), 'hex'),
+  expires_at TIMESTAMPTZ NULL,
+  max_uses INT NULL,
+  use_count INT NOT NULL DEFAULT 0,
+  revoked_at TIMESTAMPTZ NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS group_invite_links_conv_idx ON public.group_invite_links(conversation_id);
+CREATE INDEX IF NOT EXISTS group_invite_links_token_idx ON public.group_invite_links(token);
+
+CREATE TABLE IF NOT EXISTS public.group_admin_actions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  conversation_id UUID NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
+  actor_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  action TEXT NOT NULL,
+  target_user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  metadata JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS group_admin_actions_conv_idx ON public.group_admin_actions(conversation_id, created_at DESC);
+
+-- 16b. DEVICE KEYS (groundwork for encrypted messages; not in use yet)
+CREATE TABLE IF NOT EXISTS public.device_prekeys (
+  device_id UUID PRIMARY KEY REFERENCES public.devices(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  identity_key TEXT NOT NULL,
+  signed_prekey TEXT NOT NULL,
+  signed_prekey_signature TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS public.device_one_time_prekeys (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  device_id UUID NOT NULL REFERENCES public.devices(id) ON DELETE CASCADE,
+  key_id INT NOT NULL,
+  public_key TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (device_id, key_id)
+);
 
 -- ==============================================================================
 -- 17. DATABASE TRIGGERS & FUNCTIONS

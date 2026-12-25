@@ -1,6 +1,10 @@
-# 👻 Ghostline — Private & Secure Communication Platform
+# 👻 Ghostline
 
-Ghostline is a high-performance, private messaging and calling application built for real connections.
+Private messaging, voice and video calls.
+
+> **What is encrypted today:** calls are encrypted between the two devices. Messages and files are encrypted on the
+> way to the server and only members of a chat can open them, but **the server can read them**. End-to-end
+> encryption for messages is planned and not switched on.
 
 ---
 
@@ -25,14 +29,14 @@ Ghostline strictly separates identity authentication from application data and b
                                  │       Neon PostgreSQL       │
                                  │   (Single Source of Truth)  │
                                  │ Messages · Profiles · Media │
-                                 │ E2EE Relay · Calls · State  │
+                                 │ Calls · Online state        │
                                  └─────────────────────────────┘
 ```
 
-* **Supabase**: Authentication and identity provider ONLY (JWT validation, sessions, OAuth).
-* **Neon PostgreSQL**: Application source of truth for all structured data, conversations, contacts, reactions, and chunked binary media (`BYTEA`).
-* **WebRTC**: Peer-to-peer end-to-end encrypted audio and video calling with DTLS-SRTP.
-* **Signal Protocol (E2EE)**: Zero-knowledge relay transport supporting pre-key bundles and double-ratchet envelopes.
+* **Supabase**: sign-in, and passing small live signals between devices. It stores no messages.
+* **Neon PostgreSQL**: everything else: profiles, chats, messages, files and call history.
+* **WebRTC**: calls go directly between devices when possible, encrypted with DTLS-SRTP.
+* **`src/lib/e2ee`**: groundwork for encrypted messages. Nothing in the app uses it yet.
 
 ---
 
@@ -41,19 +45,20 @@ Ghostline strictly separates identity authentication from application data and b
 * **Instant Realtime Messaging**: Low-latency message delivery, edit history, message deletion, forward/reply, pin/star, reactions, and seen/read receipts.
 * **Rich Media & Attachments**: Fast photo/video compression, documents/files, voice notes with live waveforms, location sharing, contact sharing, camera capture, and animated GIFs/stickers.
 * **P2P Audio & Video Calling**: Real-time WebRTC audio/video calls with incoming call overlays, mute/camera controls, and call history.
-* **Private Vanish Mode**: Ephemeral disappearing conversations with countdown timers and automated client cleanup.
-* **Multi-Device & Security**: Device registration, active session management, one-click remote device revocation, and brute-force protections.
+* **Vanish mode**: messages that are never saved. They pass through Supabase on the way, not yet end-to-end encrypted.
+* **Devices**: see where you're signed in and sign a device out from another one.
+* **Blocking and friends**: only friends can call you, add you to a group or see when you're online.
 * **Responsive Mobile UX**: Native bottom-sheet presentation on mobile, touch-manipulation optimizations (zero 300ms tap delay), safe-area insets, and keyboard-aware scroll stability.
 
 ---
 
 ## 🛠️ Technology Stack
 
-* **Frontend**: React 19, TypeScript, Vite, Tailwind CSS, Lucide Icons, Framer Motion.
+* **Frontend**: React 19, TypeScript, Vite, Tailwind CSS, Lucide Icons.
 * **Routing & SSR**: TanStack Router, TanStack Start (Nitro SSR).
 * **Database & ORM**: Neon Serverless PostgreSQL (`postgres.js`).
 * **Mobile Runtime**: Capacitor 7 (Android native permissions, push, camera, and audio).
-* **Testing & QA**: Vitest (389+ unit & integration test suites).
+* **Testing & QA**: Vitest for units, Playwright for the browser.
 
 ---
 
@@ -99,6 +104,8 @@ bun run dev
 
 The application will be available at `http://localhost:8080`.
 
+A new database: run `src/lib/infra/postgres/schema.sql` on it once. It's safe to run again.
+
 ---
 
 ## 📱 Android Native Build (Capacitor)
@@ -127,8 +134,6 @@ bunx cap open android
 
 ## 🧪 Testing & Verification
 
-Run the comprehensive test suite (389+ tests):
-
 ```bash
 # Run unit and integration tests
 npm test
@@ -144,7 +149,9 @@ bun run build
 
 ## 🔒 Security Model
 
-* **Zero Plaintext Storage on Relays**: E2EE envelopes are buffered as opaque ciphertexts with delivery ACK disposal.
-* **SSRF Defense**: Link preview scrapers strictly prohibit localhost, loopback (`127.0.0.1`), and private IPv4 ranges.
+* **Who can do what** is decided on the server for every action, and tested in `tests/unit/who-can-reach-whom.test.ts`.
+* **Live signals** carry ids, never message text, and go to a private address per person.
+* **Limits**: 120 messages and 30 files a minute per person, and 10 MB a file.
+* **Link previews** need a signed-in user, and never connect to a private address, even through a redirect.
 * **Strict Parameterized Queries**: All Neon queries are compiled via tagged template literals to eliminate SQL injection vulnerabilities.
 * **Anti-Enumeration Auth**: Signup and password reset flows return generic neutral confirmations to protect user privacy.

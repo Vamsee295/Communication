@@ -60,4 +60,5 @@ that isn't an action, an unread count or your own message.
   ticks). Text goes through `messagePreview`. Typing uses its own channel per chat (`lib/realtime/typing.ts`).
 - **Starting a chat:** one "New chat" button; friends, groups and finding people are inside it.
 - **Ticks:** one = sent, two grey = delivered, two blue = read. In a group, once that's true for everyone (`combineReceipts`).
+- **Online status:** friends only. `PresenceProvider` tells the server, which signals friends. Show nothing, not "Offline", when the server doesn't say.
 - **Honesty:** message E2EE is not wired up, so the UI must not claim it.

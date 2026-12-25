@@ -108,7 +108,7 @@ describe("Ghostline V9: Final Production Readiness & Hardening Suite", () => {
 
   describe("4. SSRF & URL Security Boundaries", () => {
     it("blocks localhost, loopback, and private IPv4 ranges for link preview fetching", async () => {
-      const { isPrivateIpOrHostname } = await import("@/lib/link-preview.functions");
+      const { isPrivateIpOrHostname } = await import("@/lib/safe-fetch");
       const blockedUrls = [
         "http://localhost:3000/internal",
         "http://127.0.0.1/admin",

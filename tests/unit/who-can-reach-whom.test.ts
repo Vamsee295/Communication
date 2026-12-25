@@ -2,6 +2,9 @@ import { randomUUID } from "node:crypto";
 import type { Sql } from "postgres";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createPostgresRepositories } from "@/lib/repositories/postgres/create-postgres-repositories";
+import { AttachmentService } from "@/lib/attachments";
+import { PostgresRateLimiter } from "@/lib/infra/postgres/rate-limiter";
+import { sharePresence } from "@/lib/realtime/presence";
 import { createServices } from "@/lib/services/create-services";
 import { createTestDatabase } from "../mocks/test-database";
 
@@ -157,5 +160,48 @@ describe("calls", () => {
     await db.sql`UPDATE public.calls SET created_at = now() WHERE id = ${call}`;
     await as(ben).conversations.blockContact(asha);
     await expect(as(asha).calls.signal(call, "call-offer")).rejects.toThrow();
+  });
+});
+
+describe("online status", () => {
+  it("is for friends only, and stops at a block", async () => {
+    await befriend(asha, ben);
+    const chat = (await as(asha).conversations.openDirect(ben)).conversation_id;
+    const group = (await as(asha).conversations.createGroup("Trip", [ben])).conversation_id;
+    await db.sql`INSERT INTO public.conversation_members (conversation_id, user_id) VALUES (${group}, ${cara})`;
+    const seenBy = async (me: string, other: string) => (await as(me).conversations.get(group)).members.find((m) => m.id === other)!.last_seen;
+    const share = (me: string) => sharePresence(me, true, null, db.sql);
+
+    await share(ben);
+    expect(await share(asha)).toEqual({ online: [ben] });
+    expect(await share(cara)).toEqual({ online: [] });
+    expect([await seenBy(asha, ben), await seenBy(cara, ben)]).toEqual([expect.any(String), null]);
+
+    await as(ben).conversations.blockContact(asha);
+    expect(await share(asha)).toEqual({ online: [] });
+    expect((await as(asha).conversations.get(chat)).other!.last_seen).toBeNull();
+  });
+});
+
+describe("limits", () => {
+  const limited = (id: string) => createServices(id, createPostgresRepositories(db.sql as Sql, id), new PostgresRateLimiter(db.sql));
+  it("a burst of messages is stopped, for that person only, and only for a while", async () => {
+    await befriend(asha, ben);
+    const conversation_id = (await as(asha).conversations.openDirect(ben)).conversation_id;
+    const send = (id: string) => limited(id).messages.send({ conversation_id, body: "Hi" });
+    for (let i = 0; i < 20; i++) await send(asha);
+    await expect(send(asha)).rejects.toThrow(/too fast/);
+    await send(ben);
+    await db.sql`UPDATE public.messages SET created_at = created_at - interval '11 seconds' WHERE sender_id = ${asha}`;
+    const { id } = await send(asha);
+    // 21 in the last minute: room for 99 more.
+    await expect(limited(asha).messages.forward(Array(10).fill(id), Array(10).fill(conversation_id))).rejects.toThrow(/too fast/);
+  });
+
+  it("files too", async () => {
+    const files = new AttachmentService(db.sql, db.userId);
+    const start = () => files.start({ conversation_id: db.conversationId, filename: "a.txt", mime_type: "text/plain", file_size: 1 });
+    for (let i = 0; i < 30; i++) await start();
+    await expect(start()).rejects.toThrow(/too fast/);
   });
 });

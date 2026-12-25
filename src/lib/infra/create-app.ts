@@ -1,6 +1,7 @@
 import type { AppSupabase } from "@/lib/infra/supabase/app-client";
 import { createSupabaseApp, type AppServices, createServices } from "@/lib/services/create-services";
 import { getPostgresClient } from "@/lib/infra/postgres/client";
+import { PostgresRateLimiter } from "@/lib/infra/postgres/rate-limiter";
 import { createPostgresRepositories } from "@/lib/repositories/postgres/create-postgres-repositories";
 
 import { PostgresProfileRepository } from "@/lib/repositories/postgres/postgres-profile-repository";
@@ -32,7 +33,7 @@ export function createPostgresApp(userId: string): AppServices {
     void repos.profiles.ensureProfileExists(userId).catch(() => {});
   }
 
-  return createServices(userId, repos);
+  return createServices(userId, repos, new PostgresRateLimiter(db));
 }
 
 /**

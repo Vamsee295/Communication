@@ -1,3 +1,4 @@
+import { FILE_SIZE_HEADER } from "@/lib/file-pieces";
 import { authService } from "@/lib/auth/session";
 
 interface CachedMedia {
@@ -34,17 +35,23 @@ export async function getAuthenticatedAttachment(attachmentId: string): Promise<
         headers["Authorization"] = `Bearer ${token}`;
       }
 
-      const response = await fetch(`/api/attachments/${attachmentId}`, {
-        method: "GET",
-        headers,
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to load attachment (${response.status} ${response.statusText})`);
-      }
-
-      const contentType = response.headers.get("content-type") || "application/octet-stream";
-      const blob = await response.blob();
+      const pieces: Blob[] = [];
+      let contentType = "application/octet-stream";
+      let got = 0;
+      let size = 0;
+      do {
+        const response = await fetch(`/api/attachments/${attachmentId}?from=${got}`, { headers });
+        if (!response.ok) {
+          throw new Error(`Failed to load attachment (${response.status} ${response.statusText})`);
+        }
+        contentType = response.headers.get("content-type") || contentType;
+        size = Number(response.headers.get(FILE_SIZE_HEADER) ?? 0);
+        const piece = await response.blob();
+        if (piece.size === 0 && got < size) throw new Error("The file arrived incomplete");
+        pieces.push(piece);
+        got += piece.size;
+      } while (got < size);
+      const blob = new Blob(pieces, { type: contentType });
       const objectUrl = URL.createObjectURL(blob);
 
       const result: CachedMedia = { objectUrl, blob, contentType };
