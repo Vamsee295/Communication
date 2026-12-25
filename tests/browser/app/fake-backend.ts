@@ -234,6 +234,8 @@ export class FakeBackend {
   private channels: { topic: string; send: (event: string, payload: object) => void; changes: any[] }[] = [];
   /** What the page itself sent over its live connection. */
   sent: { topic: string; event: string }[] = [];
+  /** Hears what this page says straight to other devices. */
+  onBroadcast?: (topic: string, event: string, payload: any) => void;
   /** How many times the open chat has connected. */
   joins = 0;
 
@@ -241,7 +243,15 @@ export class FakeBackend {
     this.sockets.push(ws);
     ws.onMessage((raw) => {
       // Broadcasts go out as binary: the topic and event are readable inside.
-      if (typeof raw !== "string") return void this.sent.push({ topic: raw.toString("latin1"), event: "broadcast" });
+      if (typeof raw !== "string") {
+        // A byte of kind, six of lengths, then the names and the payload.
+        const [, join, ref, topicSize, eventSize, meta] = raw;
+        let at = 7 + join + ref;
+        const topic = raw.toString("utf8", at, (at += topicSize));
+        const event = raw.toString("utf8", at, (at += eventSize));
+        this.onBroadcast?.(topic, event, JSON.parse(raw.toString("utf8", at + meta)));
+        return void this.sent.push({ topic: raw.toString("latin1"), event: "broadcast" });
+      }
       const parsed = JSON.parse(raw);
       const array = Array.isArray(parsed);
       const [join_ref, ref, topic, event, payload] = array
@@ -314,8 +324,15 @@ export class FakeBackend {
   /** File names whose upload should fail. */
   brokenUploads = new Set<string>();
   private uploads = new Map<string, any>();
+  /** Keeps files for real, instead of only saying so. `bytes` when it's an upload. */
+  files?: (id: string, from: number, bytes: Buffer | null) => Promise<{ body: Buffer; size: number } | void>;
 
-  private upload(route: Route) {
+  private async upload(route: Route) {
+    if (this.files) {
+      const url = new URL(route.request().url());
+      const got = await this.files(url.pathname.split("/").pop()!, Number(url.searchParams.get("from")), route.request().postDataBuffer());
+      return route.fulfill({ body: got?.body ?? "", headers: { "x-file-size": String(got?.size ?? 0), "content-type": "application/octet-stream" } });
+    }
     const file = this.uploads.get(new URL(route.request().url()).pathname.split("/").pop()!);
     return route.fulfill({ status: file && this.brokenUploads.has(file.filename) ? 500 : 200, body: "" });
   }

@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import { authService } from "@/lib/auth/session";
 import { SupabaseCallSignaling } from "@/lib/infra/supabase/supabase-signaling";
 import type { CallEvent, OutgoingSignal, SignalPayload } from "@/lib/ports/signaling";
@@ -119,7 +120,8 @@ export function CallProvider({ children }: { children: ReactNode }) {
     enabled: !!myId,
   }).data?.calls;
   const sendSignal = useCallback(
-    (event: CallEvent, signal: OutgoingSignal) => signalingRef.current.send(event, signal),
+    (event: CallEvent, signal: OutgoingSignal) =>
+      signalingRef.current.send(event, { ...signal, conversation_id: activeRef.current?.conversationId }),
     [],
   );
 
@@ -475,6 +477,11 @@ export function CallProvider({ children }: { children: ReactNode }) {
             ctx.resume().catch(() => {});
           } catch { /* best-effort */ }
         })();
+      },
+      onRefused: (p, why) => {
+        if (p.from === myId || activeRef.current || incomingRef.current) return;
+        void signalingRef.current.send("call-decline", { call_id: p.call_id }).catch(() => {});
+        toast.error(`A call from ${p.peer?.display_name ?? p.peer?.username ?? "someone"} was blocked`, { description: `It couldn't be checked. ${why}.` });
       },
       onAnswer: async (p) => {
         const pc = pcRef.current;

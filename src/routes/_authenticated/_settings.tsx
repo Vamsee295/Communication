@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
 import { UserAvatar } from "@/components/user-avatar";
+import { useMyEncryption } from "@/hooks/use-my-encryption";
 import { getMyProfile } from "@/lib/profile.functions";
 import { PageFrame, TwoPanels } from "@/components/app-shell";
 import { authService } from "@/lib/auth/session";
@@ -332,6 +333,7 @@ function SettingsMenu() {
   const fetchProfile = useServerFn(getMyProfile);
   const me = useQuery({ queryKey: ["me"], queryFn: () => fetchProfile() });
   const name = me.data?.display_name ?? me.data?.username ?? "Your profile";
+  const { data: encryption } = useMyEncryption();
   const [confirmingLogout, setConfirmingLogout] = useState(false);
 
   const signOut = async () => {
@@ -381,11 +383,15 @@ function SettingsMenu() {
         <Section title="Account and security">
           <Row to="/change-password" icon={KeyRound} label="Change password" />
           <Row to="/devices" icon={Smartphone} label="Devices" hint="See and sign out other devices" />
+          {encryption?.on ? (
+            <Row to="/encryption" icon={Lock} label="Encryption" hint={encryption.recovery ? "Recovery key and your devices" : "Save a recovery key"} />
+          ) : (
           <Info
             icon={Lock}
             label="How your chats are protected"
             hint="Messages are encrypted on the way to our server, and only people in the chat can open them. End-to-end encryption for messages isn't available yet. Calls go directly between devices when possible, and are never recorded."
           />
+          )}
         </Section>
 
         <div className="hidden lg:block">
@@ -409,7 +415,13 @@ function SettingsMenu() {
         {confirmingLogout && (
           <ConfirmDialog
             title="Log out?"
-            body="You'll need your email and password to sign in again on this device."
+            body={
+              !encryption?.on || !encryption.self
+                ? "You'll need your email and password to sign in again on this device."
+                : encryption.recovery
+                  ? "To read your messages here again, you'll need your recovery key as well as your password."
+                  : "You have no recovery key. Unless another of your devices can open them, your encrypted messages will be lost for good. Create a key first, under Encryption."
+            }
             action="Log out"
             onCancel={() => setConfirmingLogout(false)}
             onConfirm={() => {

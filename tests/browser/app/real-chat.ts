@@ -1,4 +1,5 @@
 import type { Sql } from "postgres";
+import { AttachmentService } from "../../../src/lib/attachments";
 import { createDeviceKeys, publicKeysOf } from "../../../src/lib/e2ee/keys";
 import { createPostgresRepositories } from "../../../src/lib/repositories/postgres/create-postgres-repositories";
 import { createServices } from "../../../src/lib/services/create-services";
@@ -28,18 +29,45 @@ export async function realChat({ switchedOn = true } = {}) {
   await new DeviceKeyService(db.sql, leo).register(await publicKeysOf(await createDeviceKeys(), leo, device.id));
 
   const world = { switchedOn };
-  const serve = (backend: FakeBackend, n: 1 | 2) => {
+  const serve = (backend: FakeBackend, n: 1 | 2 | 3) => {
     const me = user(n);
     backend.signedInAs = me;
     const app = createServices(me, createPostgresRepositories(db.sql as Sql, me));
     const seal = () => new SealService(db.sql, me, world.switchedOn);
-    const withFiles = <T extends object>(rows: T[]) => rows.map((m) => ({ ...m, attachments: [] }));
+    const files = new AttachmentService(db.sql, me);
+    const trim = (rows: any[]) => seal().forReader(rows);
+    const withFiles = async (rows: any[]) => {
+      const attached = await files.forMessages(rows.map((m) => m.id));
+      return (await trim(rows)).map((m) => ({ ...m, attachments: attached[m.id] ?? [] }));
+    };
+    // As attachments.api.ts does, without the signing in.
+    backend.files = async (id, from, bytes) => {
+      if (bytes) return void (await db.sql`UPDATE public.attachments SET file_data = CASE WHEN ${from}::int = 0 THEN ${bytes}::bytea ELSE file_data || ${bytes}::bytea END WHERE id = ${id}`);
+      const [f] = await db.sql<{ piece: Uint8Array; size: number }[]>`SELECT substring(file_data FROM ${from + 1}::int) AS piece, octet_length(file_data) AS size FROM public.attachments WHERE id = ${id}`;
+      return { body: Buffer.from(f.piece), size: f.size };
+    };
     Object.assign(backend.handlers, {
       getMyProfile: () => app.profiles.getMe(),
       registerDevice: (d: any) => app.devices.register(d),
       registerDeviceKeys: (d: any) => new DeviceKeyService(db.sql, me).register(d),
+      getMyEncryption: async () => (world.switchedOn ? { on: true, keys: await new DeviceKeyService(db.sql, me).mine() } : { on: false, keys: [] }),
+      endorseDeviceKeys: (d: any) => new DeviceKeyService(db.sql, me).endorse(d.id, d.endorsed_by, d.endorsement),
+      listMissingKeys: (d: any) => new DeviceKeyService(db.sql, me).missing(d.mine, d.target, d.after),
+      saveKeyCopies: (d: any) => new DeviceKeyService(db.sql, me).addCopies(d.target, d.copies),
       getChatKeys: (d: any) => seal().keysFor(d.conversation_ids),
-      listConversations: () => app.conversations.list(),
+      startAttachmentUpload: async ({ kind: _, ...d }: any) => {
+        await seal().checkFile(d.conversation_id, d.filename, d.mime_type);
+        return files.start(d);
+      },
+      confirmAttachmentUpload: (d: any) => files.confirm(d.attachment_id),
+      sendAttachmentMessage: async ({ envelope, ...d }: any) => files.send({ ...d, e2ee_envelope: await seal().check(d.conversation_id, d.body, envelope, true) }),
+      createCall: (d: any) => app.calls.create(d),
+      updateCallStatus: (d: any) => app.calls.updateStatus(d.call_id, d.status, d.duration_seconds),
+      listConversations: async () => {
+        const list = await app.conversations.list();
+        const latest = await trim(list.map((c) => c.last_message ?? {}));
+        return list.map((c, i) => ({ ...c, last_message: c.last_message && latest[i] }));
+      },
       getConversation: (d: any) => app.conversations.get(d.conversation_id),
       listMessages: async (d: any) => withFiles(await app.messages.list(d.conversation_id, d)),
       getMessagesByIds: async (d: any) => withFiles(await app.messages.getByIds(d.ids)),
@@ -57,8 +85,27 @@ export async function realChat({ switchedOn = true } = {}) {
       markRead: () => ({ ok: true }),
     });
   };
+  /** What each says straight to the other's devices arrives there, and call signals go through the server's rules. */
+  const connect = (a: FakeBackend, b: FakeBackend, wire: any[] = []) => {
+    for (const [from, to] of [[a, b], [b, a]]) {
+      const app = createServices(from.signedInAs, createPostgresRepositories(db.sql as Sql, from.signedInAs));
+      from.onBroadcast = (topic, event, payload) => {
+        if (!topic.includes("chat:conv:")) return;
+        wire.push({ event, payload });
+        to.broadcast(1, event, payload);
+      };
+      from.handlers.sendCallSignal = async ({ event, ...signal }: any) => {
+        const { to: _, ...about } = await app.calls.signal(signal.call_id, event);
+        wire.push({ event, payload: signal });
+        void to.call(event, { ...signal, ...about, from: from.signedInAs });
+        return { ok: true };
+      };
+    }
+    return wire;
+  };
   return {
     db,
+    connect,
     id,
     world,
     serve,

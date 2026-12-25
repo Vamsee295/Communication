@@ -1,6 +1,6 @@
 # End-to-end encrypted messages: the plan
 
-Status: 25 December 2026. Stages 1 and 2 are built, and switched off. Replaces `docs/e2ee-wiring.md` on the branch `claude/cool-easley-5c8242`,
+Status: 25 December 2026. Stages 1 to 6 are built, and switched off. Replaces `docs/e2ee-wiring.md` on the branch `claude/cool-easley-5c8242`,
 whose envelope idea and tests it builds on.
 
 ## The goal
@@ -66,14 +66,22 @@ Each is its own commit with tests, behind a server switch (`E2EE_MESSAGES`), so 
    Limits: search reads back 2,000 messages in a chat, and 100 in each of 20 chats from the list; the server could show an
    edited message's older version; devices unused for 60 days are left out.
    **The switch:** `E2EE_MESSAGES=true` on the server. Leave it off until stages 3 to 5 are done.
-3. **Files, vanish mode and calls.** Lock files and their names before upload (`attachment-crypto-service.ts`). Send vanish
-   messages as envelopes. Sign call setup with the device key.
-4. **Recovery and new devices.** A recovery key, shown once, protects an encrypted backup of the message keys. Signing in on
-   a new device asks for it, or for approval from an old device. We can't reset it, and the app must say so.
-5. **Checking each other.** A safety code to compare in person, and a warning in the chat when someone's keys change.
-   Without this, a dishonest server could slip in a device of its own.
-6. **Groups.** The same envelope for every member's devices. New members can't read what came before. Removed members and
-   signed-out devices get nothing new.
+3. **Files, vanish mode and calls. Built.** Each file has its own key (`e2ee/file-crypto.ts`), which travels inside the sealed
+   message with the real name and type; the server stores `encrypted.bin`. It refuses readable uploads in an encrypted chat.
+   Vanish messages and call setup are envelopes too, never locked for a recovery key. A call that can't be proven to be from
+   someone you've written to in an encrypted chat doesn't ring. Which kind of file it is (for group rules), only the sender says.
+4. **Recovery and new devices. Built.** The recovery key (`e2ee/recovery.ts`) is 128 random bits written down by the person. It
+   works like one more device: new messages are locked for it by themselves, and `my-encryption.ts` copies the keys of older ones.
+   There is no separate backup file. A new device gets its history from the key, or from an old device after comparing codes.
+   For this the envelope's signature covers a fingerprint of the message key, not the list of copies. We can't reset a lost key.
+   Neon needs `scripts/e2ee-stage-3-6.sql`: two columns on `device_keys` and an index.
+5. **Checking each other. Built.** `e2ee/people.ts` remembers whose keys a browser has seen. The first are taken on trust. A later
+   one is accepted quietly if a trusted key of the same person vouches for it (their recovery key, or a device that approved it);
+   otherwise the chat says so. After comparing safety codes, an unvouched key stops you writing, and hides its messages.
+   Limits: what was compared is remembered per browser; signing in without the recovery key looks like a new device to everyone.
+6. **Groups. Built.** The same envelope. On once every member has a device with keys. The server takes a message only if it's
+   locked for exactly the current members' devices. Newcomers can't read what came before, and the chat says when someone joins.
+   Limit: that notice comes after the fact, so a server that adds someone is seen, not stopped.
 7. **Switch it on.** For new chats, then all. Update the privacy text in the app and the README. Only then may either say
    "end-to-end encrypted".
 

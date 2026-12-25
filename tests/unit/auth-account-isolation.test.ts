@@ -3,7 +3,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import { getDeviceKey } from "@/lib/device-key";
 import { maskEmail } from "@/lib/auth/mask-email";
-import { DecryptedMessageStore } from "@/lib/e2ee/decrypted-message-store";
 import { authService } from "@/lib/auth/session";
 
 describe("Ghostline Auth Account Isolation & Verification", () => {
@@ -129,19 +128,6 @@ describe("Ghostline Auth Account Isolation & Verification", () => {
 
       // Existing onboarded user -> chats
       expect(evaluateOnboarding(false, { username: "ghost_rider" })).toBe("CHATS");
-    });
-  });
-
-  describe("5. Decrypted Message Store Account Scoping", () => {
-    it("scopes active user so messages are isolated per account", () => {
-      const store = new DecryptedMessageStore();
-      expect(store.getActiveUser()).toBeNull();
-
-      store.setActiveUser("user_A");
-      expect(store.getActiveUser()).toBe("user_A");
-
-      store.setActiveUser("user_B");
-      expect(store.getActiveUser()).toBe("user_B");
     });
   });
 });

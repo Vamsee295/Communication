@@ -21,7 +21,7 @@ export function useMessageBox({
   conversationId: string;
   meId: string | undefined;
   vanishActive: boolean;
-  sendVanishing: (m: MessageRow) => void;
+  sendVanishing: (m: MessageRow) => Promise<void>;
   tellTyping: (active?: boolean) => void;
   setOutbox: Messages["setOutbox"];
   say: Say;
@@ -76,7 +76,11 @@ export function useMessageBox({
         is_vanish: vanishActive,
       };
       if (vanishActive) {
-        sendVanishing(message);
+        await sendVanishing(message).catch((err) => {
+          say("Couldn't send that");
+          setText((now) => now || body); // it's shown nowhere else
+          throw err;
+        });
         return;
       }
       // Shown at once, then replaced by the server's copy.

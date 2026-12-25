@@ -12,7 +12,6 @@ import {
 } from "@/lib/auth/dev-auth";
 import { authService } from "@/lib/auth/session";
 import { getDeviceKey } from "@/lib/device-key";
-import { DecryptedMessageStore } from "@/lib/e2ee/decrypted-message-store";
 
 describe("Ghostline Development Auth Bypass & Safety Hardening", () => {
   let localStorageMock: Record<string, string>;
@@ -108,12 +107,6 @@ describe("Ghostline Development Auth Bypass & Safety Hardening", () => {
       // Distinct from another user
       const otherDeviceKey = getDeviceKey("other-user-uuid");
       expect(devDeviceKey).not.toBe(otherDeviceKey);
-    });
-
-    it("scopes E2EE decrypted message store to development user ID", () => {
-      const store = new DecryptedMessageStore();
-      store.setActiveUser(DEV_USER.id);
-      expect(store.getActiveUser()).toBe(DEV_USER.id);
     });
   });
 });

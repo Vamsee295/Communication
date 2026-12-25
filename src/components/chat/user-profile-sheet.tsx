@@ -1,6 +1,8 @@
 import { Aura } from "@/components/aura";
 import { Row } from "@/components/ui/row";
-import { IconButton } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
+import { SafetyCodeDialog } from "@/components/chat/safety-code";
+import { personOf } from "@/lib/e2ee/people";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { useState } from "react";
 import { X, Phone, Video, Search, Bell, BellOff, ShieldBan, Trash2, Lock, Copy, Check } from "lucide-react";
@@ -11,6 +13,9 @@ import { SharedMediaGallery } from "./shared-media-gallery";
 
 export interface UserProfileSheetProps {
   user: ChatProfile;
+  meId?: string;
+  /** This chat has encrypted messages. */
+  encrypted?: boolean;
   conversationId?: string;
   isOnline: boolean;
   statusLabel: string;
@@ -27,6 +32,8 @@ export interface UserProfileSheetProps {
 
 export function UserProfileSheet({
   user,
+  meId,
+  encrypted = false,
   conversationId,
   isOnline,
   statusLabel,
@@ -41,6 +48,7 @@ export function UserProfileSheet({
   onOpenMedia,
 }: UserProfileSheetProps) {
   const [copied, setCopied] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const name = user.display_name ?? user.username ?? "Ghost";
 
   const copyId = () => {
@@ -200,11 +208,22 @@ export function UserProfileSheet({
             <div>
               <p className="text-sm font-semibold text-foreground">How this chat is protected</p>
               <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
-                Voice and video calls connect peer-to-peer and are encrypted in transit (DTLS-SRTP). Messages are encrypted in transit; end-to-end encryption for messages is not enabled yet.
+                {encrypted
+                  ? "Messages, files and calls are locked on your devices. Only the people in this chat can open them."
+                  : "Voice and video calls connect peer-to-peer and are encrypted in transit (DTLS-SRTP). Messages are encrypted in transit; end-to-end encryption for messages is not enabled yet."}
               </p>
+              {encrypted && meId && conversationId && (
+                <Button size="sm" variant="secondary" className="mt-3" onClick={() => setComparing(true)}>
+                  {personOf(meId, user.id)?.checked ? "Safety code: checked" : "Compare safety code"}
+                </Button>
+              )}
             </div>
           </div>
         </div>
+
+        {comparing && meId && conversationId && (
+          <SafetyCodeDialog conversationId={conversationId} meId={meId} person={{ id: user.id, name }} onClose={() => setComparing(false)} />
+        )}
 
         {/* Danger actions */}
         <div className="pt-2 border-t border-border/50 space-y-2">

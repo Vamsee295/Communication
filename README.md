@@ -4,7 +4,7 @@ Private messaging, voice and video calls.
 
 > **What is encrypted today:** calls are encrypted between the two devices. Messages and files are encrypted on the
 > way to the server and only members of a chat can open them, but **the server can read them**. End-to-end
-> encryption for messages is planned and not switched on.
+> encryption for messages, files and groups is built but not switched on.
 
 ---
 
@@ -36,7 +36,7 @@ Ghostline strictly separates identity authentication from application data and b
 * **Supabase**: sign-in, and passing small live signals between devices. It stores no messages.
 * **Neon PostgreSQL**: everything else: profiles, chats, messages, files and call history.
 * **WebRTC**: calls go directly between devices when possible, encrypted with DTLS-SRTP.
-* **`src/lib/e2ee`**: encrypted messages, being built in stages (`docs/e2ee-plan.md`). One-to-one text messages work, but are switched off (`E2EE_MESSAGES`).
+* **`src/lib/e2ee`**: encrypted messages, built in stages (`docs/e2ee-plan.md`): messages, files, calls, recovery keys, safety codes and groups. Switched off (`E2EE_MESSAGES`) until reviewed.
 
 ---
 

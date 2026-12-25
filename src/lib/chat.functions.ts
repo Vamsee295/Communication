@@ -1,3 +1,4 @@
+import { LOCKED_NAME } from "@/lib/e2ee/file-crypto";
 import { SealService } from "@/lib/services/seal.service";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -240,14 +241,18 @@ const tellSenders = (written: { conversation_id: string; sender_id: string }[]) 
 const onNeon = () => process.env.DATA_REPOSITORY_DRIVER?.toLowerCase() === "neon";
 
 /** The envelope if there is one and it's acceptable. Throws if this chat wants one and there isn't. */
-const sealed = async (context: { userId: string }, chatId: string, text: string, envelope: unknown) =>
-  onNeon() ? new SealService(getPostgresClient(), context.userId).check(chatId, text, envelope) : null;
+const sealed = async (context: { userId: string }, chatId: string, text: string, envelope: unknown, files = false) =>
+  onNeon() ? new SealService(getPostgresClient(), context.userId).check(chatId, text, envelope, files) : null;
+
+/** Rows as this person should get them: without the keys that are for others. */
+const trimmed = async <T extends { e2ee_envelope?: MessageRow["e2ee_envelope"] }>(context: { userId: string }, rows: T[]) =>
+  onNeon() ? new SealService(getPostgresClient(), context.userId).forReader(rows) : rows;
 
 /** The public keys of everyone's devices in these chats, and whether each chat is encrypted. */
 export const getChatKeys = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: unknown) => z.object({ conversation_ids: z.array(z.string().uuid()).min(1).max(500) }).parse(data))
-  .handler(async ({ data, context }) => (onNeon() ? new SealService(getPostgresClient(), context.userId).keysFor(data.conversation_ids) : {}));
+  .handler(async ({ data, context }) => (onNeon() ? new SealService(getPostgresClient(), context.userId).keysFor(data.conversation_ids) : { devices: [], chats: {} }));
 
 export const listConversations = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -264,7 +269,8 @@ export const listConversations = createServerFn({ method: "GET" })
             .then(tellSenders)
             .catch((err) => console.error("[Ghostline] markDelivered error:", err)),
     ]);
-    return list;
+    const latest = await trimmed(context, list.map((c) => c.last_message ?? {}));
+    return list.map((c, i) => (c.last_message ? { ...c, last_message: latest[i] as typeof c.last_message } : c));
   });
 
 export const getConversation = createServerFn({ method: "GET" })
@@ -288,7 +294,7 @@ export const listMessages = createServerFn({ method: "GET" })
       .parse(data),
   )
   .handler(async ({ data, context }): Promise<MessageRow[]> => {
-    const messages = await app(context).messages.list(data.conversation_id, { before: data.before, limit: data.limit });
+    const messages = await trimmed(context, await app(context).messages.list(data.conversation_id, { before: data.before, limit: data.limit }));
     if (messages.length && process.env.DATA_REPOSITORY_DRIVER?.toLowerCase() === "neon") {
       try {
         const attachments = await new AttachmentService(getPostgresClient(), context.userId).forMessages(messages.map((m) => m.id));
@@ -300,13 +306,17 @@ export const listMessages = createServerFn({ method: "GET" })
     return messages;
   });
 
-const attachmentInput = z.object({ conversation_id: z.string().uuid(), filename: z.string(), mime_type: z.string(), file_size: z.number().int() });
+const FILE_KINDS = ["send_media", "send_voice", "send_files"] as const;
+const attachmentInput = z.object({ conversation_id: z.string().uuid(), filename: z.string(), mime_type: z.string(), file_size: z.number().int(), kind: z.enum(FILE_KINDS).optional() });
 export const startAttachmentUpload = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
   .validator((data: unknown) => attachmentInput.parse(data))
-  .handler(async ({ data, context }) => {
-    const kind = /^(image|video)\//.test(data.mime_type) ? "send_media" : data.filename.startsWith("voice_") ? "send_voice" : "send_files";
+  .handler(async ({ data: { kind: said, ...data }, context }) => {
+    // What an encrypted file is, only the sender's device knows. A group's rules then rest on what it says.
+    const seen = /^(image|video)\//.test(data.mime_type) ? "send_media" : data.filename.startsWith("voice_") ? "send_voice" : "send_files";
+    const kind = data.filename === LOCKED_NAME && said ? said : seen;
     await app(context).policies.conversations.requireCanSend(context.userId, data.conversation_id, ["send_messages", kind]);
+    if (onNeon()) await new SealService(getPostgresClient(), context.userId).checkFile(data.conversation_id, data.filename, data.mime_type);
     return new AttachmentService(getPostgresClient(), context.userId).start(data);
   });
 export const confirmAttachmentUpload = createServerFn({ method: "POST" })
@@ -322,7 +332,7 @@ export const sendAttachmentMessage = createServerFn({ method: "POST" })
   .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), body: z.string().max(4000).default(""), attachment_ids: z.array(z.string().uuid()).min(1).max(10), client_id: z.string().max(64).optional(), envelope: z.unknown().optional() }).parse(data))
   .handler(async ({ data: { envelope, ...data }, context }) => {
     await app(context).policies.conversations.requireCanSend(context.userId, data.conversation_id);
-    const e2ee_envelope = await sealed(context, data.conversation_id, data.body, envelope);
+    const e2ee_envelope = await sealed(context, data.conversation_id, data.body, envelope, true);
     const message = await new AttachmentService(getPostgresClient(), context.userId).send({ ...data, e2ee_envelope });
     await postCommitPublisher.messageCreated(message);
     return message;
@@ -334,7 +344,7 @@ export const getMessagesByIds = createServerFn({ method: "POST" })
     z.object({ ids: z.array(z.string().uuid()).min(1).max(50) }).parse(data),
   )
   .handler(async ({ data, context }): Promise<MessageRow[]> => {
-    const messages = await app(context).messages.getByIds(data.ids);
+    const messages = await trimmed(context, await app(context).messages.getByIds(data.ids));
     if (messages.length && process.env.DATA_REPOSITORY_DRIVER?.toLowerCase() === "neon") {
       try {
         const attachments = await new AttachmentService(getPostgresClient(), context.userId).forMessages(messages.map((m) => m.id));
@@ -511,7 +521,10 @@ export const listPins = createServerFn({ method: "GET" })
   .validator((data: unknown) =>
     z.object({ conversation_id: z.string().uuid() }).parse(data),
   )
-  .handler(async ({ data, context }) => app(context).pins.list(data.conversation_id));
+  .handler(async ({ data, context }) => {
+    const { pins, messages } = await app(context).pins.list(data.conversation_id);
+    return { pins, messages: await trimmed(context, messages) };
+  });
 
 export const pinMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
@@ -546,7 +559,11 @@ export const toggleStar = createServerFn({ method: "POST" })
 
 export const listMyStarred = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => app(context).stars.listMine());
+  .handler(async ({ context }) => {
+    const stars = await app(context).stars.listMine();
+    const messages = await trimmed(context, stars.map((s) => s.message));
+    return stars.map((s, i) => ({ ...s, message: messages[i] }));
+  });
 
 export const listMyStarIds = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

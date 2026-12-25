@@ -5,7 +5,7 @@ import type { StagedFile } from "@/components/chat/media-preview-bar";
 import type { Say } from "@/components/chat/conversation/use-notice";
 import { supabase } from "@/integrations/supabase/client";
 import { confirmAttachmentUpload, startAttachmentUpload } from "@/lib/chat.functions";
-import { sendAttachmentMessage } from "@/lib/sealed-messages";
+import { readyToUpload, sendAttachmentMessage } from "@/lib/sealed-messages";
 import { PIECE_BYTES } from "@/lib/file-pieces";
 import { optimizeImageBeforeUpload } from "@/lib/image-optimizer";
 
@@ -37,11 +37,13 @@ export function useUploads({ conversationId, say }: { conversationId: string; sa
   const update = (id: string, patch: Partial<StagedFile>) =>
     setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
 
-  const upload = async ({ id, file }: StagedFile): Promise<string> => {
+  const upload = async ({ id, file: chosen }: StagedFile): Promise<string> => {
+    const { file, kind, keep } = await readyToUpload(conversationId, chosen);
     const type = file.type || "application/octet-stream";
     const { attachment, upload_url } = await start({
-      data: { conversation_id: conversationId, filename: file.name, mime_type: type, file_size: file.size },
+      data: { conversation_id: conversationId, filename: file.name, mime_type: type, file_size: file.size, kind },
     });
+    keep(attachment.id);
     update(id, { progress: 0.1 });
 
     // "neon": our own server keeps the file. Otherwise it's a one-time link to object storage.

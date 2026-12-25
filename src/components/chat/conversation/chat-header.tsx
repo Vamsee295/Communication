@@ -160,7 +160,7 @@ export function ChatHeader({
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">
             Calls go directly between devices when possible, are encrypted on the way, and are never recorded.
             {encrypted
-              ? "New messages are locked on your device and can only be opened on this chat's devices. Our server can't read them, but it can see when you write and to whom. Files, and messages from before, aren't covered yet."
+              ? "New messages are locked on your device and can only be opened on this chat's devices. That goes for files and calls too. Our server can't read them, but it can see when you write and to whom. Messages from before aren't covered."
               : "Messages are encrypted on the way to our server, and only people in this chat can open them. End-to-end encryption for messages isn't available yet."}
           </p>
           <Button variant="secondary" className="mt-5 self-end" onClick={() => setPrivacyOpen(false)}>

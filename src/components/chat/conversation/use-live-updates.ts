@@ -6,6 +6,7 @@ import { announceTyping } from "@/lib/realtime/typing";
 import { onMessageRemoved } from "@/hooks/use-live-inbox";
 import { useVanishMode } from "@/hooks/use-vanish-mode";
 import { finalizeVanishSession, type MessageRow } from "@/lib/chat.functions";
+import { openVanishing, sealVanishing } from "@/lib/sealed-messages";
 
 const VANISH_AFTER_MS = 30_000;
 const TYPING_FADES_MS = 3_500;
@@ -100,11 +101,13 @@ export function useLiveUpdates({
         });
       })
       .on("broadcast", { event: "ephemeral_message" }, ({ payload }) => {
-        const m = payload as MessageRow;
-        if (!m || m.sender_id === meId) return;
-        setVanishing((prev) =>
-          prev.some((x) => x.id === m.id) ? prev : [...prev, { ...m, expires_at: m.expires_at || Date.now() + VANISH_AFTER_MS }],
-        );
+        if (!payload || (payload as MessageRow).sender_id === meId) return;
+        void openVanishing(payload as MessageRow, conversationId).then((m) => {
+          if (!m || channel.current !== live) return;
+          setVanishing((prev) =>
+            prev.some((x) => x.id === m.id) ? prev : [...prev, { ...m, expires_at: m.expires_at || Date.now() + VANISH_AFTER_MS }],
+          );
+        });
       })
       .on("broadcast", { event: "vanish_mode_started" }, () => remoteVanish.current(true))
       .on("broadcast", { event: "vanish_mode_ended" }, () => remoteVanish.current(false))
@@ -181,10 +184,11 @@ export function useLiveUpdates({
     [ready, conversationId, meId, myName],
   );
 
-  /** Sends straight to the other devices in the chat. Never touches the server. */
-  const sendVanishing = useCallback((m: MessageRow) => {
+  /** Sends straight to the other devices in the chat. Never touches the server. Throws if it can't be locked. */
+  const sendVanishing = useCallback(async (m: MessageRow) => {
     const message = { ...m, ephemeral: true, expires_at: Date.now() + VANISH_AFTER_MS };
-    void channel.current?.send({ type: "broadcast", event: "ephemeral_message", payload: message });
+    const payload = await sealVanishing(message);
+    void channel.current?.send({ type: "broadcast", event: "ephemeral_message", payload });
     setVanishing((prev) => [...prev, message]);
   }, []);
 

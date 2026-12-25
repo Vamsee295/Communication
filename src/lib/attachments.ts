@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import type { Attachment, Message } from "@/lib/domain/types";
 import { AuthorizationError, NotFoundError, ValidationError } from "@/lib/domain/errors";
+import { LOCKED_EXTRA } from "@/lib/e2ee/file-crypto";
 import type { Envelope } from "@/lib/e2ee/message-crypto";
 import type { DbClient } from "@/lib/infra/postgres/client";
 import { PostgresRateLimiter } from "@/lib/infra/postgres/rate-limiter";
@@ -33,7 +34,7 @@ type Stored = Attachment & { storage_key: string };
 function config() {
   const account = process.env.R2_ACCOUNT_ID, key = process.env.R2_ACCESS_KEY_ID, secret = process.env.R2_SECRET_ACCESS_KEY;
   const hasR2 = Boolean(account && key && secret);
-  return { account, key, secret, hasR2, max: Number(process.env.MAX_ATTACHMENT_SIZE_BYTES ?? 10 * 1024 * 1024) };
+  return { account, key, secret, hasR2, max: Number(process.env.MAX_ATTACHMENT_SIZE_BYTES ?? 10 * 1024 * 1024) + LOCKED_EXTRA };
 }
 function safeFileName(name: string, mime: string) {
   let value = name.normalize("NFKC").replace(/[\\/<>:"|?*]/g, "_").trim();

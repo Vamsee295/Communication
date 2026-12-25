@@ -53,6 +53,21 @@ export async function verifyDeviceKeys(device: Omit<PublicDeviceKeys, "id">): Pr
   }
 }
 
+/** One of a person's keys saying "this one is mine too", so others needn't wonder when it turns up. */
+const vouching = (userId: string, by: { signing_key: string }, d: PublicDeviceKeys) =>
+  new TextEncoder().encode(["ghostline-endorse-v1", userId, by.signing_key, d.device_id, d.signing_key, d.agreement_key].join("\n"));
+
+export async function endorse(by: DeviceKeys, bySigningKey: string, device: PublicDeviceKeys): Promise<string> {
+  const sig = await crypto.subtle.sign("Ed25519", by.signing.privateKey, vouching(device.user_id, { signing_key: bySigningKey }, device));
+  return toBase64(new Uint8Array(sig));
+}
+
+/** Only counts between keys of the same person. Never throws. */
+export async function verifyEndorsement(by: PublicDeviceKeys, device: PublicDeviceKeys, endorsement: string): Promise<boolean> {
+  if (by.user_id !== device.user_id || by.signing_key === device.signing_key) return false;
+  return verifySignature(by.signing_key, endorsement, vouching(device.user_id, by, device)).catch(() => false);
+}
+
 export async function verifySignature(signingKey: string, signature: string, data: Uint8Array<ArrayBuffer>): Promise<boolean> {
   const key = await crypto.subtle.importKey("raw", fromBase64(signingKey), { name: "Ed25519" }, false, ["verify"]);
   return crypto.subtle.verify("Ed25519", key, fromBase64(signature), data);

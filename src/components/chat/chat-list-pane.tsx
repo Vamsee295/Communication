@@ -24,6 +24,7 @@ import { toast } from "sonner";
 import { PageTitle, SIDE_PANEL } from "@/components/app-shell";
 import { UserAvatar } from "@/components/user-avatar";
 import { Empty } from "@/components/empty";
+import { EncryptionNotice } from "@/components/chat/encryption-notice";
 import { NewChatSheet } from "@/components/chat/new-chat-sheet";
 import { Ticks } from "@/components/chat/ticks";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
@@ -291,7 +292,8 @@ export function ChatListPane({ className = "" }: { className?: string }) {
           <p className="text-sm font-medium mb-2 px-3 text-muted-foreground">Messages</p>
           <ul className="grid gap-0.5">
             {(globalHits.data ?? []).map((h) => {
-              const name = h.other?.display_name ?? h.other?.username ?? "Ghost";
+              const group = items.find((c) => c.id === h.conversation_id && c.kind === "group");
+              const name = group ? (group.title ?? "Group chat") : (h.other?.display_name ?? h.other?.username ?? "Ghost");
               return (
                 <li key={h.message.id}>
                   <button
@@ -392,6 +394,7 @@ export function ChatListPane({ className = "" }: { className?: string }) {
             )}
           </header>
 
+          {profile.data && !showArchivedView && <EncryptionNotice meId={profile.data.id} />}
           <div className="flex-1 px-2 pb-6 pt-2">{renderResults()}</div>
         </section>
 

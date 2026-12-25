@@ -30,6 +30,7 @@ import { useUploads } from "@/components/chat/conversation/use-uploads";
 import { LocationPickerModal, formatLocationPayload } from "@/components/chat/location-picker-modal";
 import { MediaViewerModal } from "@/components/chat/media-viewer-modal";
 import { PinnedMessagesPanel } from "@/components/chat/pinned-messages-panel";
+import { ChatNews } from "@/components/chat/safety-code";
 import { UserProfileSheet } from "@/components/chat/user-profile-sheet";
 import { GroupInfoSheet, type GroupMember } from "@/components/group/group-info-sheet";
 import { usePresence } from "@/components/presence-provider";
@@ -407,6 +408,8 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
         />
       )}
 
+      {meId && <ChatNews conversationId={conversationId} meId={meId} nameOf={nameOf} />}
+
       <MessageList
         ref={listRef}
         messages={messages}
@@ -517,6 +520,8 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
       {person && (
         <UserProfileSheet
           user={person}
+          meId={meId}
+          encrypted={messages.list.some((m) => m.sealed)}
           conversationId={conversationId}
           isOnline={isUserOnline(person.id)}
           statusLabel={getUserStatusLabel(person.id, conversationId, person.last_seen)}

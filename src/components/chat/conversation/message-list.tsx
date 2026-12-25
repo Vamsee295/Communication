@@ -431,7 +431,7 @@ export const MessageList = memo(function MessageList({
 
   const renderMessage = (m: ShownMessage, i: number) => {
     const startsHere = !!m.sealed && Date.parse(m.created_at) === since;
-    const readable = Date.parse(m.created_at) > since && !m.pending && !m.failed && !m.is_vanish && !m.locked && (!m.sealed || !!m.attachments?.length);
+    const readable = Date.parse(m.created_at) > since && !m.pending && !m.failed && !m.is_vanish && !m.locked && !m.sealed;
     const prev = list[i - 1];
     const next = list[i + 1];
     const mine = m.sender_id === meId;
@@ -480,7 +480,7 @@ export const MessageList = memo(function MessageList({
             edited_at={m.edited_at}
             sealed={m.sealed}
             locked={m.locked}
-            notEncrypted={readable ? (m.attachments?.length ? "File not encrypted" : "Not encrypted") : undefined}
+            notEncrypted={readable ? "Not encrypted" : undefined}
             forwarded_from_id={m.forwarded_from_id}
             reply_to_id={m.reply_to_id}
             attachments={m.attachments}

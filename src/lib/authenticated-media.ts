@@ -1,3 +1,4 @@
+import { fileKey, openFile } from "@/lib/e2ee/file-crypto";
 import { FILE_SIZE_HEADER } from "@/lib/file-pieces";
 import { authService } from "@/lib/auth/session";
 
@@ -51,7 +52,10 @@ export async function getAuthenticatedAttachment(attachmentId: string): Promise<
         pieces.push(piece);
         got += piece.size;
       } while (got < size);
-      const blob = new Blob(pieces, { type: contentType });
+      const arrived = new Blob(pieces, { type: contentType });
+      const secret = fileKey(attachmentId);
+      const blob = secret ? await openFile(arrived, secret) : arrived;
+      contentType = blob.type;
       const objectUrl = URL.createObjectURL(blob);
 
       const result: CachedMedia = { objectUrl, blob, contentType };

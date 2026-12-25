@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { sendCallSignal } from "@/lib/calls.functions";
+import { openSignal, sealSignal } from "@/lib/sealed-messages";
 import type { CallEvent, CallSignalHandlers, CallSignaling, OutgoingSignal, SignalPayload } from "@/lib/ports/signaling";
 
 /**
@@ -8,12 +9,24 @@ import type { CallEvent, CallSignalHandlers, CallSignaling, OutgoingSignal, Sign
  */
 export class SupabaseCallSignaling implements CallSignaling {
   async send(event: CallEvent, signal: OutgoingSignal): Promise<void> {
-    await sendCallSignal({ data: { event, ...signal } });
+    await sendCallSignal({ data: { event, ...(await sealSignal(event, signal)) } });
   }
 
   listen(topic: string, handlers: CallSignalHandlers): () => void {
+    // One after another: opening takes a moment, and an offer must not be overtaken by what follows it.
+    let last = Promise.resolve();
     const on = (event: CallEvent, handle: (payload: SignalPayload) => void) =>
-      [{ event }, ({ payload }: { payload: unknown }) => handle(payload as SignalPayload)] as const;
+      [{ event }, ({ payload }: { payload: unknown }) => {
+        last = last.then(async () => {
+          const signal = payload as SignalPayload;
+          try {
+            handle(await openSignal(event, signal));
+          } catch (err) {
+            console.warn(`[Ghostline] ${event} refused:`, err);
+            if (event === "call-offer") handlers.onRefused(signal, err instanceof Error ? err.message : "");
+          }
+        });
+      }] as const;
     const channel = supabase
       .channel(topic, { config: { broadcast: { self: false } } })
       .on("broadcast", ...on("call-offer", handlers.onOffer))

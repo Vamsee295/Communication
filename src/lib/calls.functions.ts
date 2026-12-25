@@ -5,6 +5,8 @@ import { requireNotFrozen } from "@/lib/infra/write-gate";
 import type { AppSupabase } from "@/lib/infra/supabase/app-client";
 import { createApp } from "@/lib/infra/create-app";
 import { CALL_EVENTS } from "@/lib/ports/signaling";
+import { isSealed } from "@/lib/services/seal.service";
+import type { Envelope } from "@/lib/e2ee/message-crypto";
 import { sendToCaller } from "@/lib/realtime/live-signal";
 import type { Call, CallHistoryItem, CallPeer, CallStatus, CallType } from "@/lib/domain/types";
 
@@ -51,6 +53,8 @@ export const sendCallSignal = createServerFn({ method: "POST" })
           })
           .optional(),
         reason: z.string().max(40).optional(),
+        /** In an encrypted chat, instead of sdp and candidate. */
+        envelope: z.custom<Envelope>(isSealed).optional(),
       })
       .parse(data),
   )

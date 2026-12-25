@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getDeviceKey, guessDeviceName } from "@/lib/device-key";
 import { registerDevice, registerDeviceKeys } from "@/lib/devices.functions";
@@ -9,6 +10,7 @@ import { publicKeysOf } from "@/lib/e2ee/keys";
 export function useThisDevice(userId: string) {
   const register = useServerFn(registerDevice);
   const registerKeys = useServerFn(registerDeviceKeys);
+  const qc = useQueryClient();
   useEffect(() => {
     const deviceKey = getDeviceKey(userId);
     const native = (window as { Capacitor?: { getPlatform?: () => string } }).Capacitor?.getPlatform?.();
@@ -18,9 +20,10 @@ export function useThisDevice(userId: string) {
       });
       const keys = await loadDeviceKeys(userId, deviceKey);
       await registerKeys({ data: await publicKeysOf(keys, userId, device.id) });
+      void qc.invalidateQueries({ queryKey: ["my-encryption"] }); // it may have looked before we were listed
     })().catch((err) => {
       // Nothing depends on it yet, and the next start tries again.
       console.warn("[Ghostline] This device couldn't set up its keys:", err);
     });
-  }, [userId, register, registerKeys]);
+  }, [userId, register, registerKeys, qc]);
 }
