@@ -17,7 +17,7 @@ import { authService } from "@/lib/auth/session";
 import { PresenceProvider } from "@/components/presence-provider";
 import { CallProvider } from "@/components/calls/call-provider";
 import { DeviceSecurityProvider } from "@/components/device-security-provider";
-import { GhostMark } from "@/components/app-shell";
+import { BootScreen } from "@/components/boot-screen";
 import { StartupSplash } from "@/components/startup-splash";
 
 function NotFoundComponent() {
@@ -85,9 +85,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <div id="ghostline-boot-splash" className="boot-screen" aria-hidden="true">
-          <GhostMark />
-        </div>
+        <BootScreen id="ghostline-boot-splash" />
         {children}
         <Scripts />
       </body>

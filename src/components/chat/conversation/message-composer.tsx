@@ -121,7 +121,7 @@ export function MessageComposer({
         ) : (
           <div className="relative flex items-end gap-2">
             {/* z-10: the sheets opened from in here must cover the button beside it. */}
-            <div className="flex min-w-0 flex-1 items-end rounded-3xl glass relative z-10 border border-foreground/10">
+            <div className="flex min-w-0 flex-1 items-end rounded-3xl glass relative z-10">
             {!editing && (
               <div className="relative shrink-0 self-end pb-1 pl-1">
                 <IconButton
@@ -219,7 +219,7 @@ export function MessageComposer({
                 {uploads.sending ? <Loader2 className="h-4 w-4 animate-spin" /> : vanishActive ? <Moon className="h-4 w-4" /> : <Send className="h-5 w-5" />}
               </Button>
             ) : (
-              <IconButton size="lg"
+              <IconButton size="lg" className="glass relative"
                 onClick={() => { setRecording(true); setShowAttachMenu(false); setShowEmojiPicker(false); }}
                 label="Voice message"
               >

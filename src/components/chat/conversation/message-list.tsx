@@ -182,23 +182,36 @@ export const MessageList = memo(function MessageList({
     return inner.offsetTop + inner.offsetHeight + parseFloat(getComputedStyle(el).paddingBottom) - el.clientHeight;
   };
 
+  /** Where a smooth scroll is heading. Setting scrollTop cancels it, so anything that does must aim again. */
+  const glide = useRef<{ aim: () => void; until: number } | null>(null);
+  const glideTo = (aim: () => void) => {
+    glide.current = { aim, until: performance.now() + 1000 };
+    aim();
+  };
+  const stopGlide = () => {
+    glide.current = null;
+  };
+
   /** The list's height when its place was last set. */
   const height = useRef(0);
   const keepPlace = useEvent(() => {
     const el = scroller.current;
     if (!el) return;
     height.current = el.clientHeight;
-    if (!scrolledUpRef.current && !holdStill) {
+    const gliding = glide.current && performance.now() < glide.current.until ? glide.current : null;
+    if (!gliding && !scrolledUpRef.current && !holdStill) {
       el.scrollTop = end();
       return;
     }
     const was = reading.current;
     const now = was && bubbles.current.get(was.id)?.getBoundingClientRect().top;
-    if (!was || now == null) return;
-    // Scrolling since it was noted is the person's own doing; anything beyond that is a shift.
-    const shift = now - (was.top - (el.scrollTop - was.scrollTop));
-    if (Math.abs(shift) >= 1) el.scrollTop += shift;
-    noteReading();
+    if (was && now != null) {
+      // Scrolling since it was noted is the person's own doing; anything beyond that is a shift.
+      const shift = now - (was.top - (el.scrollTop - was.scrollTop));
+      if (Math.abs(shift) >= 1) el.scrollTop += shift;
+      noteReading();
+    }
+    if (gliding) glideTo(gliding.aim);
   });
 
   // The loading row counts too: left to the observer below, a scroll could slip in first.
@@ -305,8 +318,13 @@ export const MessageList = memo(function MessageList({
   const point = (el: HTMLLIElement) => {
     // Smooth only when close: a long glide passes the top and starts loading history mid-way.
     const far = Math.abs(el.getBoundingClientRect().top) > window.innerHeight * 2;
-    el.scrollIntoView({ behavior: far ? "auto" : "smooth", block: "center" });
-    if (far) jumped();
+    if (far) {
+      stopGlide();
+      el.scrollIntoView({ block: "center" });
+      jumped();
+    } else {
+      glideTo(() => el.scrollIntoView({ behavior: "smooth", block: "center" }));
+    }
     el.animate([{ boxShadow: "0 0 0 4px var(--primary)" }, { boxShadow: "0 0 0 0 transparent" }], {
       duration: 1600,
       easing: "ease-out",
@@ -344,7 +362,8 @@ export const MessageList = memo(function MessageList({
     if (!el) return;
     // Glide only when close: from far away the end moves as groups on the way are drawn.
     const far = el.scrollHeight - el.scrollTop - el.clientHeight > el.clientHeight * 2;
-    if (behavior === "smooth" && !far) return el.scrollTo({ top: el.scrollHeight, behavior });
+    if (behavior === "smooth" && !far) return glideTo(() => el.scrollTo({ top: el.scrollHeight, behavior }));
+    stopGlide();
     scrolledUpRef.current = false;
     el.scrollTop = end();
   };
@@ -518,7 +537,13 @@ export const MessageList = memo(function MessageList({
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="relative z-10 -mb-16 -mt-16 flex-1 overflow-y-auto [overflow-anchor:none] px-2 pb-[5.25rem] pt-[5.5rem] sm:px-6"
+        // Taking over by hand ends a glide.
+        onWheel={stopGlide}
+        onPointerDown={stopGlide}
+        tabIndex={0} // so arrow keys can scroll it
+        role="region"
+        aria-label="Messages"
+        className="relative z-10 -mb-16 -mt-16 flex-1 overflow-y-auto outline-none [overflow-anchor:none] px-2 pb-[5.25rem] pt-[5.5rem] sm:px-6"
       >
         <div ref={content} className="mx-auto flex min-h-full max-w-4xl flex-col">
           {status.loading && (

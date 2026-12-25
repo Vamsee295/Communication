@@ -1,3 +1,5 @@
+import { MAIN_PANE } from "@/components/app-shell";
+import { Aura } from "@/components/aura";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -305,9 +307,10 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
 
   return (
     <div
-      className="relative flex min-w-0 flex-1 flex-col overscroll-none bg-chat"
+      className={`relative flex flex-col overflow-hidden overscroll-none bg-chat max-lg:animate-page-in lg:h-[calc(100dvh-1rem)]! lg:bg-transparent ${MAIN_PANE} ${CHAT_THEMES[theme.themeId]?.bubbleClass ?? ""}`}
       style={
         {
+          "--aura": "var(--out, var(--bubble-out))",
           height: `calc(100dvh - ${keyboardInset}px)`,
           // The home bar is behind the keyboard, so there's nothing to clear.
           "--safe-bottom": keyboardInset > 0 ? "0px" : "env(safe-area-inset-bottom)",
@@ -315,6 +318,7 @@ function ChatRoom({ conversationId }: { conversationId: string }) {
       }
       {...live.vanishGesture}
     >
+      <Aura photo={isGroup ? conversation?.avatar_url : other?.avatar_url} />
       {theme.wallpaperId !== "plain" && (
         <div
           aria-hidden

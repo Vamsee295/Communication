@@ -1,3 +1,4 @@
+import { Aura } from "@/components/aura";
 import { Row } from "@/components/ui/row";
 import { IconButton } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
@@ -51,7 +52,8 @@ export function UserProfileSheet({
 
   return (
     <Dialog onClose={onClose} layout="side">
-      <div className="overflow-y-auto px-5 pb-8 pt-4">
+      <Aura photo={user.avatar_url} />
+      <div className="relative overflow-y-auto px-5 pb-8 pt-4">
         {/* Header bar */}
         <div className="flex items-center justify-between pb-3 border-b border-border/50">
           <DialogTitle>Contact info</DialogTitle>

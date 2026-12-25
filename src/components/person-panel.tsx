@@ -6,6 +6,7 @@ import { MessageCircle, Phone, Video } from "lucide-react";
 import { toast } from "sonner";
 import { useCalls } from "@/components/calls/call-provider";
 import { usePresence } from "@/components/presence-provider";
+import { Aura } from "@/components/aura";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { openDirectConversation } from "@/lib/chat.functions";
@@ -48,7 +49,9 @@ export function PersonPanel({
   });
 
   return (
-    <section aria-label={name} className="mx-auto w-full max-w-lg px-6 pb-12 pt-20">
+    <>
+    <Aura photo={person.avatar_url} />
+    <section aria-label={name} className="relative mx-auto w-full max-w-lg px-6 pb-12 pt-20">
       <div className="flex flex-col items-center text-center">
         <UserAvatar avatarUrl={person.avatar_url} name={name} size="h-28 w-28 text-2xl" />
         <h2 className="mt-5 max-w-full truncate text-xl font-semibold tracking-tight">{name}</h2>
@@ -70,5 +73,6 @@ export function PersonPanel({
       )}
       {children}
     </section>
+    </>
   );
 }

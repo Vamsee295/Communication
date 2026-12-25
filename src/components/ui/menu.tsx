@@ -40,7 +40,7 @@ export function Menu({
             chosen.current = null;
             if (run) setTimeout(run);
           }}
-          className="glass relative z-[70] min-w-52 origin-(--radix-dropdown-menu-content-transform-origin) animate-scale-in overflow-hidden rounded-xl border border-foreground/10 py-1.5 text-foreground shadow-lg"
+          className="glass glass-thick relative z-[70] min-w-52 origin-(--radix-dropdown-menu-content-transform-origin) animate-scale-in overflow-hidden rounded-2xl py-1.5 text-foreground"
         >
           {items.map((item) => (
             <div key={item.label}>

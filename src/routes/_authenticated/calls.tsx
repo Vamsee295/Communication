@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Empty } from "@/components/empty";
-import { AppShell, NothingSelected, PageFrame, TwoPanels } from "@/components/app-shell";
+import { NothingSelected, PageFrame, TwoPanels } from "@/components/app-shell";
 import { PersonPanel } from "@/components/person-panel";
 import { useIsDesktop } from "@/hooks/use-is-desktop";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
@@ -589,7 +589,7 @@ function CallsPage() {
   );
 
   return (
-    <AppShell>
+    <>
       <TwoPanels list={list} detail={detail} detailKey={opened?.peer?.id} />
 
       {/* Confirmation Dialog */}
@@ -603,6 +603,6 @@ function CallsPage() {
           onConfirm={handleConfirmAction}
         />
       )}
-    </AppShell>
+    </>
   );
 }

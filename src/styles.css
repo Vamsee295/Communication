@@ -62,7 +62,10 @@
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --animate-rise-in: rise-in 0.2s cubic-bezier(0.23, 1, 0.32, 1) backwards;
   --animate-slide-up: sheet-in 0.26s cubic-bezier(0.32, 0.72, 0, 1) backwards;
-  --animate-scale-in: scale-in 0.14s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --animate-scale-in: scale-in 0.24s cubic-bezier(0.25, 1.15, 0.4, 1) backwards;
+  --animate-page-in: page-in 0.2s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  --animate-tab-pop: tab-pop 0.42s ease-in-out;
   --animate-fade-in: fade-in 0.15s ease backwards;
   --animate-panel-in: panel-in 0.26s cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
@@ -74,15 +77,15 @@
   --foreground: #0a0a0a;
   --card: #ffffff;
   --popover: #ffffff;
-  --surface-2: #f3f3f3;
-  --muted-foreground: #616161;
+  --surface-2: rgb(0 0 0 / 0.055);
+  --muted-foreground: #595959;
   --primary: #008069;
   --primary-foreground: #ffffff;
   --accent: #e4f5ee;
   --accent-foreground: #00604f;
   --destructive: #c9283e;
   --destructive-foreground: #ffffff;
-  --border: #e5e5e5;
+  --border: rgb(0 0 0 / 0.1);
   --border-strong: #cccccc;
 
   --chat: #ffffff;
@@ -91,9 +94,19 @@
   --bubble-out: #c2f0ca;
   /* Green text inside bubbles, where the normal green is too faint. */
   --bubble-primary: #00604f;
+  /* Times: stronger than elsewhere, as a photo's light can be behind them. */
+  --bubble-quiet: rgb(10 10 10 / 0.72);
   --tick: #0a78b5;
 
-  --glass: rgb(255 255 255 / 0.93);
+  --panel: rgb(255 255 255 / 0.55);
+  --glass: rgb(255 255 255 / 0.6);
+  --glass-thick: rgb(255 255 255 / 0.84);
+  --glass-edge: rgb(0 0 0 / 0.1);
+  --glass-shine: rgb(255 255 255 / 0.9);
+  --glass-shadow: 0 6px 24px rgb(0 0 0 / 0.1);
+  --aura-strength: 0.3;
+  /* Caps how dark (here) or bright (black theme) a photo can make the page, so text stays readable. */
+  --aura-photo: 0.2;
 }
 
 .dark {
@@ -101,15 +114,15 @@
   --foreground: #ffffff;
   --card: #000000;
   --popover: #000000;
-  --surface-2: #1c1c1c;
-  --muted-foreground: #a3a3a3;
+  --surface-2: rgb(255 255 255 / 0.1);
+  --muted-foreground: #b0b0b0;
   --primary: #06b58f;
   --primary-foreground: #00140f;
   --accent: #0c2f26;
   --accent-foreground: #7be0c4;
   --destructive: #f4697b;
   --destructive-foreground: #2b060c;
-  --border: #2b2b2b;
+  --border: rgb(255 255 255 / 0.13);
   --border-strong: #454545;
 
   --chat: #000000;
@@ -117,9 +130,17 @@
   --bubble-in: rgb(255 255 255 / 0.12);
   --bubble-out: #005c4b;
   --bubble-primary: #7be0c4;
+  --bubble-quiet: rgb(255 255 255 / 0.75);
   --tick: #5cc4f2;
 
-  --glass: rgb(24 24 24 / 0.6);
+  --panel: rgb(255 255 255 / 0.045);
+  --glass: rgb(38 38 40 / 0.5);
+  --glass-thick: rgb(26 26 28 / 0.8);
+  --glass-edge: rgb(255 255 255 / 0.12);
+  --glass-shine: rgb(255 255 255 / 0.14);
+  --glass-shadow: 0 8px 28px rgb(0 0 0 / 0.4);
+  --aura-strength: 0.5;
+  --aura-photo: 0.3;
 }
 
 @layer base {
@@ -144,7 +165,8 @@
     -webkit-user-select: none;
     -webkit-touch-callout: none;
   }
-  :where(a, button, [role="button"]):active { opacity: 0.65; }
+  :where(a, button, [role="button"]) { transition: scale 0.16s var(--ease-out); }
+  :where(a, button, [role="button"]):active { opacity: 0.65; scale: 0.97; }
   /* A finger needs 44px, however small the control looks. */
   .tap { position: relative; }
   @media (pointer: coarse) {
@@ -161,7 +183,7 @@
     [data-bubble] > :first-child { transition: scale 0.2s ease, background-color 0.5s ease; }
     [data-bubble] > :first-child:active { scale: 0.98; }
     /* While typing, the tab bar would ride up on top of the keyboard. */
-    body:has(:is(input, textarea):focus) [data-tab-bar] { display: none; }
+    body:has(:is(input, textarea):focus) :is([data-tab-bar], [data-tab-fade]) { display: none; }
   }
   :where(a, button, [role="button"], [tabindex]):focus-visible {
     outline: 2px solid var(--primary);
@@ -176,7 +198,17 @@
   from { opacity: 0; transform: translateY(10px); }
 }
 @keyframes scale-in {
-  from { opacity: 0; transform: scale(0.96); }
+  from { opacity: 0; transform: scale(0.86); }
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateX(14px); }
+}
+/* Stretches a little on the way, like a drop. */
+@keyframes tab-pop {
+  50% { transform: scale(1.18, 0.88); }
+}
+@keyframes aura-drift {
+  to { transform: scale(1.25) translate(6%, 5%) rotate(8deg); }
 }
 @keyframes fade-in {
   from { opacity: 0; }
@@ -207,22 +239,68 @@
     z-index: -1;
     border-radius: inherit;
     background: var(--glass);
-    backdrop-filter: blur(28px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(180%);
+    /* A hairline all round, lit from above. */
+    box-shadow: inset 0 0 0 0.5px var(--glass-edge), inset 0 1px 0 var(--glass-shine), var(--glass-shadow);
     pointer-events: none;
   }
 }
+/* For anything with a lot to read on it: menus, dialogs, panels. */
+@utility glass-thick {
+  --glass: var(--glass-thick);
+}
+/* A sheet of the desktop layout. Nothing scrolls behind it, so it needs no blur. */
+@utility pane {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 0.5px var(--glass-edge), inset 0 1px 0 var(--glass-shine);
+}
+
+/* See components/aura.tsx. Nothing here moves under blurred glass: that would redraw it on every frame. */
+@utility aura {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask: linear-gradient(#000, rgb(0 0 0 / 0.45) 45%, transparent 85%);
+  will-change: transform; /* its own layer, so scrolling over it doesn't redraw it */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -10%;
+    opacity: var(--aura-strength);
+    background:
+      radial-gradient(60% 55% at 18% 0%, var(--aura, var(--primary)), transparent 70%),
+      radial-gradient(50% 45% at 92% 12%, color-mix(in srgb, var(--aura, var(--primary)) 45%, transparent), transparent 70%);
+  }
+  /* The photo's own colours take over once they're known. */
+  &::before, & > canvas { transition: opacity 0.6s ease; }
+  &:has([data-lit])::before { opacity: 0; }
+  & > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    &[data-lit] { opacity: var(--aura-photo); }
+  }
+}
+@utility aura-drift {
+  &::before { animation: aura-drift 24s ease-in-out infinite alternate; }
+}
 /*
- * Headers and the tab bar have no edge: content fades out as it passes beneath them.
- * The fade runs a little past the bar itself.
+ * Headers have no edge: content blurs, then melts away, as it passes beneath them. `fade-bottom` does the
+ * same behind the floating tab bar.
  */
 @utility fade-top {
   isolation: isolate;
   &::before {
     content: "";
     position: absolute;
-    inset: 0 0 -28px;
+    inset: 0 0 -20px;
     z-index: -1;
-    background: linear-gradient(to bottom, var(--background) 55%, transparent);
+    /* No colour of its own, or it would show as a box on the light behind it. */
+    backdrop-filter: blur(20px);
+    mask: linear-gradient(#000 60%, transparent);
     pointer-events: none;
   }
 }
@@ -231,7 +309,7 @@
   &::before {
     content: "";
     position: absolute;
-    inset: -28px 0 0;
+    inset: 0;
     z-index: -1;
     background: linear-gradient(to top, var(--background) 60%, transparent);
     pointer-events: none;
@@ -244,6 +322,7 @@
  */
 @utility bubble-out {
   --primary: var(--bubble-primary);
+  --muted-foreground: var(--bubble-quiet);
   position: relative;
   background: color-mix(in srgb, var(--out, var(--bubble-out)) var(--solid, 100%), transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--out, var(--bubble-out)) 85%, var(--foreground));
@@ -253,6 +332,7 @@
 }
 @utility bubble-in {
   --primary: var(--bubble-primary);
+  --muted-foreground: var(--bubble-quiet);
   position: relative;
   background: var(--bubble-in);
   color: var(--foreground);
@@ -276,11 +356,31 @@
   transition: opacity 0.2s ease;
 }
 .boot-screen svg { width: 56px; height: 56px; }
+.boot-help {
+  position: absolute;
+  inset: calc(50% + 56px) 0 auto;
+  text-align: center;
+  color: var(--muted-foreground);
+  visibility: hidden;
+  animation: boot-help 0s 10s forwards;
+}
+.boot-help a {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 10px 20px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  color: var(--foreground);
+  font-weight: 600;
+}
+@keyframes boot-help { to { visibility: visible; } }
 
 @media (prefers-reduced-transparency: reduce) {
   :root,
-  .light { --glass: #ffffff; }
-  .dark { --glass: #141414; }
+  .light { --glass: #ffffff; --glass-thick: #ffffff; }
+  .dark { --glass: #1a1a1a; --glass-thick: #141414; }
+  .aura { display: none; }
+  .fade-top::before { background: var(--background); }
 }
 
 @media (prefers-reduced-motion: reduce) {

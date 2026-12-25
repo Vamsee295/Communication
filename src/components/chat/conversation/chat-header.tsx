@@ -91,7 +91,8 @@ export function ChatHeader({
     "tap grid h-10 w-10 shrink-0 place-items-center rounded-full text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-35";
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-0.5 fade-top px-2 sm:px-3">
+    <header className="sticky top-0 z-30 h-16 shrink-0 px-2 pt-2 sm:px-3">
+      <div className="glass relative flex h-14 items-center gap-0.5 rounded-full px-1.5">
       <button
         onClick={onBack}
         className={`${iconBtn} lg:hidden`}
@@ -102,7 +103,7 @@ export function ChatHeader({
 
       <button
         type="button"
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1 py-1 text-left"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-full px-1 py-1 text-left"
         onClick={onOpenInfo}
       >
         <UserAvatar
@@ -147,6 +148,8 @@ export function ChatHeader({
           </button>
         }
       />
+
+      </div>
 
       {privacyOpen && (
         <Dialog onClose={() => setPrivacyOpen(false)} layout="center" className="p-5">

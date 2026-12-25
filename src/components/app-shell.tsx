@@ -1,7 +1,11 @@
 import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
 import { ArrowLeft, MessageCircle, Phone, Settings, Users } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useId, useState, type ReactNode } from "react";
+import { Aura } from "@/components/aura";
 import { CommandPalette } from "@/components/command-palette";
+import { getMyProfile } from "@/lib/profile.functions";
 
 const tabs = [
   { to: "/chats", label: "Chats", icon: MessageCircle },
@@ -53,102 +57,134 @@ function useIsActive() {
   };
 }
 
-/** Slim icon rail (≥1024px). Settings sits at the bottom. */
+/**
+ * Which tab is lit. It moves the moment you tap, not once the page has arrived, and stays on the last
+ * tab for pages that have none.
+ */
+function useTab() {
+  const { pathname, isActive } = useIsActive();
+  const current = tabs.findIndex((t) => isActive(t.to));
+  const [tapped, setTapped] = useState<{ from: string; to: number } | null>(null);
+  if (tapped && tapped.from !== pathname) setTapped(null); // it has arrived
+  return {
+    current,
+    lit: tapped?.from === pathname ? tapped.to : Math.max(current, 0),
+    tap: (to: number) => setTapped({ from: pathname, to }),
+  };
+}
+
+/** Icon rail (≥1024px): one light slides to the page you pick. */
 export function DesktopRail() {
-  const { isActive } = useIsActive();
+  const { current, lit, tap } = useTab();
   return (
     <nav
       aria-label="Main"
-      className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col items-center gap-1 py-3 lg:flex"
+      className="pane sticky top-2 z-10 my-2 ml-2 hidden h-[calc(100dvh-1rem)] w-16 shrink-0 flex-col items-center rounded-3xl py-4 lg:flex"
     >
-      {tabs.map((tab) => {
-        const active = isActive(tab.to);
-        const Icon = tab.icon;
-        return (
+      <GhostMark className="mb-5 h-7 w-7 text-foreground" />
+      <div className="relative">
+        <span
+          aria-hidden
+          className="absolute left-0 top-0 h-11 w-11 transition-transform duration-[420ms] ease-[var(--ease-drawer)]"
+          style={{ transform: `translateY(${lit * 3}rem)` }}
+        >
+          <span key={lit} className="block size-full animate-tab-pop rounded-full bg-foreground/12" />
+        </span>
+        {tabs.map((tab, i) => (
           <Link
             key={tab.to}
             to={tab.to}
             title={tab.label}
             aria-label={tab.label}
-            aria-current={active ? "page" : undefined}
-            className={[
-              "grid h-11 w-11 place-items-center rounded-full transition-colors",
-              tab.to === "/settings" ? "mt-auto" : "",
-              active ? "text-foreground" : "text-foreground/55 hover:text-foreground",
-            ].join(" ")}
+            aria-current={i === current ? "page" : undefined}
+            onClick={() => tap(i)}
+            className={`relative mb-1 grid h-11 w-11 place-items-center rounded-full transition-[color,scale] ${
+              i === lit ? "text-foreground" : "text-foreground/60 hover:text-foreground"
+            }`}
           >
-            <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} />
+            <tab.icon className="h-[22px] w-[22px]" strokeWidth={i === lit ? 2.4 : 2} />
           </Link>
-        );
-      })}
+        ))}
+      </div>
     </nav>
   );
 }
 
-/** Mobile bottom tab bar (<1024px). Only rendered on the 4 top-level tabs. */
+/** Phones: a floating glass pill on the four top-level tabs. The page shows through it. */
 function MobileTabBar() {
-  const { isActive } = useIsActive();
+  const { current, lit, tap } = useTab();
   return (
-    <nav
-      aria-label="Main"
-      data-tab-bar
-      className="fixed inset-x-0 bottom-0 z-40 fade-bottom pb-[env(safe-area-inset-bottom)] lg:hidden"
-    >
-      <div className="mx-auto flex h-16 max-w-md items-center justify-around">
-        {tabs.map((tab) => {
-          const active = isActive(tab.to);
-          const Icon = tab.icon;
-          return (
+    <>
+      <div aria-hidden data-tab-fade className="fade-bottom pointer-events-none fixed inset-x-0 bottom-0 z-[39] h-[calc(5.5rem+env(safe-area-inset-bottom))] lg:hidden" />
+      <nav
+        aria-label="Main"
+        data-tab-bar
+        className="glass fixed inset-x-5 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto h-16 max-w-md rounded-full p-1 lg:hidden"
+      >
+        <div className="relative grid h-full grid-cols-4">
+          <span
+            aria-hidden
+            className="absolute inset-y-0 left-0 w-1/4 transition-transform duration-[420ms] ease-[var(--ease-drawer)]"
+            style={{ transform: `translateX(${lit * 100}%)` }}
+          >
+            <span key={lit} className="block size-full animate-tab-pop rounded-full bg-foreground/12" />
+          </span>
+          {tabs.map((tab, i) => (
             <Link
               key={tab.to}
               to={tab.to}
-              aria-current={active ? "page" : undefined}
-              className={[
-                "flex min-w-16 flex-col items-center gap-0.5 text-xs",
-                active ? "font-semibold text-foreground" : "text-muted-foreground",
-              ].join(" ")}
+              aria-current={i === current ? "page" : undefined}
+              onClick={() => tap(i)}
+              className={`relative flex flex-col items-center justify-center gap-0.5 rounded-full text-xs transition-[color,scale] ${
+                i === lit ? "font-semibold text-foreground" : "text-foreground/65"
+              }`}
             >
-              <span
-                className={[
-                  "grid h-8 w-14 place-items-center rounded-full transition-colors",
-                  active ? "bg-foreground/10" : "",
-                ].join(" ")}
-              >
-                <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} />
-              </span>
+              <tab.icon
+                className={`h-[22px] w-[22px] transition-transform duration-[420ms] ease-[var(--ease-spring)] ${i === lit ? "scale-110" : ""}`}
+                strokeWidth={i === lit ? 2.4 : 2}
+              />
               {tab.label}
             </Link>
-          );
-        })}
-      </div>
-    </nav>
+          ))}
+        </div>
+      </nav>
+    </>
   );
 }
 
+/** Around every signed-in page. It stays while pages change, so its light can slide between them. */
 export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useIsActive();
+  const fetchProfile = useServerFn(getMyProfile);
+  const me = useQuery({ queryKey: ["me"], queryFn: () => fetchProfile() });
   const showTabBar = TAB_ROOTS.includes(pathname);
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="isolate flex min-h-dvh">
+      <Aura photo={me.data?.avatar_url} className="fixed! -z-10" />
       <CommandPalette />
       <DesktopRail />
-      <div
+      <main
         className={[
           "flex min-w-0 flex-1 flex-col lg:pb-0",
-          showTabBar ? "pb-[calc(4.5rem+env(safe-area-inset-bottom))]" : "",
+          showTabBar ? "pb-[calc(6rem+env(safe-area-inset-bottom))]" : "",
         ].join(" ")}
       >
         {children}
-      </div>
+      </main>
       {showTabBar && <MobileTabBar />}
     </div>
   );
 }
 
+/** One sheet of glass on desktop: its own rounded pane. Below `lg` the page is the pane. */
+const DESKTOP_PANE = "lg:pane lg:m-2 lg:h-[calc(100dvh-1rem)] lg:rounded-3xl";
+
 /** The left panel on desktop. Below `lg` it's the whole page. */
-export const SIDE_PANEL =
-  "relative min-w-0 flex-1 flex-col bg-background lg:h-dvh lg:max-w-[400px] lg:flex-none lg:basis-[400px] lg:overflow-y-auto lg:border-r lg:border-foreground/10";
+export const SIDE_PANEL = `relative min-w-0 flex-1 flex-col lg:max-w-[400px] lg:flex-none lg:basis-[400px] lg:overflow-y-auto ${DESKTOP_PANE}`;
+
+/** The right side of the desktop layout. */
+export const MAIN_PANE = `min-w-0 flex-1 ${DESKTOP_PANE} lg:ml-0`;
 
 /** Desktop: a list on the left, what you picked on the right. Below `lg`: one at a time. */
 export function TwoPanels({
@@ -169,7 +205,7 @@ export function TwoPanels({
       <section className={`${SIDE_PANEL} ${detailOpen ? "hidden lg:flex" : "flex"}`}>{list}</section>
       <div
         key={detailKey}
-        className={`min-w-0 flex-1 lg:h-dvh lg:overflow-y-auto ${detailOpen ? "" : "hidden lg:block"}`}
+        className={`relative max-lg:animate-page-in lg:overflow-y-auto ${MAIN_PANE} ${detailOpen ? "" : "hidden lg:block"}`}
       >
         {detail}
       </div>
@@ -178,9 +214,9 @@ export function TwoPanels({
 }
 
 /** The right side before anything is picked. */
-export function NothingSelected({ title, children }: { title: string; children?: ReactNode }) {
+export function NothingSelected({ title, framed = false, children }: { title: string; /** Draws its own pane, outside TwoPanels. */ framed?: boolean; children?: ReactNode }) {
   return (
-    <section className="hidden h-full flex-1 flex-col items-center justify-center gap-3 bg-background px-10 text-center lg:flex">
+    <section className={`hidden flex-col items-center justify-center gap-3 px-10 text-center lg:flex ${framed ? MAIN_PANE : "h-full"}`}>
       <GhostMark className="h-20 w-20 text-muted-foreground/50" />
       <h2 className="mt-2 text-xl font-normal text-foreground">{title}</h2>
       {children && <p className="text-base text-muted-foreground">{children}</p>}

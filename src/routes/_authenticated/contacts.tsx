@@ -8,7 +8,7 @@ import { MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Empty } from "@/components/empty";
 import { LoadState } from "@/components/load-state";
-import { AppShell, NothingSelected, PageFrame, TwoPanels } from "@/components/app-shell";
+import { NothingSelected, PageFrame, TwoPanels } from "@/components/app-shell";
 import { PersonPanel, personName, type Person } from "@/components/person-panel";
 import { UserAvatar } from "@/components/user-avatar";
 import { useIsDesktop } from "@/hooks/use-is-desktop";
@@ -292,7 +292,7 @@ function ContactsPage() {
   );
 
   return (
-    <AppShell>
+    <>
       <TwoPanels list={list} detail={detail} detailKey={open?.id} />
       {removing && (
         <ConfirmDialog
@@ -306,7 +306,7 @@ function ContactsPage() {
           }}
         />
       )}
-    </AppShell>
+    </>
   );
 }
 

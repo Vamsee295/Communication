@@ -65,6 +65,30 @@ test("finds messages and steps through them", async ({ app }) => {
   await expect(bubble(app, "Message 78")).toBeInViewport();
 });
 
+test("still reaches the message when something above changes height on the way", async ({ app }) => {
+  await app.goto(`/chats/${chat(1)}`);
+  await expect(bubble(app, "Message 120")).toBeVisible();
+  await app.keyboard.press("Control+Shift+F");
+  await app.getByPlaceholder("Search in chat").fill("message 7");
+  await app.keyboard.press("Enter");
+  await expect(app.getByText("1/11")).toBeVisible();
+  await app.waitForTimeout(800);
+  await bubble(app, "Message 79").evaluate(async (el) => {
+    const frames = async (n: number) => {
+      while (n--) await new Promise(requestAnimationFrame);
+    };
+    let list = el.parentElement!;
+    while (!/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement!;
+    list.scrollTop = list.scrollHeight;
+    await frames(20);
+    document.querySelector<HTMLElement>('button[aria-label="Next"]')!.click();
+    await frames(4);
+    list.querySelector<HTMLElement>("[data-group]")!.style.paddingTop = "60px";
+  });
+  await expect(app.getByText("2/11")).toBeVisible();
+  await expect(bubble(app, "Message 78")).toBeInViewport();
+});
+
 test("selects several messages and forwards them", async ({ app, backend }) => {
   await app.goto(`/chats/${chat(3)}`);
   await bubble(app, "Who has a tent?").click({ button: "right" });

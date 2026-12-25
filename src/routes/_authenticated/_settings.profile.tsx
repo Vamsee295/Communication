@@ -258,7 +258,7 @@ function ProfilePage() {
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck="false"
-                className="h-12 w-full rounded-xl border border-input bg-card pl-8 pr-10 text-base lowercase outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition"
+                className="h-12 w-full rounded-xl border border-border bg-foreground/5 pl-8 pr-10 text-base lowercase outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition"
               />
               <div className="absolute right-3.5 flex items-center">
                 {checking && (
@@ -343,7 +343,7 @@ function ProfilePage() {
               maxLength={280}
               rows={3}
               placeholder="A brief bio…"
-              className="rounded-xl border border-input bg-card px-4 py-3 text-base outline-none focus:border-primary transition resize-none"
+              className="rounded-xl border border-border bg-foreground/5 px-4 py-3 text-base outline-none focus:border-primary transition resize-none"
             />
           </div>
 

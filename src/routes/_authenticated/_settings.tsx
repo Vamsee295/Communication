@@ -19,7 +19,7 @@ import {
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
 import { UserAvatar } from "@/components/user-avatar";
 import { getMyProfile } from "@/lib/profile.functions";
-import { AppShell, PageFrame, TwoPanels } from "@/components/app-shell";
+import { PageFrame, TwoPanels } from "@/components/app-shell";
 import { authService } from "@/lib/auth/session";
 import { rotateDeviceKey } from "@/lib/device-key";
 import { clearMediaCache } from "@/lib/authenticated-media";
@@ -322,9 +322,7 @@ function ThemePicker() {
 function SettingsLayout() {
   const page = useRouterState({ select: (s) => s.location.pathname });
   return (
-    <AppShell>
-      <TwoPanels list={<SettingsMenu />} detail={<Outlet />} detailKey={page} detailOpen={page !== "/settings"} />
-    </AppShell>
+    <TwoPanels list={<SettingsMenu />} detail={<Outlet />} detailKey={page} detailOpen={page !== "/settings"} />
   );
 }
 

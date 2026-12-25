@@ -12,10 +12,11 @@ export function StartupSplash({ onReady }: StartupSplashProps) {
   const dismissedRef = useRef(false);
 
   useEffect(() => {
-    // 1. Remove initial static HTML boot splash from DOM to prevent duplicate rendering
+    // 1. This one takes over from the splash in the HTML. Hidden, not removed: React owns that node,
+    // and crashes if it has gone when React comes to change it.
     const staticSplash = document.getElementById("ghostline-boot-splash");
     if (staticSplash) {
-      staticSplash.remove();
+      staticSplash.style.display = "none";
     }
 
     const dismissSplash = () => {

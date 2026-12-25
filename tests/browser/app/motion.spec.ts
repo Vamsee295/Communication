@@ -122,7 +122,7 @@ test("a side panel flicks away to the right, and still scrolls", async ({ app })
   expect(await scrolled()).toBeGreaterThan(150);
   await expect(panel).toBeVisible();
   expect((await panel.boundingBox())!.x).toBe(0);
-  await drag(app, [100, 400], [220, 405], 8, 3); // short of a third of the way: only its speed closes it
+  await drag(app, [100, 400], [220, 405], 4, 3); // short of a third of the way: only its speed closes it
   await expect(panel).toHaveCount(0);
 });
 

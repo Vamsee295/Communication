@@ -3,7 +3,7 @@ import { Eye, EyeOff, Search, X } from "lucide-react";
 import { IconButton } from "@/components/ui/button";
 
 export const INPUT =
-  "w-full rounded-xl border border-input bg-transparent px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-1 focus:ring-primary";
+  "w-full rounded-xl border border-border bg-foreground/5 px-4 transition-colors text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-1 focus:ring-primary";
 
 /** Labelled input. Password fields get a show/hide button. */
 export function Field({

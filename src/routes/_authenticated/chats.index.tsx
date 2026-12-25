@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_authenticated/chats/")({
 
 function NoChatSelected() {
   return (
-    <NothingSelected title="Select a chat to start messaging">
+    <NothingSelected framed title="Select a chat to start messaging">
       Or{" "}
       <Link to="/contacts" search={{ tab: "find" }} className="font-medium text-primary hover:underline">
         find a friend

@@ -1,5 +1,4 @@
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
-import { AppShell } from "@/components/app-shell";
 import { ChatListPane } from "@/components/chat/chat-list-pane";
 
 /**
@@ -17,11 +16,9 @@ function ChatsLayout() {
   });
 
   return (
-    <AppShell>
       <div className="flex w-full lg:h-dvh lg:overflow-hidden">
         <ChatListPane className={inConversation ? "hidden lg:flex" : "flex"} />
         <Outlet />
       </div>
-    </AppShell>
   );
 }

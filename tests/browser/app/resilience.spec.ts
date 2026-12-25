@@ -30,3 +30,42 @@ test("a page that breaks leaves the rest of the app usable", async ({ app, backe
   await app.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Chats" }).click();
   await expect(app.getByText("Leo Martin", { exact: true })).toBeVisible();
 });
+
+test("a profile that never arrives doesn't keep the app from opening", async ({ app, backend }) => {
+  backend.stuck.add("getMyProfile");
+  await app.goto("/settings");
+  const menu = app.getByRole("navigation", { name: "Main" });
+  await expect(menu).toBeVisible();
+  // Only the first page waits for it.
+  await menu.getByRole("link", { name: "People" }).click();
+  await expect(app.getByRole("heading", { name: "People" })).toBeVisible({ timeout: 2_000 });
+});
+
+for (const [stuck, path] of [["listConversations", "/chats"], ["listMessages", `/chats/${chat(2)}`]]) {
+  test(`${stuck} never answering ends in Try again, not endless loading`, async ({ app, backend }) => {
+    test.setTimeout(75_000);
+    backend.stuck.add(stuck);
+    await app.goto(path);
+    const retry = app.getByRole("button", { name: "Try again" });
+    await expect(retry).toBeVisible({ timeout: 45_000 });
+    backend.stuck.clear();
+    await retry.click();
+    await expect(app.getByText("Leo Martin", { exact: true }).first()).toBeVisible();
+    await expect(retry).toHaveCount(0);
+  });
+}
+
+test("the loading screen offers a reload when the app's code never loads", async ({ app }) => {
+  const code = /\.(tsx?|js)(\?|$)|\/@id|\/@vite|virtual/;
+  await app.route(code, (r) => r.abort());
+  await app.goto("/chats", { waitUntil: "commit" });
+  const reload = app.locator("#ghostline-boot-splash a");
+  await expect(reload).toBeHidden();
+  await expect(reload).toBeVisible({ timeout: 15_000 });
+  await app.unroute(code);
+  await reload.click({ force: true }); // the page's own loading screen can lie exactly on top
+  await expect(app.getByText("Leo Martin", { exact: true })).toBeVisible({ timeout: 20_000 });
+  // Hidden but still there: React crashes when a node of its own has been removed.
+  await expect(app.locator("#ghostline-boot-splash")).toBeAttached();
+  await expect(reload).toBeHidden();
+});

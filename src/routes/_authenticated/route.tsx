@@ -1,4 +1,6 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
+import { AppShell } from "@/components/app-shell";
+import { BootScreen } from "@/components/boot-screen";
 import { useLiveInbox } from "@/hooks/use-live-inbox";
 import { authService } from "@/lib/auth/session";
 import { getMyProfile } from "@/lib/profile.functions";
@@ -7,9 +9,14 @@ import { getDeviceKey } from "@/lib/device-key";
 import { handleSessionRevocation } from "@/lib/auth/session-revocation";
 
 let cachedUser: { id: string; email: string | null } | null = null;
-let cachedProfile: { id: string; username?: string | null } | null = null;
+type CachedProfile = { id: string; username?: string | null } | null;
+let cachedProfile: CachedProfile = null;
 let lastValidationTime = 0;
 const VALIDATION_THROTTLE_MS = 30_000;
+/** How long opening the app waits for the profile before going on without it. Once, not on every page. */
+const PROFILE_WAIT_MS = 4_000;
+let profileRequest: Promise<CachedProfile> | null = null;
+let profileDeadline: number | null = null;
 
 // Reset cache on logout
 if (typeof window !== "undefined") {
@@ -17,6 +24,8 @@ if (typeof window !== "undefined") {
     if (event === "SIGNED_OUT") {
       cachedUser = null;
       cachedProfile = null;
+      profileRequest = null;
+      profileDeadline = null;
       lastValidationTime = 0;
     }
   });
@@ -57,8 +66,15 @@ export const Route = createFileRoute("/_authenticated")({
     let profile = cachedProfile;
     if (!profile || profile.id !== user.id) {
       try {
-        profile = await getMyProfile();
-        cachedProfile = profile ?? null;
+        profileDeadline ??= now + PROFILE_WAIT_MS;
+        const wait = Math.max(0, profileDeadline - now);
+        profileRequest ??= getMyProfile()
+          .then((p) => (cachedProfile = p ?? null))
+          .finally(() => (profileRequest = null));
+        profile = await Promise.race([
+          profileRequest,
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Timed out")), wait)),
+        ]);
       } catch (err) {
         // Only the username check below needs it, so a dropped request mustn't block the whole app.
         // Pages load the profile themselves and keep trying; the chat list does this check again.
@@ -81,10 +97,17 @@ export const Route = createFileRoute("/_authenticated")({
 
     return { user, profile };
   },
+  pendingComponent: BootScreen,
   component: SignedIn,
 });
 
 function SignedIn() {
   useLiveInbox(Route.useRouteContext().user.id);
-  return <Outlet />;
+  const settingUp = useRouterState({ select: (s) => s.location.pathname === "/onboarding" });
+  if (settingUp) return <Outlet />;
+  return (
+    <AppShell>
+      <Outlet />
+    </AppShell>
+  );
 }

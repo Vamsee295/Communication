@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { GhostMark } from "@/components/app-shell";
+import { Aura } from "@/components/aura";
 import { toast } from "sonner";
 import { z } from "zod";
 import { updateProfile, checkUsernameAvailability } from "@/lib/profile.functions";
@@ -105,8 +106,9 @@ function Onboarding() {
   };
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-background px-5 py-10">
-      <div className="w-full max-w-[420px] sm:rounded-2xl sm:border sm:border-border sm:p-8">
+    <main className="relative isolate grid min-h-dvh place-items-center px-5 py-10">
+      <Aura drift className="-z-10" />
+      <div className="w-full max-w-[420px] sm:rounded-[32px] sm:p-8 sm:pane">
         <div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground">
           <GhostMark className="h-9 w-9" />
         </div>
@@ -121,7 +123,7 @@ function Onboarding() {
               <label className="text-sm text-muted-foreground font-semibold">
                 Choose your username
               </label>
-              <div className="flex items-center rounded-2xl border border-input bg-card px-4 focus-within:border-primary focus-within:ring-2 focus-within:ring-border transition-all">
+              <div className="flex items-center rounded-2xl border border-border bg-foreground/5 px-4 focus-within:border-primary focus-within:ring-2 focus-within:ring-border transition-all">
                 <span className="text-sm font-medium text-muted-foreground">@</span>
                 <input
                   autoFocus
@@ -160,7 +162,7 @@ function Onboarding() {
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Your name"
-                className="h-14 rounded-2xl border border-input bg-card px-4 text-sm font-medium text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-border transition-all placeholder:text-muted-foreground"
+                className="h-14 rounded-2xl border border-border bg-foreground/5 px-4 text-sm font-medium text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-border transition-all placeholder:text-muted-foreground"
                 maxLength={60}
               />
             </div>

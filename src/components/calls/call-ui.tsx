@@ -1,3 +1,4 @@
+import { Aura } from "@/components/aura";
 import { useEffect, useRef } from "react";
 import { Mic, MicOff, Phone, PhoneOff, Video, VideoOff, Lock } from "lucide-react";
 import type { CallPeer, CallType } from "@/lib/calls.functions";
@@ -40,7 +41,8 @@ export function IncomingCallDialog({
       aria-modal="true"
       aria-labelledby="incoming-call-title"
     >
-      <div className="animate-rise-in w-full max-w-sm rounded-3xl glass relative p-7 text-center shadow-lg border border-border">
+      <div className="glass glass-thick relative w-full max-w-sm animate-scale-in overflow-hidden rounded-[32px] p-7 text-center">
+        <Aura photo={peer?.avatar_url} className="-z-[1]" />
         <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1 text-sm font-semibold text-primary">
           <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
           Incoming {type} call
@@ -259,7 +261,8 @@ export function CallOverlay({
   }
 
   return (
-    <div className="dark fixed inset-0 z-[95] flex flex-col bg-chat text-foreground">
+    <div className="dark fixed inset-0 isolate z-[95] flex animate-fade-in flex-col bg-chat text-foreground">
+      <Aura photo={call.peer?.avatar_url} drift className="-z-10" />
       <audio ref={remoteAudio} autoPlay playsInline className="hidden" />
 
       {/* Top security header */}
@@ -305,10 +308,8 @@ export function CallOverlay({
           <button
             onClick={onToggleMute}
             className={[
-              "press grid h-16 w-16 place-items-center rounded-full border shadow-md transition-all hover:scale-105 active:scale-95",
-              muted
-                ? "border-transparent bg-foreground text-background"
-                : "border-border bg-surface text-foreground hover:bg-muted shadow-sm",
+              "press relative grid h-16 w-16 place-items-center rounded-full transition-all hover:scale-105 active:scale-95",
+              muted ? "bg-foreground text-background" : "glass text-foreground",
             ].join(" ")}
             aria-label={muted ? "Unmute" : "Mute"}
           >

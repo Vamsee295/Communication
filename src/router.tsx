@@ -10,6 +10,8 @@ export const getRouter = () => {
         staleTime: 5000,
         gcTime: 10 * 60 * 1000,
         refetchOnWindowFocus: false,
+        // A quick failure is worth several tries. After waiting out the limit twice, say so instead.
+        retry: (failures, error) => failures < (error.name === "TimeoutError" ? 1 : 3),
       },
     },
   });
