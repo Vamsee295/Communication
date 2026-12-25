@@ -4,6 +4,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireNotFrozen } from "@/lib/infra/write-gate";
 import type { AppSupabase } from "@/lib/infra/supabase/app-client";
 import { createApp } from "@/lib/infra/create-app";
+import { CALL_EVENTS } from "@/lib/ports/signaling";
+import { sendToCaller } from "@/lib/realtime/live-signal";
 import type { Call, CallHistoryItem, CallPeer, CallStatus, CallType } from "@/lib/domain/types";
 
 export type { CallType, CallStatus, CallPeer, CallHistoryItem };
@@ -30,6 +32,33 @@ export const getCall = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator((data: unknown) => z.object({ call_id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => app(context).calls.get(data.call_id));
+
+/** Passes a call signal to the other person. Who it's from and who it's for come from the call, not the sender. */
+export const sendCallSignal = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: unknown) =>
+    z
+      .object({
+        call_id: z.string().uuid(),
+        event: z.enum(CALL_EVENTS),
+        sdp: z.object({ type: z.enum(["offer", "answer"]), sdp: z.string().max(100_000) }).optional(),
+        candidate: z
+          .object({
+            candidate: z.string().max(2_000).optional(),
+            sdpMid: z.string().max(100).nullish(),
+            sdpMLineIndex: z.number().int().nullish(),
+            usernameFragment: z.string().max(300).nullish(),
+          })
+          .optional(),
+        reason: z.string().max(40).optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data: { event, ...signal }, context }) => {
+    const { to, ...about } = await app(context).calls.signal(signal.call_id, event);
+    await sendToCaller(to, event, { ...signal, ...about, from: context.userId });
+    return { ok: true };
+  });
 
 export const updateCallStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])

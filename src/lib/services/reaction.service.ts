@@ -12,7 +12,8 @@ export class ReactionService {
 
   async toggle(messageId: string, emoji: string): Promise<{ added: boolean }> {
     if (this.messagePolicy) {
-      await this.messagePolicy.requireAccess(this.userId, messageId);
+      const message = await this.messagePolicy.requireAccess(this.userId, messageId);
+      await this.conversationPolicy?.requireCanSend(this.userId, message.conversation_id, []);
     }
     const existing = await this.reactions.findMine(this.userId, messageId, emoji);
     if (existing) {

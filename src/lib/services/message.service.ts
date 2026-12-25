@@ -4,7 +4,6 @@ import type { ChatProfile, GlobalSearchHit, Message } from "@/lib/domain/types";
 import type { RateLimiter } from "@/lib/ports/rate-limit";
 import type { ConversationRepository, MessageRepository, ProfileRepository } from "@/lib/repositories/ports";
 import type { IConversationPolicy, IMessagePolicy } from "@/lib/auth/authorization";
-import { canPerformGroupAction } from "@/lib/auth/group-permissions";
 
 export class MessageService {
   constructor(
@@ -71,30 +70,12 @@ export class MessageService {
   }): Promise<Message> {
     await this.rateLimiter.hit("messages.send", this.userId);
 
-    // 1. Verify caller belongs to the target conversation
+    // 1. Verify caller may write in the target conversation
     if (this.conversationPolicy) {
-      await this.conversationPolicy.requireMembership(this.userId, input.conversation_id);
+      await this.conversationPolicy.requireCanSend(this.userId, input.conversation_id);
     }
 
-    // 2. Fetch conversation metadata for permissions
-    let isVanish = Boolean(input.is_vanish);
-    if (this.conversations?.getById) {
-      const conv = await this.conversations.getById(input.conversation_id);
-      if (conv?.kind === "group") {
-        const members = (await this.conversations.listMembers([input.conversation_id])) ?? [];
-        const me = members.find((m) => m.user_id === this.userId);
-        const myRole = me?.role ?? "member";
-        const [groupPerms, myRestriction] = await Promise.all([
-          this.conversations.getGroupPermissions ? this.conversations.getGroupPermissions(input.conversation_id) : null,
-          this.conversations.getMemberRestriction ? this.conversations.getMemberRestriction(input.conversation_id, this.userId) : null,
-        ]);
-        if (!canPerformGroupAction(myRole, "send_messages", groupPerms, myRestriction)) {
-          throw new AuthorizationError("You do not have permission to send messages in this group");
-        }
-      }
-    }
-
-    // 3. If replying, verify parent message belongs to the same conversation
+    // 2. If replying, verify parent message belongs to the same conversation
     if (input.reply_to_id) {
       if (this.messagePolicy) {
         await this.messagePolicy.requireReplyValid(input.conversation_id, input.reply_to_id);
@@ -106,7 +87,7 @@ export class MessageService {
       }
     }
 
-    // 4. If forwarding, verify caller has access to the forwarded message
+    // 3. If forwarding, verify caller has access to the forwarded message
     if (input.forwarded_from_id && this.messagePolicy) {
       await this.messagePolicy.requireAccess(this.userId, input.forwarded_from_id);
     }
@@ -118,13 +99,14 @@ export class MessageService {
       client_id: input.client_id ?? null,
       reply_to_id: input.reply_to_id ?? null,
       forwarded_from_id: input.forwarded_from_id ?? null,
-      is_vanish: isVanish,
+      is_vanish: Boolean(input.is_vanish),
     });
   }
 
   async edit(messageId: string, body: string): Promise<Message> {
     if (this.messagePolicy) {
-      await this.messagePolicy.requireOwner(this.userId, messageId);
+      const message = await this.messagePolicy.requireOwner(this.userId, messageId);
+      await this.conversationPolicy?.requireCanSend(this.userId, message.conversation_id, []);
     } else {
       const existing = await this.messages.getById(messageId);
       if (!existing) throw new NotFoundError("Message not found");
@@ -144,10 +126,10 @@ export class MessageService {
       sources = await this.messages.getByIds(messageIds);
     }
 
-    // 2. Verify membership in all destination conversations
+    // 2. Verify the caller may write in all destination conversations
     if (this.conversationPolicy) {
       for (const convId of conversationIds) {
-        await this.conversationPolicy.requireMembership(this.userId, convId);
+        await this.conversationPolicy.requireCanSend(this.userId, convId);
       }
     }
 

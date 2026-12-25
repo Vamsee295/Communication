@@ -1,5 +1,6 @@
 import { AuthorizationError, NotFoundError, ValidationError } from "@/lib/domain/errors";
-import type { Call, Conversation, Friendship, Message } from "@/lib/domain/types";
+import { canPerformGroupAction } from "@/lib/auth/group-permissions";
+import type { Call, Conversation, Friendship, GroupAction, Message } from "@/lib/domain/types";
 import type {
   CallRepository,
   ConversationRepository,
@@ -10,6 +11,11 @@ import type {
 export interface IConversationPolicy {
   requireMembership(userId: string, conversationId: string): Promise<Conversation>;
   requireMemberships(userId: string, conversationIds: string[]): Promise<Map<string, boolean>>;
+  /**
+   * Everything that puts something in a chat goes through here. In a direct chat, neither person may
+   * have blocked the other. In a group, every action listed must be allowed; none only checks blocking.
+   */
+  requireCanSend(userId: string, conversationId: string, actions?: GroupAction[]): Promise<void>;
 }
 
 export interface IMessagePolicy {
@@ -33,7 +39,36 @@ export interface IFriendshipPolicy {
  * Enforces membership before reading, sending, pinning, or fetching metadata.
  */
 export class ConversationPolicy implements IConversationPolicy {
-  constructor(private readonly conversations: ConversationRepository) {}
+  constructor(
+    private readonly conversations: ConversationRepository,
+    private readonly friendships: FriendshipRepository,
+  ) {}
+
+  async requireCanSend(
+    userId: string,
+    conversationId: string,
+    actions: GroupAction[] = ["send_messages"],
+  ): Promise<void> {
+    const conversation = await this.requireMembership(userId, conversationId);
+    const members = (await this.conversations.listMembers([conversationId])) ?? [];
+
+    if (conversation?.kind !== "group") {
+      const other = members.find((m) => m.user_id !== userId);
+      const between = other && (await this.friendships.findByPair(userId, other.user_id));
+      if (between?.status === "blocked") throw new AuthorizationError("You can't message this person");
+      return;
+    }
+
+    if (actions.length === 0) return;
+    const role = members.find((m) => m.user_id === userId)?.role ?? "member";
+    const [permissions, restriction] = await Promise.all([
+      this.conversations.getGroupPermissions?.(conversationId) ?? null,
+      this.conversations.getMemberRestriction?.(conversationId, userId) ?? null,
+    ]);
+    if (!actions.every((action) => canPerformGroupAction(role, action, permissions, restriction))) {
+      throw new AuthorizationError("You do not have permission to send this in this group");
+    }
+  }
 
   async requireMembership(userId: string, conversationId: string): Promise<Conversation> {
     const memberships = await this.conversations.listMyMemberships(userId);
@@ -161,7 +196,7 @@ export class AuthorizationPolicies {
     calls: CallRepository;
     friendships: FriendshipRepository;
   }) {
-    this.conversations = new ConversationPolicy(repos.conversations);
+    this.conversations = new ConversationPolicy(repos.conversations, repos.friendships);
     this.messages = new MessagePolicy(repos.messages, this.conversations);
     this.calls = new CallPolicy(repos.calls, this.conversations, repos.friendships);
   }

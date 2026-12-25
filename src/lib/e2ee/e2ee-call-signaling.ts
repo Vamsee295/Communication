@@ -12,7 +12,7 @@
  */
 
 import type { CallPeer, CallType } from "@/lib/domain/types";
-import type { CallSignalHandlers, CallSignaling, SignalPayload } from "@/lib/ports/signaling";
+import type { CallSignalHandlers, SignalPayload } from "@/lib/ports/signaling";
 import { supabase } from "@/integrations/supabase/client";
 import { bytesToBase64, base64ToBytes } from "@/lib/e2ee/identity/key-generator";
 import type { RealtimeChannel } from "@supabase/supabase-js";
@@ -490,9 +490,9 @@ export class CallReplayGuard {
 /**
  * Authenticated E2EE-6 Call Signaling Adapter
  *
- * Implements CallSignaling port with full authenticated Double Ratchet / AES-GCM encryption.
+ * Call signaling with full authenticated Double Ratchet / AES-GCM encryption.
  */
-export class E2eeCallSignalingAdapter implements CallSignaling {
+export class E2eeCallSignalingAdapter {
   private transport: ISignalingTransport;
   private cryptoEngine: IE2eeCallCrypto;
   private claimManager: CallClaimManager;

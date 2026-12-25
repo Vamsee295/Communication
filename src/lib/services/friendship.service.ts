@@ -1,4 +1,4 @@
-import { ValidationError } from "@/lib/domain/errors";
+import { AuthorizationError, NotFoundError, ValidationError } from "@/lib/domain/errors";
 import type { FriendProfile, Friendship } from "@/lib/domain/types";
 import type { FriendshipRepository, ProfileRepository } from "@/lib/repositories/ports";
 
@@ -26,10 +26,12 @@ export class FriendshipService {
   async sendRequest(addresseeId: string): Promise<Friendship> {
     if (addresseeId === this.userId) throw new ValidationError("You can't friend yourself");
 
-    const reverse = await this.friendships.findByPair(addresseeId, this.userId);
-    if (reverse) {
-      if (reverse.status === "accepted") return reverse;
-      return this.friendships.updateStatus(reverse.id, "accepted", new Date().toISOString());
+    const existing = await this.friendships.findByPair(addresseeId, this.userId);
+    if (existing) {
+      if (existing.status === "blocked") throw new AuthorizationError("You can't add this person");
+      // Already friends, or my own request still waiting. Only theirs can be answered by asking back.
+      if (existing.status === "accepted" || existing.requester_id === this.userId) return existing;
+      return this.friendships.updateStatus(existing.id, "accepted", new Date().toISOString());
     }
 
     return this.friendships.insert({
@@ -40,15 +42,34 @@ export class FriendshipService {
   }
 
   async respond(friendshipId: string, action: "accept" | "decline" | "block"): Promise<Friendship | { ok: true }> {
+    const request = await this.mine(friendshipId);
+    if (request.status !== "pending" || request.addressee_id !== this.userId) {
+      throw new AuthorizationError("Only the person who was asked can answer a request");
+    }
     if (action === "decline") {
       await this.friendships.deleteAsAddressee(friendshipId, this.userId);
       return { ok: true };
     }
-    const status = action === "accept" ? "accepted" : "blocked";
-    return this.friendships.updateStatus(friendshipId, status, new Date().toISOString());
+    if (action === "block") {
+      // Recorded as mine, so it's on my blocked list and only I can undo it.
+      await this.friendships.setBlockedBetween(this.userId, request.requester_id, new Date().toISOString());
+      return { ok: true };
+    }
+    return this.friendships.updateStatus(friendshipId, "accepted", new Date().toISOString());
+  }
+
+  private async mine(friendshipId: string): Promise<Friendship> {
+    const found = (await this.friendships.listForUser(this.userId)).find((f) => f.id === friendshipId);
+    if (!found) throw new NotFoundError("Friendship not found");
+    return found;
   }
 
   async remove(friendshipId: string): Promise<{ ok: true }> {
+    const friendship = await this.mine(friendshipId);
+    // On a block, the requester is the person who blocked.
+    if (friendship.status === "blocked" && friendship.requester_id !== this.userId) {
+      throw new AuthorizationError("You can't undo someone else's block");
+    }
     await this.friendships.deleteForParticipant(friendshipId, this.userId);
     return { ok: true };
   }

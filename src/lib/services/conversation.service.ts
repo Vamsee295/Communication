@@ -36,8 +36,21 @@ export class ConversationService {
   }
 
   async createGroup(title: string, memberIds: string[]): Promise<{ conversation_id: string }> {
+    await this.requireFriends(memberIds);
     const id = await this.conversations.createGroup(title, memberIds);
     return { conversation_id: id };
+  }
+
+  /** People can only be put in a group by a friend. Anyone else needs an invite link, which they choose to open. */
+  private async requireFriends(userIds: string[]) {
+    const friends = new Set(
+      (await this.friendships.listForUser(this.userId))
+        .filter((f) => f.status === "accepted")
+        .flatMap((f) => [f.requester_id, f.addressee_id]),
+    );
+    if (!userIds.every((id) => id === this.userId || friends.has(id))) {
+      throw new AuthorizationError("You can only add friends to a group");
+    }
   }
 
   async addMember(conversationId: string, memberId: string): Promise<{ ok: true }> {
@@ -57,6 +70,9 @@ export class ConversationService {
     if (!canPerformGroupAction(myRole, "add_members", groupPerms, myRestriction)) {
       throw new AuthorizationError("You do not have permission to add members to this group");
     }
+
+    if (members.some((m) => m.user_id === memberId)) return { ok: true };
+    await this.requireFriends([memberId]);
 
     await this.conversations.addMember(conversationId, memberId, "member");
     if (this.conversations.logAdminAction) {
@@ -598,6 +614,9 @@ export class ConversationService {
   }
 
   async blockContact(otherId: string): Promise<{ ok: true }> {
+    // Taking over their block would let me lift it.
+    const existing = await this.friendships.findByPair(this.userId, otherId);
+    if (existing?.status === "blocked") return { ok: true };
     await this.friendships.setBlockedBetween(this.userId, otherId, new Date().toISOString());
     return { ok: true };
   }

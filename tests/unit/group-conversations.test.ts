@@ -103,6 +103,9 @@ function makeService(
   } as unknown as ProfileRepository;
 
   const friendRepo = {
+    // Everyone here is a friend; who may add whom is tested in who-can-reach-whom.
+    listForUser: async (me: string) =>
+      Array.from({ length: 20 }, (_, i) => ({ requester_id: me, addressee_id: uid(i + 1), status: "accepted" })),
     setBlockedBetween: async () => {},
     unblockBetween: async () => {},
   } as unknown as FriendshipRepository;

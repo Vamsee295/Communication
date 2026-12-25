@@ -8,13 +8,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { authService } from "@/lib/auth/session";
 import { SupabaseCallSignaling } from "@/lib/infra/supabase/supabase-signaling";
-import type { SignalPayload } from "@/lib/ports/signaling";
+import type { CallEvent, OutgoingSignal, SignalPayload } from "@/lib/ports/signaling";
 import { rtcConfig } from "@/lib/webrtc-config";
 import { createCall, updateCallStatus, type CallPeer, type CallType } from "@/lib/calls.functions";
-import { getMyProfile } from "@/lib/profile.functions";
+import { getLiveTopic } from "@/lib/live.functions";
 import { CallOverlay, IncomingCallDialog } from "./call-ui";
 
 export type CallState =
@@ -87,38 +88,12 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const activeRef = useRef<ActiveCall | null>(null);
   const startedAt = useRef<number | null>(null);
   const ringtoneRef = useRef<{ ctx: AudioContext; stop: () => void } | null>(null);
-  const myProfileRef = useRef<CallPeer | null>(null);
   // Mirror incoming in a ref so signaling closures always read the current value
   // without being listed as a useEffect dependency (which would tear down the channel).
   const incomingRef = useRef<{ payload: SignalPayload; offer: RTCSessionDescriptionInit } | null>(null);
 
   activeRef.current = active;
   incomingRef.current = incoming;
-
-  /* -------------------- my trusted profile (for signaling) -------------------- */
-  const fetchMyProfile = useServerFn(getMyProfile);
-  useEffect(() => {
-    if (!myId) {
-      myProfileRef.current = null;
-      return;
-    }
-    let alive = true;
-    fetchMyProfile()
-      .then((p) => {
-        if (!alive || !p) return;
-        myProfileRef.current = {
-          id: p.id,
-          username: p.username ?? null,
-          display_name: p.display_name ?? null,
-          avatar_url: p.avatar_url ?? null,
-        };
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [myId, fetchMyProfile]);
-
 
   /* ------------------------------ session ------------------------------ */
   useEffect(() => {
@@ -136,10 +111,15 @@ export function CallProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /* ----------------------------- signaling ----------------------------- */
+  const fetchTopic = useServerFn(getLiveTopic);
+  const callTopic = useQuery({
+    queryKey: ["live-topic", myId], // shared with useLiveInbox
+    queryFn: () => fetchTopic(),
+    staleTime: Infinity,
+    enabled: !!myId,
+  }).data?.calls;
   const sendSignal = useCallback(
-    async (targetUserId: string, event: string, payload: SignalPayload) => {
-      await signalingRef.current.send(targetUserId, event, payload);
-    },
+    (event: CallEvent, signal: OutgoingSignal) => signalingRef.current.send(event, signal),
     [],
   );
 
@@ -227,11 +207,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       setState(next);
       if (call) {
         if (notifyPeer) {
-          void sendSignal(call.peerId, "call-end", {
-            call_id: call.id,
-            from: myId ?? "",
-            reason: status,
-          });
+          void sendSignal("call-end", { call_id: call.id, reason: status }).catch(() => {});
         }
         if (status) {
           void updateCallStatus({
@@ -244,20 +220,16 @@ export function CallProvider({ children }: { children: ReactNode }) {
         setState("IDLE");
       }, 1400);
     },
-    [myId, sendSignal, teardown],
+    [sendSignal, teardown],
   );
 
   /* --------------------------- peer connection -------------------------- */
   const buildPeerConnection = useCallback(
-    (peerId: string, callId: string) => {
+    (callId: string) => {
       const pc = new RTCPeerConnection(rtcConfig());
       pc.onicecandidate = (e) => {
         if (e.candidate) {
-          void sendSignal(peerId, "ice-candidate", {
-            call_id: callId,
-            from: myId ?? "",
-            candidate: e.candidate.toJSON(),
-          });
+          void sendSignal("ice-candidate", { call_id: callId, candidate: e.candidate.toJSON() }).catch(() => {});
         }
       };
       pc.ontrack = (e) => {
@@ -288,7 +260,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       pcRef.current = pc;
       return pc;
     },
-    [finish, myId, sendSignal],
+    [finish, sendSignal],
   );
 
   const getMedia = useCallback(async (type: CallType) => {
@@ -346,18 +318,11 @@ export function CallProvider({ children }: { children: ReactNode }) {
         activeRef.current = call;
         setState("OUTGOING");
 
-        const pc = buildPeerConnection(peerId, row.id);
+        const pc = buildPeerConnection(row.id);
         stream.getTracks().forEach((t) => pc.addTrack(t, stream));
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        await sendSignal(peerId, "call-offer", {
-          call_id: row.id,
-          from: myId,
-          conversation_id: conversationId,
-          call_type: type,
-          peer: myProfileRef.current,
-          sdp: offer,
-        });
+        await sendSignal("call-offer", { call_id: row.id, sdp: { type: "offer", sdp: offer.sdp! } });
 
         ringTimer.current = setTimeout(() => {
           setError("No answer");
@@ -400,7 +365,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
     try {
       const stream = await getMedia(type);
-      const pc = buildPeerConnection(p.from, p.call_id);
+      const pc = buildPeerConnection(p.call_id);
       stream.getTracks().forEach((t) => pc.addTrack(t, stream));
 
       const offerInit: RTCSessionDescriptionInit =
@@ -419,7 +384,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
 
-      await sendSignal(p.from, "call-answer", { call_id: p.call_id, from: myId, sdp: answer });
+      await sendSignal("call-answer", { call_id: p.call_id, sdp: { type: "answer", sdp: answer.sdp! } });
       await updateCallStatus({ data: { call_id: p.call_id, status: "accepted" } }).catch(() => {});
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not answer the call");
@@ -440,7 +405,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     setState("DECLINED");
     pendingCandidates.current = [];
 
-    await sendSignal(p.from, "call-decline", { call_id: p.call_id, from: myId });
+    await sendSignal("call-decline", { call_id: p.call_id }).catch(() => {});
     await updateCallStatus({ data: { call_id: p.call_id, status: "declined" } }).catch(() => {});
 
     setTimeout(() => {
@@ -451,7 +416,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   /* ------------------------- inbound signal wiring ---------------------- */
   //
-  // IMPORTANT: This effect depends ONLY on [myId].
+  // IMPORTANT: This effect depends ONLY on [myId] and my call address, which never changes.
   //
   // Previously `incoming` was listed as a dependency, which caused React to tear
   // down and recreate the Supabase Realtime channel subscription every time an
@@ -465,14 +430,14 @@ export function CallProvider({ children }: { children: ReactNode }) {
   // is ever needed.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!myId) return;
+    if (!myId || !callTopic) return;
 
-    const unsubscribe = signalingRef.current.listen(myId, {
+    const unsubscribe = signalingRef.current.listen(callTopic, {
       onOffer: (p) => {
         if (!p?.sdp || p.from === myId) return;
         // Use ref to avoid stale closure — does not re-run the effect
         if (activeRef.current || incomingRef.current) {
-          void signalingRef.current.send(p.from, "call-decline", { call_id: p.call_id, from: myId });
+          void signalingRef.current.send("call-decline", { call_id: p.call_id }).catch(() => {});
           void updateCallStatus({ data: { call_id: p.call_id, status: "missed" } }).catch(() => {});
           return;
         }
@@ -602,17 +567,15 @@ export function CallProvider({ children }: { children: ReactNode }) {
     return unsubscribe;
   // Only re-subscribe when the authenticated user changes.
   // All other values are accessed via stable refs.
-  }, [myId]);
+  }, [myId, callTopic]);
 
   /* ---------------------------- cleanup on exit -------------------------- */
   useEffect(() => {
-    const signaling = signalingRef.current;
     const onUnload = () => teardown();
     window.addEventListener("beforeunload", onUnload);
     return () => {
       window.removeEventListener("beforeunload", onUnload);
       teardown();
-      signaling.dispose();
     };
   }, [teardown]);
 

@@ -133,7 +133,7 @@ export class PostgresConversationRepository implements ConversationRepository {
     await this.db`
       INSERT INTO public.conversation_members (conversation_id, user_id, role)
       VALUES (${conversationId}, ${userId}, ${role})
-      ON CONFLICT (conversation_id, user_id) DO UPDATE SET role = EXCLUDED.role;
+      ON CONFLICT (conversation_id, user_id) DO NOTHING;
     `;
   }
 

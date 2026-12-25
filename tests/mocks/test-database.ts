@@ -10,11 +10,34 @@ export async function createTestDatabase() {
   const pg = await PGlite.create({ extensions: { pgcrypto, uuid_ossp } });
   await pg.exec(fs.readFileSync("src/lib/infra/postgres/schema.sql", "utf8"));
 
-  // ponytail: covers sql`...${value}` only. Add sql(...) helpers or begin() when a test needs them.
-  const sql = (async (parts: TemplateStringsArray, ...values: unknown[]) => {
-    const query = parts.reduce((text, part, i) => `${text}$${i}${part}`);
-    return (await pg.query(query, values)).rows;
+  // schema.sql lags behind the migrations. The Supabase-only parts of those can't run here.
+  await pg.exec(`
+    ALTER TABLE public.messages ADD COLUMN IF NOT EXISTS is_vanish boolean NOT NULL DEFAULT false;
+    ALTER TABLE public.conversations ADD COLUMN IF NOT EXISTS disappearing_messages_enabled boolean NOT NULL DEFAULT false;`);
+  await pg.exec(fs.readFileSync("supabase/migrations/20261012000000_group_system_v1.sql", "utf8"));
+
+  // ponytail: covers sql`...${value}`, nested fragments and begin(). No sql(...) helpers, no real rollback.
+  type Query = { parts: readonly string[]; values: unknown[] };
+  const isQuery = (v: unknown): v is Query => typeof v === "object" && v !== null && "parts" in v;
+  const build = ({ parts, values }: Query, params: unknown[]): string =>
+    parts.reduce((text, part, i) => {
+      const v = values[i - 1];
+      return text + (isQuery(v) ? build(v, params) : `$${params.push(v)}`) + part;
+    });
+  const sql = ((parts: TemplateStringsArray, ...values: unknown[]) => {
+    const query: Query = { parts, values };
+    const run = async () => {
+      const params: unknown[] = [];
+      const text = build(query, params);
+      return (await pg.query(text, params)).rows;
+    };
+    // Like the real client, a query only runs when awaited.
+    return Object.assign(query, {
+      then: (ok?: (rows: unknown) => unknown, no?: (e: unknown) => unknown) => run().then(ok, no),
+      catch: (no: (e: unknown) => unknown) => run().catch(no),
+    });
   }) as unknown as DbClient;
+  Object.assign(sql, { begin: (work: (tx: DbClient) => unknown) => work(sql) });
 
   const userId = randomUUID();
   const conversationId = randomUUID();

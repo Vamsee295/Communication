@@ -290,7 +290,11 @@ const attachmentInput = z.object({ conversation_id: z.string().uuid(), filename:
 export const startAttachmentUpload = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
   .validator((data: unknown) => attachmentInput.parse(data))
-  .handler(({ data, context }) => new AttachmentService(getPostgresClient(), context.userId).start(data));
+  .handler(async ({ data, context }) => {
+    const kind = /^(image|video)\//.test(data.mime_type) ? "send_media" : data.filename.startsWith("voice_") ? "send_voice" : "send_files";
+    await app(context).policies.conversations.requireCanSend(context.userId, data.conversation_id, ["send_messages", kind]);
+    return new AttachmentService(getPostgresClient(), context.userId).start(data);
+  });
 export const confirmAttachmentUpload = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
   .validator((data: unknown) => z.object({ attachment_id: z.string().uuid() }).parse(data))
@@ -303,6 +307,7 @@ export const sendAttachmentMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireNotFrozen])
   .validator((data: unknown) => z.object({ conversation_id: z.string().uuid(), body: z.string().max(4000).default(""), attachment_ids: z.array(z.string().uuid()).min(1).max(10), client_id: z.string().max(64).optional() }).parse(data))
   .handler(async ({ data, context }) => {
+    await app(context).policies.conversations.requireCanSend(context.userId, data.conversation_id);
     const message = await new AttachmentService(getPostgresClient(), context.userId).send(data);
     await postCommitPublisher.messageCreated(message);
     return message;

@@ -85,10 +85,10 @@ export class PostgresFriendshipRepository implements FriendshipRepository {
     }
   }
 
-  async unblockBetween(userId: string, otherId: string, respondedAt: string): Promise<void> {
+  /** Back to strangers: they may never have been friends, and that takes both of them. */
+  async unblockBetween(userId: string, otherId: string): Promise<void> {
     await this.db`
-      UPDATE public.friendships
-         SET status = 'accepted', responded_at = ${respondedAt}
+      DELETE FROM public.friendships
        WHERE requester_id = ${userId} AND addressee_id = ${otherId} AND status = 'blocked';
     `;
   }

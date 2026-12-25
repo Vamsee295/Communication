@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { getPostgresClient } from "@/lib/infra/postgres/client";
+import type { CallEvent, SignalPayload } from "@/lib/ports/signaling";
 
 /**
  * Tells people's devices that something changed, so they can load it. Data lives in Neon, which
@@ -20,24 +21,37 @@ const active = () => process.env.DATA_REPOSITORY_DRIVER?.toLowerCase() === "neon
  * Where one person's devices listen. Anyone who knows the address can listen too, so it's derived
  * from a server secret and only ever given to that person.
  */
-export function liveTopic(userId: string): string | null {
+export const liveTopic = (userId: string) => privateTopic("live", userId);
+/** The same, for calls. Its own address, because calls are listened to on every page. */
+export const callTopic = (userId: string) => privateTopic("calls", userId);
+
+function privateTopic(use: "live" | "calls", userId: string): string | null {
   if (!active()) return null;
-  return `live:${createHmac("sha256", process.env.DATABASE_URL!).update(`live:${userId}`).digest("hex")}`;
+  return `${use}:${createHmac("sha256", process.env.DATABASE_URL!).update(`${use}:${userId}`).digest("hex")}`;
+}
+
+async function broadcast(messages: { topic: string | null; event: string; payload: object }[]) {
+  const res = await fetch(`${process.env.SUPABASE_URL}/realtime/v1/api/broadcast`, {
+    method: "POST",
+    headers: { apikey: process.env.SUPABASE_PUBLISHABLE_KEY!, "Content-Type": "application/json" },
+    body: JSON.stringify({ messages }),
+    signal: AbortSignal.timeout(3_000),
+  });
+  if (!res.ok) throw new Error(`refused: ${res.status}`);
+}
+
+/** Throws when it can't be sent: unlike other signals, nothing is saved to catch up on. */
+export async function sendToCaller(userId: string, event: CallEvent, payload: SignalPayload) {
+  const topic = callTopic(userId);
+  if (!topic) throw new Error("Calls need the Neon database");
+  await broadcast([{ topic, event, payload }]);
 }
 
 /** Never throws: the change is already saved, and devices catch up when they next load. */
 export async function sendSignals(signals: Signal[]): Promise<void> {
   if (!active() || signals.length === 0) return;
   try {
-    const res = await fetch(`${process.env.SUPABASE_URL}/realtime/v1/api/broadcast`, {
-      method: "POST",
-      headers: { apikey: process.env.SUPABASE_PUBLISHABLE_KEY!, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: signals.map(({ to, change }) => ({ topic: liveTopic(to), event: "change", payload: change })),
-      }),
-      signal: AbortSignal.timeout(3_000),
-    });
-    if (!res.ok) console.error("[Ghostline] live signal refused:", res.status);
+    await broadcast(signals.map(({ to, change }) => ({ topic: liveTopic(to), event: "change", payload: change })));
   } catch (err) {
     console.error("[Ghostline] live signal failed:", err);
   }

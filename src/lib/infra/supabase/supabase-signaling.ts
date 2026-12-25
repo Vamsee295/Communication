@@ -1,54 +1,27 @@
-import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import type { CallSignalHandlers, CallSignaling, SignalPayload } from "@/lib/ports/signaling";
+import { sendCallSignal } from "@/lib/calls.functions";
+import type { CallEvent, CallSignalHandlers, CallSignaling, OutgoingSignal, SignalPayload } from "@/lib/ports/signaling";
 
-const topicFor = (userId: string) => `calls:signal:${userId}`;
-
+/**
+ * Signals go out through our server, which checks the sender is in the call and says who they are.
+ * They come in on an address only this person is given, so nobody else can listen or pretend.
+ */
 export class SupabaseCallSignaling implements CallSignaling {
-  private readonly outChannels = new Map<string, RealtimeChannel>();
-
-  async send(targetUserId: string, event: string, payload: SignalPayload): Promise<void> {
-    let ch = this.outChannels.get(targetUserId);
-    if (!ch) {
-      ch = supabase.channel(topicFor(targetUserId), { config: { broadcast: { self: false } } });
-      this.outChannels.set(targetUserId, ch);
-      await new Promise<void>((resolve) => {
-        ch!.subscribe((status) => {
-          if (status === "SUBSCRIBED") resolve();
-        });
-        setTimeout(resolve, 3000);
-      });
-    }
-    await ch.send({ type: "broadcast", event, payload });
+  async send(event: CallEvent, signal: OutgoingSignal): Promise<void> {
+    await sendCallSignal({ data: { event, ...signal } });
   }
 
-  listen(myId: string, handlers: CallSignalHandlers): () => void {
-    const channel = supabase.channel(topicFor(myId), { config: { broadcast: { self: false } } });
-    channel
-      .on("broadcast", { event: "call-offer" }, ({ payload }) => {
-        handlers.onOffer(payload as SignalPayload);
-      })
-      .on("broadcast", { event: "call-answer" }, ({ payload }) => {
-        handlers.onAnswer(payload as SignalPayload);
-      })
-      .on("broadcast", { event: "ice-candidate" }, ({ payload }) => {
-        handlers.onIce(payload as SignalPayload);
-      })
-      .on("broadcast", { event: "call-decline" }, ({ payload }) => {
-        handlers.onDecline(payload as SignalPayload);
-      })
-      .on("broadcast", { event: "call-end" }, ({ payload }) => {
-        handlers.onEnd(payload as SignalPayload);
-      })
+  listen(topic: string, handlers: CallSignalHandlers): () => void {
+    const on = (event: CallEvent, handle: (payload: SignalPayload) => void) =>
+      [{ event }, ({ payload }: { payload: unknown }) => handle(payload as SignalPayload)] as const;
+    const channel = supabase
+      .channel(topic, { config: { broadcast: { self: false } } })
+      .on("broadcast", ...on("call-offer", handlers.onOffer))
+      .on("broadcast", ...on("call-answer", handlers.onAnswer))
+      .on("broadcast", ...on("ice-candidate", handlers.onIce))
+      .on("broadcast", ...on("call-decline", handlers.onDecline))
+      .on("broadcast", ...on("call-end", handlers.onEnd))
       .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }
-
-  dispose(): void {
-    this.outChannels.forEach((ch) => supabase.removeChannel(ch));
-    this.outChannels.clear();
+    return () => void supabase.removeChannel(channel);
   }
 }

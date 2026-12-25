@@ -36,6 +36,8 @@ export class FakeBackend {
   calls: { name: string; data: any }[] = [];
   /** Server functions that should fail as if the connection dropped. */
   offline = new Set<string>();
+  /** Server functions that never answer. */
+  stuck = new Set<string>();
   /** When I last read each chat, by number. Unset means it isn't known. */
   lastRead: Record<number, string> = {};
   /** Muted chats, by number. */
@@ -103,7 +105,8 @@ export class FakeBackend {
   handlers: Record<string, Handler> = {
     getMyProfile: () => this.me,
     setMyPhoto: (d) => Object.assign(this.me, { avatar_url: d.photo }),
-    getLiveTopic: () => ({ topic: "live:test" }),
+    getLiveTopic: () => ({ topic: "live:test", calls: "calls:test" }),
+    sendCallSignal: () => ({ ok: true }),
     validateDeviceSession: () => ({ valid: true }),
     listConversations: () => [1, 2, 3].map((n) => this.conversation(n)),
     getConversation: (d) => {
@@ -174,6 +177,7 @@ export class FakeBackend {
     const payload = url.searchParams.get("payload") ?? request.postData();
     const data = payload ? ((fromJSON(JSON.parse(payload) as SerovalJSON) as any)?.data ?? {}) : {};
     this.calls.push({ name, data });
+    if (this.stuck.has(name)) return;
     if (this.offline.has(name)) return route.abort("internetdisconnected");
     const handler = this.handlers[name];
     // Unlisted lists are empty; unlisted actions succeed.
@@ -181,16 +185,19 @@ export class FakeBackend {
     return route.fulfill({ json: { result, context: {} } });
   }
 
+  /** Who's signed in. */
+  signedInAs = user(1);
+
   session() {
     const part = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
     const exp = Math.floor(Date.now() / 1000) + 86_400;
     return {
-      access_token: `${part({ alg: "HS256", typ: "JWT" })}.${part({ sub: user(1), exp })}.c2ln`,
+      access_token: `${part({ alg: "HS256", typ: "JWT" })}.${part({ sub: this.signedInAs, exp })}.c2ln`,
       refresh_token: "refresh",
       token_type: "bearer",
       expires_in: 86_400,
       expires_at: exp,
-      user: { id: user(1), email: EMAIL, aud: "authenticated" },
+      user: { id: this.signedInAs, email: EMAIL, aud: "authenticated" },
     };
   }
 
@@ -266,6 +273,18 @@ export class FakeBackend {
     await expect.poll(() => !!inbox()).toBe(true);
     const payload: LiveChange = { kind, conversation_id: n ? chat(n) : undefined, message_id };
     inbox()!.send("broadcast", { type: "broadcast", event: "change", payload });
+  }
+
+  /** What the server passes on from the other person in a call. */
+  async call(event: string, payload: object) {
+    const line = () => this.channels.find((c) => c.topic.endsWith("calls:test"));
+    await expect.poll(() => !!line()).toBe(true);
+    line()!.send("broadcast", { type: "broadcast", event, payload });
+  }
+
+  /** Every address the page listens on. */
+  get listeningOn() {
+    return this.channels.map((c) => c.topic);
   }
 
   /** The connection drops. The app is expected to connect again by itself. */
