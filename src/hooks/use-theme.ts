@@ -4,7 +4,7 @@
  * The inline script in __root.tsx (THEME_BOOT_SCRIPT) applies it before paint.
  */
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 
 export type ThemeMode = "light" | "dark" | "system";
 
@@ -35,9 +35,18 @@ function applyTheme(mode: ThemeMode) {
   html.style.colorScheme = dark ? "dark" : "light";
   // Phone status bar follows the app theme.
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#000000" : "#ffffff");
-  // Clean up attributes from the old accent / blue-dim system.
-  html.removeAttribute("data-accent");
-  html.removeAttribute("data-theme");
+}
+
+const CHANGED = "gl-theme";
+/** Remembered on this device, and shown everywhere at once. */
+export function setTheme(mode: ThemeMode) {
+  if (mode === readTheme()) return;
+  try {
+    localStorage.setItem(THEME_KEY, mode);
+  } catch {
+    /* private mode: theme just won't persist */
+  }
+  window.dispatchEvent(new CustomEvent(CHANGED, { detail: mode }));
 }
 
 /** Runs in <head> before React to avoid a light flash in dark mode. */
@@ -55,14 +64,11 @@ export function useTheme() {
     return () => mq.removeEventListener("change", handler);
   }, [theme]);
 
-  const setTheme = useCallback((mode: ThemeMode) => {
-    try {
-      localStorage.setItem(THEME_KEY, mode);
-    } catch {
-      /* private mode: theme just won't persist */
-    }
-    setThemeState(mode);
+  useEffect(() => {
+    const onChange = (e: Event) => setThemeState((e as CustomEvent<ThemeMode>).detail);
+    window.addEventListener(CHANGED, onChange);
+    return () => window.removeEventListener(CHANGED, onChange);
   }, []);
 
-  return { theme, setTheme };
+  return { theme };
 }

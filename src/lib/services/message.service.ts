@@ -3,7 +3,7 @@ import { AuthorizationError, NotFoundError, ValidationError } from "@/lib/domain
 import { escapeIlike } from "@/lib/domain/search";
 import type { ChatProfile, GlobalSearchHit, Message } from "@/lib/domain/types";
 import type { RateLimiter } from "@/lib/ports/rate-limit";
-import type { ConversationRepository, MessageRepository, ProfileRepository } from "@/lib/repositories/ports";
+import type { ConversationRepository, MessageRepository, PreferenceRepository, ProfileRepository } from "@/lib/repositories/ports";
 import type { IConversationPolicy, IMessagePolicy } from "@/lib/auth/authorization";
 
 export class MessageService {
@@ -15,6 +15,7 @@ export class MessageService {
     private readonly rateLimiter: RateLimiter,
     private readonly conversationPolicy?: IConversationPolicy,
     private readonly messagePolicy?: IMessagePolicy,
+    private readonly preferences?: PreferenceRepository,
   ) {}
 
   async list(conversationId: string, opts: { before?: string; limit: number }): Promise<Message[]> {
@@ -219,7 +220,9 @@ export class MessageService {
     }
     const now = new Date().toISOString();
     const ids = await this.messages.listIdsCreatedAtLte(conversationId, upToCreatedAt);
-    const written = await this.messages.markReceiptsRead(this.userId, ids, now);
+    // Without read receipts it's never written down that I read them, so nothing can show it later either.
+    const shares = (await this.preferences?.of([this.userId]))?.(this.userId).read_receipts ?? true;
+    const written = shares ? await this.messages.markReceiptsRead(this.userId, ids, now) : await this.markDelivered();
     await this.conversations.updateLastRead(this.userId, conversationId, now);
     return written;
   }

@@ -299,6 +299,10 @@ export type WebPushNotificationPayload = {
   conversationId?: string;
   senderName?: string;
   groupName?: string;
+  /** No sound or vibration. */
+  silent?: boolean;
+  /** Where a tap goes, when it isn't a chat. */
+  path?: string;
 };
 
 /**

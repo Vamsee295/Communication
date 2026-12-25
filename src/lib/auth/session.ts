@@ -76,6 +76,25 @@ export function openedFromRecoveryLink(): boolean {
   return fromRecoveryLink;
 }
 
+/** Supabase sends a link to the new address (and the old one). Nothing changes until it's opened. */
+export async function changeEmail(email: string, emailRedirectTo: string) {
+  return supabase.auth.updateUser({ email }, { emailRedirectTo });
+}
+
+/** Types the password again: some things need more than an open app. */
+export async function confirmPassword(password: string): Promise<"ok" | "wrong"> {
+  const email = (await supabase.auth.getSession()).data.session?.user.email;
+  if (!email) throw new Error("Not signed in");
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error && error.status !== 400) throw error; // 400 is a wrong password; anything else is trouble on the way
+  return error ? "wrong" : "ok";
+}
+
+/** Ends every other session with Supabase, so they can't renew. */
+export const signOutOthers = () => supabase.auth.signOut({ scope: "others" });
+/** Only forgets it here: after deleting an account there's nothing left to end. */
+export const forgetSession = () => supabase.auth.signOut({ scope: "local" });
+
 export async function signOut() {
   if (isDevAuthActive()) {
     setDevAuthActive(false);
@@ -136,6 +155,10 @@ export const authService = {
   resetPasswordForEmail,
   updateUserPassword,
   changePassword,
+  confirmPassword,
+  changeEmail,
+  signOutOthers,
+  forgetSession,
   openedFromRecoveryLink,
   signOut,
   signInWithGoogle,

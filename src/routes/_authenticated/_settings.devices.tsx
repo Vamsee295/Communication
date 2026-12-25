@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { authService } from "@/lib/auth/session";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
 import { LoadState } from "@/components/load-state";
 import {
@@ -69,7 +70,8 @@ function DevicesPage() {
   const doClearRevoked = useServerFn(clearRevokedDevices);
 
   const qc = useQueryClient();
-  const [thisKey, setThisKey] = useState("");
+  const { user } = Route.useRouteContext();
+  const thisKey = getDeviceKey(user.id);
   const [showRevoked, setShowRevoked] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isSelectionMode, setIsSelectionMode] = useState(false);
@@ -84,10 +86,6 @@ function DevicesPage() {
   const dragAnchorIdRef = useRef<string | null>(null);
   const isDragActiveRef = useRef(false);
   const containerRef = useRef<HTMLUListElement | null>(null);
-
-  useEffect(() => {
-    setThisKey(getDeviceKey());
-  }, []);
 
   const devicesQuery = useQuery({
     queryKey: ["devices"],
@@ -139,6 +137,17 @@ function DevicesPage() {
   }, [confirmModal, isSelectionMode, selectedIds.size]);
 
   // Revoke Mutation
+  // Supabase stops them renewing; ours signs them out within seconds, or as soon as they're opened.
+  const revokeOthers = useMutation({
+    mutationFn: async () => {
+      const { error } = await authService.signOutOthers();
+      if (error) throw error;
+      for (const d of activeDevices) if (d.device_key !== thisKey) await doRevoke({ data: { device_id: d.id } });
+    },
+    onSuccess: () => toast.success("All other devices are signed out"),
+    onError: () => toast.error("Couldn't sign them all out. Try again."),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["devices"] }),
+  });
   const revoke = useMutation({
     mutationFn: (device_id: string) => doRevoke({ data: { device_id } }),
     onMutate: async (device_id) => {
@@ -468,6 +477,11 @@ function DevicesPage() {
             <h2 className="mb-1 text-sm font-medium text-muted-foreground">
               Signed in ({activeDevices.length})
             </h2>
+            {activeDevices.some((d) => d.device_key !== thisKey) && (
+              <Button variant="secondary" size="sm" className="mb-2 mt-1" loading={revokeOthers.isPending} onClick={() => revokeOthers.mutate()}>
+                Sign out all other devices
+              </Button>
+            )}
             <ul className="divide-y divide-border">
               {activeDevices.map((d) => {
                 const isThis = d.device_key === thisKey;

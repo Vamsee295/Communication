@@ -4,6 +4,7 @@ import { PostgresProfileRepository } from "@/lib/repositories/postgres/postgres-
 import { PostgresFriendshipRepository } from "@/lib/repositories/postgres/postgres-friendship-repository";
 import { PostgresConversationRepository } from "@/lib/repositories/postgres/postgres-conversation-repository";
 import { PostgresMessageRepository } from "@/lib/repositories/postgres/postgres-message-repository";
+import { PostgresPreferenceRepository } from "@/lib/repositories/postgres/postgres-preference-repository";
 import {
   PostgresPinRepository,
   PostgresReactionRepository,
@@ -25,5 +26,6 @@ export function createPostgresRepositories(db: postgres.Sql, userId: string): Re
     stars: new PostgresStarRepository(db),
     devices: new PostgresDeviceRepository(db),
     calls: new PostgresCallRepository(db),
+    preferences: new PostgresPreferenceRepository(db),
   };
 }

@@ -1,3 +1,4 @@
+import type { Preferences } from "@/lib/preferences";
 import type { Envelope } from "@/lib/e2ee/message-crypto";
 import type {
   Call,
@@ -236,3 +237,8 @@ export interface CallRepository {
   clearHistory(userId: string): Promise<number>;
 }
 
+export interface PreferenceRepository {
+  /** Everyone has some: the defaults, unless they chose otherwise. */
+  of(userIds: string[]): Promise<(userId: string) => Preferences>;
+  save(userId: string, patch: Partial<Preferences>): Promise<Preferences>;
+}

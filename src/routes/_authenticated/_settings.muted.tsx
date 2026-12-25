@@ -38,7 +38,7 @@ function MutedPage() {
   });
 
   return (
-    <PageFrame title="Muted chats" back="/settings">
+    <PageFrame title="Muted chats" back="/notifications">
       <LoadState query={chats}>
         {muted.length === 0 ? (
           <Empty title="No muted chats">Open a chat, tap its menu and choose Mute to stop its alerts.</Empty>

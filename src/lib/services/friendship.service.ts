@@ -1,12 +1,13 @@
 import { AuthorizationError, NotFoundError, ValidationError } from "@/lib/domain/errors";
 import type { FriendProfile, Friendship } from "@/lib/domain/types";
-import type { FriendshipRepository, ProfileRepository } from "@/lib/repositories/ports";
+import type { FriendshipRepository, PreferenceRepository, ProfileRepository } from "@/lib/repositories/ports";
 
 export class FriendshipService {
   constructor(
     private readonly userId: string,
     private readonly friendships: FriendshipRepository,
     private readonly profiles: ProfileRepository,
+    private readonly preferences?: PreferenceRepository,
   ) {}
 
   async list(): Promise<{ friendships: Friendship[]; profiles: Record<string, FriendProfile> }> {
@@ -34,11 +35,24 @@ export class FriendshipService {
       return this.friendships.updateStatus(existing.id, "accepted", new Date().toISOString());
     }
 
+    const from = (await this.preferences?.of([addresseeId]))?.(addresseeId).requests_from ?? "everyone";
+    if (from === "nobody" || (from === "friends_of_friends" && !(await this.shareFriendWith(addresseeId)))) {
+      throw new AuthorizationError("This person isn't taking friend requests");
+    }
+
     return this.friendships.insert({
       requester_id: this.userId,
       addressee_id: addresseeId,
       status: "pending",
     });
+  }
+
+  private async shareFriendWith(otherId: string): Promise<boolean> {
+    const [mine, theirs] = await Promise.all([this.userId, otherId].map(async (id) => {
+      const all = await this.friendships.listForUser(id);
+      return all.filter((f) => f.status === "accepted").map((f) => (f.requester_id === id ? f.addressee_id : f.requester_id));
+    }));
+    return mine.some((id) => theirs.includes(id));
   }
 
   async respond(friendshipId: string, action: "accept" | "decline" | "block"): Promise<Friendship | { ok: true }> {

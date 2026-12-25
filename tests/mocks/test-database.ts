@@ -10,7 +10,7 @@ export async function createTestDatabase() {
   const pg = await PGlite.create({ extensions: { pgcrypto, uuid_ossp } });
   await pg.exec(fs.readFileSync("src/lib/infra/postgres/schema.sql", "utf8"));
 
-  // ponytail: covers sql`...${value}`, nested fragments and begin(). No sql(...) helpers, no real rollback.
+  // ponytail: covers sql`...${value}`, nested fragments sql({ column: value }) after SET, and begin(). No other sql(...) helpers, no real rollback.
   type Query = { parts: readonly string[]; values: unknown[] };
   const isQuery = (v: unknown): v is Query => typeof v === "object" && v !== null && "parts" in v;
   const build = ({ parts, values }: Query, params: unknown[]): string =>
@@ -19,6 +19,10 @@ export async function createTestDatabase() {
       return text + (isQuery(v) ? build(v, params) : `$${params.push(v)}`) + part;
     });
   const sql = ((parts: TemplateStringsArray, ...values: unknown[]) => {
+    if (!Array.isArray(parts)) {
+      const columns = Object.keys(parts);
+      return { parts: [...columns.map((c, i) => `${i ? ", " : ""}"${c}" = `), ""], values: Object.values(parts) } satisfies Query;
+    }
     const query: Query = { parts, values };
     const run = async () => {
       const params: unknown[] = [];

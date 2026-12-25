@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { authService } from "@/lib/auth/session";
 import { SupabaseCallSignaling } from "@/lib/infra/supabase/supabase-signaling";
 import type { CallEvent, OutgoingSignal, SignalPayload } from "@/lib/ports/signaling";
+import { myPreferences } from "@/lib/my-preferences";
 import { rtcConfig } from "@/lib/webrtc-config";
 import { createCall, updateCallStatus, type CallPeer, type CallType } from "@/lib/calls.functions";
 import { getLiveTopic } from "@/lib/live.functions";
@@ -446,7 +447,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
         setIncoming({ payload: p, offer: p.sdp });
         setState("RINGING");
         // Use ref for ringtone — no re-run needed
-        ringtoneRef.current === null && (() => {
+        ringtoneRef.current === null && myPreferences().call_sound && (() => {
           try {
             const Ctor =
               window.AudioContext ??

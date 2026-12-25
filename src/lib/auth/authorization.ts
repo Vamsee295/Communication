@@ -6,6 +6,7 @@ import type {
   ConversationRepository,
   FriendshipRepository,
   MessageRepository,
+  PreferenceRepository,
 } from "@/lib/repositories/ports";
 
 export interface IConversationPolicy {
@@ -42,6 +43,7 @@ export class ConversationPolicy implements IConversationPolicy {
   constructor(
     private readonly conversations: ConversationRepository,
     private readonly friendships: FriendshipRepository,
+    private readonly preferences?: PreferenceRepository,
   ) {}
 
   async requireCanSend(
@@ -56,6 +58,10 @@ export class ConversationPolicy implements IConversationPolicy {
       const other = members.find((m) => m.user_id !== userId);
       const between = other && (await this.friendships.findByPair(userId, other.user_id));
       if (between?.status === "blocked") throw new AuthorizationError("You can't message this person");
+      if (other && between?.status !== "accepted") {
+        const theirs = await this.preferences?.of([other.user_id]);
+        if (theirs?.(other.user_id).messages_from === "friends") throw new AuthorizationError("Only their friends can message this person");
+      }
       return;
     }
 
@@ -154,6 +160,7 @@ export class CallPolicy implements ICallPolicy {
     private readonly calls: CallRepository,
     private readonly conversationPolicy: IConversationPolicy,
     private readonly friendships: FriendshipRepository,
+    private readonly preferences?: PreferenceRepository,
   ) {}
 
   async requireParticipant(userId: string, callId: string): Promise<Call> {
@@ -174,10 +181,14 @@ export class CallPolicy implements ICallPolicy {
     // Must be a member of the conversation
     await this.conversationPolicy.requireMembership(userId, conversationId);
 
-    // Caller and callee must have an accepted friendship
+    // Friends, unless the person called chose otherwise
     const friendship = await this.friendships.findByPair(userId, calleeId);
-    if (!friendship || friendship.status !== "accepted") {
-      throw new AuthorizationError("Cannot initiate a call with non-friends");
+    const from = (await this.preferences?.of([calleeId]))?.(calleeId).calls_from ?? "friends";
+    if (friendship?.status === "blocked" || from === "nobody") throw new AuthorizationError("This person isn't taking calls");
+    if (friendship?.status !== "accepted") {
+      if (from !== "everyone") throw new AuthorizationError("Cannot initiate a call with non-friends");
+      // Everyone means people they have a chat with, so they must really be in this one.
+      await this.conversationPolicy.requireMembership(calleeId, conversationId);
     }
   }
 }
@@ -195,9 +206,10 @@ export class AuthorizationPolicies {
     messages: MessageRepository;
     calls: CallRepository;
     friendships: FriendshipRepository;
+    preferences?: PreferenceRepository;
   }) {
-    this.conversations = new ConversationPolicy(repos.conversations, repos.friendships);
+    this.conversations = new ConversationPolicy(repos.conversations, repos.friendships, repos.preferences);
     this.messages = new MessagePolicy(repos.messages, this.conversations);
-    this.calls = new CallPolicy(repos.calls, this.conversations, repos.friendships);
+    this.calls = new CallPolicy(repos.calls, this.conversations, repos.friendships, repos.preferences);
   }
 }

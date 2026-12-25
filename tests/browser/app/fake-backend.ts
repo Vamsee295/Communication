@@ -43,6 +43,8 @@ export class FakeBackend {
   lastRead: Record<number, string> = {};
   /** Muted chats, by number. */
   muted = new Set<number>();
+  /** What was chosen in Settings. The app fills in the rest. */
+  preferences: Row = {};
   /** Leo has left the group. */
   leftGroup = false;
   private count = 0;
@@ -166,6 +168,9 @@ export class FakeBackend {
     },
     openDirectConversation: () => ({ conversation_id: chat(1) }),
     createGroupConversation: () => ({ conversation_id: chat(3) }),
+    getPreferences: () => this.preferences,
+    savePreferences: (d) => Object.assign(this.preferences, d),
+    canDeleteAccount: () => true,
     listMyStarred: () => [{ message: this.messages[chat(1)][4], other: this.asha }],
   };
 

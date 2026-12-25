@@ -9,6 +9,7 @@ import type { AppSupabase } from "@/lib/infra/supabase/app-client";
 import { createApp } from "@/lib/infra/create-app";
 import { getPostgresClient } from "@/lib/infra/postgres/client";
 import { AttachmentService } from "@/lib/attachments";
+import { notifyReaction } from "@/lib/push/push-dispatcher";
 import { postCommitPublisher } from "@/lib/events/post-commit-publisher";
 import { live, sendSignals } from "@/lib/realtime/live-signal";
 import { PushSubscriptionService } from "@/lib/push-subscriptions";
@@ -462,7 +463,11 @@ export const toggleReaction = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(live("reactions", async ({ data, context }) => app(context).reactions.toggle(data.message_id, data.emoji)));
+  .handler(live("reactions", async ({ data, context }) => {
+    const { added } = await app(context).reactions.toggle(data.message_id, data.emoji);
+    if (added && onNeon()) await notifyReaction(getPostgresClient(), context.userId, data.message_id, data.emoji);
+    return { added };
+  }));
 
 export const listReactions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

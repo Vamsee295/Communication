@@ -38,12 +38,13 @@ export function createServices(
     messages: repos.messages,
     calls: repos.calls,
     friendships: repos.friendships,
+    preferences: repos.preferences,
   });
 
   return {
     auth: new AuthService(userId),
-    profiles: new ProfileService(userId, repos.profiles),
-    friendships: new FriendshipService(userId, repos.friendships, repos.profiles),
+    profiles: new ProfileService(userId, repos.profiles, repos.friendships, repos.preferences),
+    friendships: new FriendshipService(userId, repos.friendships, repos.profiles, repos.preferences),
     conversations: new ConversationService(
       userId,
       repos.conversations,
@@ -51,6 +52,7 @@ export function createServices(
       repos.profiles,
       repos.friendships,
       policies.conversations,
+      repos.preferences,
     ),
     messages: new MessageService(
       userId,
@@ -60,6 +62,7 @@ export function createServices(
       rateLimiter,
       policies.conversations,
       policies.messages,
+      repos.preferences,
     ),
     reactions: new ReactionService(
       userId,

@@ -47,7 +47,7 @@ function ChangePasswordPage() {
   };
 
   return (
-      <PageFrame title="Change password" back="/settings">
+      <PageFrame title="Change password" back="/account">
         <form onSubmit={handleSubmit} className="mt-2 grid max-w-md gap-4">
           <AuthField
             id="current-password"

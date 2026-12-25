@@ -22,15 +22,17 @@ self.addEventListener("push", (event) => {
         return Promise.resolve();
       }
 
-      const title = groupName ? groupName : (senderName ? senderName : "New message");
-      const body = groupName && senderName ? `${senderName} sent a message` : "New message in Ghostline";
+      // The server has already followed what this person wants shown.
+      const title = groupName ? groupName : (senderName ? senderName : (payload.title || "Ghostline"));
+      const body = payload.body || "New message";
 
       return self.registration.showNotification(title, {
         body: body,
         icon: "/icon-192.png",
         badge: "/badge-96.png",
         tag: `ghostline-message-${notificationId}`,
-        data: { conversationId },
+        silent: payload.silent === true,
+        data: { conversationId, path: typeof payload.path === "string" && payload.path.startsWith("/") && !payload.path.startsWith("//") ? payload.path : null },
       });
     })
   );
@@ -39,7 +41,7 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const conversationId = event.notification.data?.conversationId;
-  const target = conversationId ? `/chats/${encodeURIComponent(conversationId)}` : "/";
+  const target = conversationId ? `/chats/${encodeURIComponent(conversationId)}` : (event.notification.data?.path || "/");
   event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
     // Look for an existing window to focus
     for (const client of windows) {

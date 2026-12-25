@@ -4,6 +4,7 @@ import { UserAvatar } from "@/components/user-avatar";
 import type { Attachment } from "@/lib/domain/types";
 import { AttachmentRenderer, AudioAttachment, FileAttachment } from "./attachment-renderer";
 import { LinkPreviewCard } from "./link-preview-card";
+import { usePreference } from "@/lib/my-preferences";
 import { Ticks } from "./ticks";
 import { messagePreview } from "@/lib/message-preview";
 import { extractUrls, LINK } from "@/lib/link-preview.functions";
@@ -158,7 +159,8 @@ export const MessageBubble = memo(function MessageBubble({
   const contact = parseContactMessage(body);
   const location = parseLocationMessage(body);
   // Fetching a preview would tell the server which link was sent.
-  const urls = sealed || locked ? [] : extractUrls(body);
+  const previews = usePreference("link_previews");
+  const urls = sealed || locked || !previews ? [] : extractUrls(body);
 
   // Things worth saying on any message; the plain time only closes a run.
   const showStatus = endsRun || notEncrypted || isStarred || Boolean(edited_at) || failed || pending;

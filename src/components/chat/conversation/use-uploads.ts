@@ -6,6 +6,7 @@ import type { Say } from "@/components/chat/conversation/use-notice";
 import { supabase } from "@/integrations/supabase/client";
 import { confirmAttachmentUpload, startAttachmentUpload } from "@/lib/chat.functions";
 import { readyToUpload, sendAttachmentMessage } from "@/lib/sealed-messages";
+import { myPreferences } from "@/lib/my-preferences";
 import { PIECE_BYTES } from "@/lib/file-pieces";
 import { optimizeImageBeforeUpload } from "@/lib/image-optimizer";
 
@@ -28,7 +29,7 @@ export function useUploads({ conversationId, say }: { conversationId: string; sa
         say(`File too large: ${f.name} (Max 10 MB)`);
         continue;
       }
-      const file = f.type.startsWith("image/") ? await optimizeImageBeforeUpload(f) : f;
+      const file = f.type.startsWith("image/") && !myPreferences().original_photos ? await optimizeImageBeforeUpload(f) : f;
       ready.push({ id: crypto.randomUUID(), file, progress: 0 });
     }
     setFiles((prev) => [...prev, ...ready]);

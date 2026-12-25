@@ -45,6 +45,7 @@ Ghostline strictly separates identity authentication from application data and b
 * **Instant Realtime Messaging**: Low-latency message delivery, edit history, message deletion, forward/reply, pin/star, reactions, and seen/read receipts.
 * **Rich Media & Attachments**: Fast photo/video compression, documents/files, voice notes with live waveforms, location sharing, contact sharing, camera capture, and animated GIFs/stickers.
 * **P2P Audio & Video Calling**: Real-time WebRTC audio/video calls with incoming call overlays, mute/camera controls, and call history.
+* **Settings**: privacy, notifications, appearance and chat choices, kept in Neon (`user_preferences`, `scripts/settings.sql`) and enforced by the server. Deleting an account also needs `SUPABASE_SERVICE_ROLE_KEY`.
 * **Vanish mode**: messages that are never saved. They pass through Supabase on the way, not yet end-to-end encrypted.
 * **Devices**: see where you're signed in and sign a device out from another one.
 * **Blocking and friends**: only friends can call you, add you to a group or see when you're online.

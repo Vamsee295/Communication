@@ -340,6 +340,43 @@ ALTER TABLE public.device_keys ADD COLUMN IF NOT EXISTS endorsement TEXT;
 -- Who has written encrypted messages in a chat, without reading them all.
 CREATE INDEX IF NOT EXISTS messages_encrypted_idx ON public.messages(conversation_id, sender_id) WHERE e2ee_envelope IS NOT NULL;
 
+-- 16c. WHAT PEOPLE CHOOSE IN SETTINGS (src/lib/preferences.ts)
+CREATE TABLE IF NOT EXISTS public.user_preferences (
+  user_id UUID PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
+  theme TEXT CHECK (theme IN ('light', 'dark', 'system')),
+  accent TEXT NOT NULL DEFAULT 'green' CHECK (accent IN ('green', 'blue', 'purple', 'rose')),
+  text_size TEXT NOT NULL DEFAULT 'medium' CHECK (text_size IN ('small', 'medium', 'large')),
+  compact BOOLEAN NOT NULL DEFAULT false,
+  reduce_motion BOOLEAN NOT NULL DEFAULT false,
+  high_contrast BOOLEAN NOT NULL DEFAULT false,
+  list_previews BOOLEAN NOT NULL DEFAULT true,
+  online_visibility TEXT NOT NULL DEFAULT 'friends' CHECK (online_visibility IN ('everyone', 'friends', 'nobody')),
+  last_seen_visibility TEXT NOT NULL DEFAULT 'friends' CHECK (last_seen_visibility IN ('everyone', 'friends', 'nobody')),
+  read_receipts BOOLEAN NOT NULL DEFAULT true,
+  typing_indicator BOOLEAN NOT NULL DEFAULT true,
+  searchable BOOLEAN NOT NULL DEFAULT true,
+  requests_from TEXT NOT NULL DEFAULT 'everyone' CHECK (requests_from IN ('everyone', 'friends_of_friends', 'nobody')),
+  messages_from TEXT NOT NULL DEFAULT 'everyone' CHECK (messages_from IN ('everyone', 'friends')),
+  calls_from TEXT NOT NULL DEFAULT 'friends' CHECK (calls_from IN ('everyone', 'friends', 'nobody')),
+  notify_messages BOOLEAN NOT NULL DEFAULT true,
+  notify_groups BOOLEAN NOT NULL DEFAULT true,
+  notify_requests BOOLEAN NOT NULL DEFAULT true,
+  notify_reactions BOOLEAN NOT NULL DEFAULT false,
+  notify_preview TEXT NOT NULL DEFAULT 'sender' CHECK (notify_preview IN ('full', 'sender', 'none')),
+  notify_sound BOOLEAN NOT NULL DEFAULT true,
+  quiet_hours BOOLEAN NOT NULL DEFAULT false,
+  quiet_from INTEGER NOT NULL DEFAULT 1320 CHECK (quiet_from BETWEEN 0 AND 1439),
+  quiet_to INTEGER NOT NULL DEFAULT 420 CHECK (quiet_to BETWEEN 0 AND 1439),
+  time_zone TEXT NOT NULL DEFAULT 'UTC',
+  call_sound BOOLEAN NOT NULL DEFAULT true,
+  enter_sends BOOLEAN NOT NULL DEFAULT true,
+  link_previews BOOLEAN NOT NULL DEFAULT true,
+  unread_first BOOLEAN NOT NULL DEFAULT false,
+  auto_media TEXT NOT NULL DEFAULT 'all' CHECK (auto_media IN ('all', 'photos', 'none')),
+  original_photos BOOLEAN NOT NULL DEFAULT false,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- ==============================================================================
 -- 17. DATABASE TRIGGERS & FUNCTIONS
 -- ==============================================================================

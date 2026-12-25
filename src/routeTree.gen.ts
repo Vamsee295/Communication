@@ -19,14 +19,21 @@ import { Route as AuthenticatedCallsRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedChatsRouteImport } from './routes/_authenticated/chats'
 import { Route as AuthenticatedContactsRouteImport } from './routes/_authenticated/contacts'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
+import { Route as AuthenticatedSettingsAboutRouteImport } from './routes/_authenticated/_settings.about'
+import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/_settings.account'
+import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/_settings.appearance'
 import { Route as AuthenticatedSettingsBlockedRouteImport } from './routes/_authenticated/_settings.blocked'
 import { Route as AuthenticatedSettingsChangePasswordRouteImport } from './routes/_authenticated/_settings.change-password'
+import { Route as AuthenticatedSettingsChatSettingsRouteImport } from './routes/_authenticated/_settings.chat-settings'
 import { Route as AuthenticatedSettingsDevicesRouteImport } from './routes/_authenticated/_settings.devices'
 import { Route as AuthenticatedSettingsEncryptionRouteImport } from './routes/_authenticated/_settings.encryption'
 import { Route as AuthenticatedSettingsMutedRouteImport } from './routes/_authenticated/_settings.muted'
+import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/_settings.notifications'
+import { Route as AuthenticatedSettingsPrivacyRouteImport } from './routes/_authenticated/_settings.privacy'
 import { Route as AuthenticatedSettingsProfileRouteImport } from './routes/_authenticated/_settings.profile'
 import { Route as AuthenticatedSettingsSettingsRouteImport } from './routes/_authenticated/_settings.settings'
 import { Route as AuthenticatedSettingsStarredRouteImport } from './routes/_authenticated/_settings.starred'
+import { Route as AuthenticatedSettingsYourDataRouteImport } from './routes/_authenticated/_settings.your-data'
 import { Route as AuthenticatedChatsIndexRouteImport } from './routes/_authenticated/chats.index'
 import { Route as AuthenticatedChatsConversationIdRouteImport } from './routes/_authenticated/chats.$conversationId'
 
@@ -78,6 +85,24 @@ const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSettingsAboutRoute =
+  AuthenticatedSettingsAboutRouteImport.update({
+    id: '/about',
+    path: '/about',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
+const AuthenticatedSettingsAccountRoute =
+  AuthenticatedSettingsAccountRouteImport.update({
+    id: '/account',
+    path: '/account',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
+const AuthenticatedSettingsAppearanceRoute =
+  AuthenticatedSettingsAppearanceRouteImport.update({
+    id: '/appearance',
+    path: '/appearance',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
 const AuthenticatedSettingsBlockedRoute =
   AuthenticatedSettingsBlockedRouteImport.update({
     id: '/blocked',
@@ -88,6 +113,12 @@ const AuthenticatedSettingsChangePasswordRoute =
   AuthenticatedSettingsChangePasswordRouteImport.update({
     id: '/change-password',
     path: '/change-password',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
+const AuthenticatedSettingsChatSettingsRoute =
+  AuthenticatedSettingsChatSettingsRouteImport.update({
+    id: '/chat-settings',
+    path: '/chat-settings',
     getParentRoute: () => AuthenticatedSettingsRoute,
   } as any)
 const AuthenticatedSettingsDevicesRoute =
@@ -108,6 +139,18 @@ const AuthenticatedSettingsMutedRoute =
     path: '/muted',
     getParentRoute: () => AuthenticatedSettingsRoute,
   } as any)
+const AuthenticatedSettingsNotificationsRoute =
+  AuthenticatedSettingsNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
+const AuthenticatedSettingsPrivacyRoute =
+  AuthenticatedSettingsPrivacyRouteImport.update({
+    id: '/privacy',
+    path: '/privacy',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
 const AuthenticatedSettingsProfileRoute =
   AuthenticatedSettingsProfileRouteImport.update({
     id: '/profile',
@@ -124,6 +167,12 @@ const AuthenticatedSettingsStarredRoute =
   AuthenticatedSettingsStarredRouteImport.update({
     id: '/starred',
     path: '/starred',
+    getParentRoute: () => AuthenticatedSettingsRoute,
+  } as any)
+const AuthenticatedSettingsYourDataRoute =
+  AuthenticatedSettingsYourDataRouteImport.update({
+    id: '/your-data',
+    path: '/your-data',
     getParentRoute: () => AuthenticatedSettingsRoute,
   } as any)
 const AuthenticatedChatsIndexRoute = AuthenticatedChatsIndexRouteImport.update({
@@ -147,14 +196,21 @@ export interface FileRoutesByFullPath {
   '/chats': typeof AuthenticatedChatsRouteWithChildren
   '/contacts': typeof AuthenticatedContactsRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/about': typeof AuthenticatedSettingsAboutRoute
+  '/account': typeof AuthenticatedSettingsAccountRoute
+  '/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/blocked': typeof AuthenticatedSettingsBlockedRoute
   '/change-password': typeof AuthenticatedSettingsChangePasswordRoute
+  '/chat-settings': typeof AuthenticatedSettingsChatSettingsRoute
   '/devices': typeof AuthenticatedSettingsDevicesRoute
   '/encryption': typeof AuthenticatedSettingsEncryptionRoute
   '/muted': typeof AuthenticatedSettingsMutedRoute
+  '/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/privacy': typeof AuthenticatedSettingsPrivacyRoute
   '/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings': typeof AuthenticatedSettingsSettingsRoute
   '/starred': typeof AuthenticatedSettingsStarredRoute
+  '/your-data': typeof AuthenticatedSettingsYourDataRoute
   '/chats/$conversationId': typeof AuthenticatedChatsConversationIdRoute
   '/chats/': typeof AuthenticatedChatsIndexRoute
 }
@@ -166,14 +222,21 @@ export interface FileRoutesByTo {
   '/calls': typeof AuthenticatedCallsRoute
   '/contacts': typeof AuthenticatedContactsRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/about': typeof AuthenticatedSettingsAboutRoute
+  '/account': typeof AuthenticatedSettingsAccountRoute
+  '/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/blocked': typeof AuthenticatedSettingsBlockedRoute
   '/change-password': typeof AuthenticatedSettingsChangePasswordRoute
+  '/chat-settings': typeof AuthenticatedSettingsChatSettingsRoute
   '/devices': typeof AuthenticatedSettingsDevicesRoute
   '/encryption': typeof AuthenticatedSettingsEncryptionRoute
   '/muted': typeof AuthenticatedSettingsMutedRoute
+  '/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/privacy': typeof AuthenticatedSettingsPrivacyRoute
   '/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings': typeof AuthenticatedSettingsSettingsRoute
   '/starred': typeof AuthenticatedSettingsStarredRoute
+  '/your-data': typeof AuthenticatedSettingsYourDataRoute
   '/chats/$conversationId': typeof AuthenticatedChatsConversationIdRoute
   '/chats': typeof AuthenticatedChatsIndexRoute
 }
@@ -189,14 +252,21 @@ export interface FileRoutesById {
   '/_authenticated/chats': typeof AuthenticatedChatsRouteWithChildren
   '/_authenticated/contacts': typeof AuthenticatedContactsRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/_authenticated/_settings/about': typeof AuthenticatedSettingsAboutRoute
+  '/_authenticated/_settings/account': typeof AuthenticatedSettingsAccountRoute
+  '/_authenticated/_settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/_settings/blocked': typeof AuthenticatedSettingsBlockedRoute
   '/_authenticated/_settings/change-password': typeof AuthenticatedSettingsChangePasswordRoute
+  '/_authenticated/_settings/chat-settings': typeof AuthenticatedSettingsChatSettingsRoute
   '/_authenticated/_settings/devices': typeof AuthenticatedSettingsDevicesRoute
   '/_authenticated/_settings/encryption': typeof AuthenticatedSettingsEncryptionRoute
   '/_authenticated/_settings/muted': typeof AuthenticatedSettingsMutedRoute
+  '/_authenticated/_settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/_authenticated/_settings/privacy': typeof AuthenticatedSettingsPrivacyRoute
   '/_authenticated/_settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/_authenticated/_settings/settings': typeof AuthenticatedSettingsSettingsRoute
   '/_authenticated/_settings/starred': typeof AuthenticatedSettingsStarredRoute
+  '/_authenticated/_settings/your-data': typeof AuthenticatedSettingsYourDataRoute
   '/_authenticated/chats/$conversationId': typeof AuthenticatedChatsConversationIdRoute
   '/_authenticated/chats/': typeof AuthenticatedChatsIndexRoute
 }
@@ -211,14 +281,21 @@ export interface FileRouteTypes {
     | '/chats'
     | '/contacts'
     | '/onboarding'
+    | '/about'
+    | '/account'
+    | '/appearance'
     | '/blocked'
     | '/change-password'
+    | '/chat-settings'
     | '/devices'
     | '/encryption'
     | '/muted'
+    | '/notifications'
+    | '/privacy'
     | '/profile'
     | '/settings'
     | '/starred'
+    | '/your-data'
     | '/chats/$conversationId'
     | '/chats/'
   fileRoutesByTo: FileRoutesByTo
@@ -230,14 +307,21 @@ export interface FileRouteTypes {
     | '/calls'
     | '/contacts'
     | '/onboarding'
+    | '/about'
+    | '/account'
+    | '/appearance'
     | '/blocked'
     | '/change-password'
+    | '/chat-settings'
     | '/devices'
     | '/encryption'
     | '/muted'
+    | '/notifications'
+    | '/privacy'
     | '/profile'
     | '/settings'
     | '/starred'
+    | '/your-data'
     | '/chats/$conversationId'
     | '/chats'
   id:
@@ -252,14 +336,21 @@ export interface FileRouteTypes {
     | '/_authenticated/chats'
     | '/_authenticated/contacts'
     | '/_authenticated/onboarding'
+    | '/_authenticated/_settings/about'
+    | '/_authenticated/_settings/account'
+    | '/_authenticated/_settings/appearance'
     | '/_authenticated/_settings/blocked'
     | '/_authenticated/_settings/change-password'
+    | '/_authenticated/_settings/chat-settings'
     | '/_authenticated/_settings/devices'
     | '/_authenticated/_settings/encryption'
     | '/_authenticated/_settings/muted'
+    | '/_authenticated/_settings/notifications'
+    | '/_authenticated/_settings/privacy'
     | '/_authenticated/_settings/profile'
     | '/_authenticated/_settings/settings'
     | '/_authenticated/_settings/starred'
+    | '/_authenticated/_settings/your-data'
     | '/_authenticated/chats/$conversationId'
     | '/_authenticated/chats/'
   fileRoutesById: FileRoutesById
@@ -344,6 +435,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/_settings/about': {
+      id: '/_authenticated/_settings/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AuthenticatedSettingsAboutRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
+    '/_authenticated/_settings/account': {
+      id: '/_authenticated/_settings/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedSettingsAccountRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
+    '/_authenticated/_settings/appearance': {
+      id: '/_authenticated/_settings/appearance'
+      path: '/appearance'
+      fullPath: '/appearance'
+      preLoaderRoute: typeof AuthenticatedSettingsAppearanceRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
     '/_authenticated/_settings/blocked': {
       id: '/_authenticated/_settings/blocked'
       path: '/blocked'
@@ -356,6 +468,13 @@ declare module '@tanstack/react-router' {
       path: '/change-password'
       fullPath: '/change-password'
       preLoaderRoute: typeof AuthenticatedSettingsChangePasswordRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
+    '/_authenticated/_settings/chat-settings': {
+      id: '/_authenticated/_settings/chat-settings'
+      path: '/chat-settings'
+      fullPath: '/chat-settings'
+      preLoaderRoute: typeof AuthenticatedSettingsChatSettingsRouteImport
       parentRoute: typeof AuthenticatedSettingsRoute
     }
     '/_authenticated/_settings/devices': {
@@ -379,6 +498,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsMutedRouteImport
       parentRoute: typeof AuthenticatedSettingsRoute
     }
+    '/_authenticated/_settings/notifications': {
+      id: '/_authenticated/_settings/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AuthenticatedSettingsNotificationsRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
+    '/_authenticated/_settings/privacy': {
+      id: '/_authenticated/_settings/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof AuthenticatedSettingsPrivacyRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
     '/_authenticated/_settings/profile': {
       id: '/_authenticated/_settings/profile'
       path: '/profile'
@@ -400,6 +533,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsStarredRouteImport
       parentRoute: typeof AuthenticatedSettingsRoute
     }
+    '/_authenticated/_settings/your-data': {
+      id: '/_authenticated/_settings/your-data'
+      path: '/your-data'
+      fullPath: '/your-data'
+      preLoaderRoute: typeof AuthenticatedSettingsYourDataRouteImport
+      parentRoute: typeof AuthenticatedSettingsRoute
+    }
     '/_authenticated/chats/': {
       id: '/_authenticated/chats/'
       path: '/'
@@ -418,26 +558,42 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedSettingsRouteChildren {
+  AuthenticatedSettingsAboutRoute: typeof AuthenticatedSettingsAboutRoute
+  AuthenticatedSettingsAccountRoute: typeof AuthenticatedSettingsAccountRoute
+  AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute
   AuthenticatedSettingsBlockedRoute: typeof AuthenticatedSettingsBlockedRoute
   AuthenticatedSettingsChangePasswordRoute: typeof AuthenticatedSettingsChangePasswordRoute
+  AuthenticatedSettingsChatSettingsRoute: typeof AuthenticatedSettingsChatSettingsRoute
   AuthenticatedSettingsDevicesRoute: typeof AuthenticatedSettingsDevicesRoute
   AuthenticatedSettingsEncryptionRoute: typeof AuthenticatedSettingsEncryptionRoute
   AuthenticatedSettingsMutedRoute: typeof AuthenticatedSettingsMutedRoute
+  AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
+  AuthenticatedSettingsPrivacyRoute: typeof AuthenticatedSettingsPrivacyRoute
   AuthenticatedSettingsProfileRoute: typeof AuthenticatedSettingsProfileRoute
   AuthenticatedSettingsSettingsRoute: typeof AuthenticatedSettingsSettingsRoute
   AuthenticatedSettingsStarredRoute: typeof AuthenticatedSettingsStarredRoute
+  AuthenticatedSettingsYourDataRoute: typeof AuthenticatedSettingsYourDataRoute
 }
 
 const AuthenticatedSettingsRouteChildren: AuthenticatedSettingsRouteChildren = {
+  AuthenticatedSettingsAboutRoute: AuthenticatedSettingsAboutRoute,
+  AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
+  AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
   AuthenticatedSettingsBlockedRoute: AuthenticatedSettingsBlockedRoute,
   AuthenticatedSettingsChangePasswordRoute:
     AuthenticatedSettingsChangePasswordRoute,
+  AuthenticatedSettingsChatSettingsRoute:
+    AuthenticatedSettingsChatSettingsRoute,
   AuthenticatedSettingsDevicesRoute: AuthenticatedSettingsDevicesRoute,
   AuthenticatedSettingsEncryptionRoute: AuthenticatedSettingsEncryptionRoute,
   AuthenticatedSettingsMutedRoute: AuthenticatedSettingsMutedRoute,
+  AuthenticatedSettingsNotificationsRoute:
+    AuthenticatedSettingsNotificationsRoute,
+  AuthenticatedSettingsPrivacyRoute: AuthenticatedSettingsPrivacyRoute,
   AuthenticatedSettingsProfileRoute: AuthenticatedSettingsProfileRoute,
   AuthenticatedSettingsSettingsRoute: AuthenticatedSettingsSettingsRoute,
   AuthenticatedSettingsStarredRoute: AuthenticatedSettingsStarredRoute,
+  AuthenticatedSettingsYourDataRoute: AuthenticatedSettingsYourDataRoute,
 }
 
 const AuthenticatedSettingsRouteWithChildren =

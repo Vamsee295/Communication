@@ -1,6 +1,7 @@
 import type { AppSupabase } from "@/lib/infra/supabase/app-client";
 import type {
   CallRepository,
+  PreferenceRepository,
   ConversationRepository,
   DeviceRepository,
   FriendshipRepository,
@@ -31,6 +32,8 @@ export type Repositories = {
   stars: StarRepository;
   devices: DeviceRepository;
   calls: CallRepository;
+  /** Neon only. Without it, the defaults apply. */
+  preferences?: PreferenceRepository;
 };
 
 export function createSupabaseRepositories(supabase: AppSupabase): Repositories {

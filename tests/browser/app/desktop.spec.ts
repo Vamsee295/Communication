@@ -20,7 +20,7 @@ test("Settings keeps its menu while pages open beside it", async ({ app }) => {
   await expect(menu).toBeVisible();
   await expect(app.getByRole("heading", { name: "Profile" })).toBeVisible();
 
-  for (const [link, title, path] of [[/Muted chats/, "Muted chats", "/muted"], [/Starred messages/, "Starred messages", "/starred"], [/Blocked contacts/, "Blocked contacts", "/blocked"], [/Change password/, "Change password", "/change-password"], [/Devices/, "Devices", "/devices"]] as const) {
+  for (const [link, title, path] of [[/^Privacy/, "Privacy", "/privacy"], [/Starred messages/, "Starred messages", "/starred"], [/^Notifications/, "Notifications", "/notifications"], [/^Account/, "Account", "/account"], [/^Devices/, "Devices", "/devices"]] as const) {
     const item = app.getByRole("link", { name: link });
     await item.click();
     await expect(app).toHaveURL(new RegExp(`${path}$`));

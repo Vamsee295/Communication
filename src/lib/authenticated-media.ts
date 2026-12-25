@@ -134,6 +134,9 @@ export async function copyImageToClipboard(attachmentId: string): Promise<boolea
 /**
  * Revoke all active Object URLs and clear the media cache (e.g. on logout or session reset).
  */
+/** How much is held in memory right now, in bytes. */
+export const mediaCacheSize = () => [...mediaCache.values()].reduce((sum, m) => sum + m.blob.size, 0);
+
 export function clearMediaCache(): void {
   for (const item of mediaCache.values()) {
     try {

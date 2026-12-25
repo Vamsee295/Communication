@@ -7,6 +7,7 @@
  * can't be checked is shown as such, never as text.
  */
 import * as server from "@/lib/chat.functions";
+import { listMyMessages as listMine } from "@/lib/preferences.functions";
 import { authService } from "@/lib/auth/session";
 import { getDeviceKey } from "@/lib/device-key";
 import type { Attachment, ConversationSummary, GlobalSearchHit, Message } from "@/lib/domain/types";
@@ -223,6 +224,9 @@ export async function listMessages(args: { data: { conversation_id: string; befo
   return openAll(await server.listMessages(args));
 }
 export const getMessagesByIds = async (args: Parameters<typeof server.getMessagesByIds>[0]) => openAll(await server.getMessagesByIds(args));
+
+/** Everything I wrote, for an export. */
+export const listMyMessages = async (after?: string) => openAll((await listMine({ data: { after } })) as Message[]);
 
 export async function listPins(args: Parameters<typeof server.listPins>[0]) {
   const { pins, messages } = await server.listPins(args);

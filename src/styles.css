@@ -178,7 +178,7 @@
       transform: translateY(-50%);
     }
     /* Anything smaller makes iPhones zoom in on the field and stay there. */
-    input, textarea, select { font-size: 1rem !important; }
+    input, textarea, select { font-size: max(1rem, 16px) !important; }
     /* The message under your finger gives a little, before its menu opens. */
     [data-bubble] > :first-child { transition: scale 0.2s ease, background-color 0.5s ease; }
     [data-bubble] > :first-child:active { scale: 0.98; }
@@ -381,6 +381,30 @@
   .dark { --glass: #1a1a1a; --glass-thick: #141414; }
   .aura { display: none; }
   .fade-top::before { background: var(--background); }
+}
+
+/* Chosen in Settings (src/lib/look.ts). Every size is in rem, so one number scales the lot. */
+html[data-text="small"] { font-size: 93.75%; }
+html[data-text="large"] { font-size: 112.5%; }
+
+html[data-accent="blue"] { --primary: #1a66c2; --accent: #e3eefb; --accent-foreground: #124a8f; --bubble-out: #cfe4fb; --bubble-primary: #124a8f; }
+html[data-accent="purple"] { --primary: #7442c8; --accent: #efe8fb; --accent-foreground: #55309a; --bubble-out: #e2d6f9; --bubble-primary: #55309a; }
+html[data-accent="rose"] { --primary: #c2255c; --accent: #fce6ed; --accent-foreground: #951b46; --bubble-out: #fad3df; --bubble-primary: #8a1840; }
+html.dark[data-accent="blue"] { --primary: #6cb2ff; --primary-foreground: #001428; --accent: #10294a; --accent-foreground: #a9d1ff; --bubble-out: #123f73; --bubble-primary: #a9d1ff; }
+html.dark[data-accent="purple"] { --primary: #b79bff; --primary-foreground: #150634; --accent: #2a1d4d; --accent-foreground: #d3c2ff; --bubble-out: #46308a; --bubble-primary: #d3c2ff; }
+html.dark[data-accent="rose"] { --primary: #ff8fab; --primary-foreground: #33020f; --accent: #431624; --accent-foreground: #ffbccd; --bubble-out: #7a1f3f; --bubble-primary: #ffbccd; }
+
+html[data-density="compact"] :is(.bubble-in, .bubble-out) { padding-block: 0.25rem; }
+html[data-density="compact"] [data-chat-row] { padding-block: 0.375rem; }
+
+html[data-contrast="high"] { --muted-foreground: #303030; --border: rgb(0 0 0 / 0.45); --border-strong: #555555; --bubble-quiet: #111111; --panel: #ffffff; --glass: #ffffff; --glass-thick: #ffffff; --glass-edge: rgb(0 0 0 / 0.5); }
+html.dark[data-contrast="high"] { --muted-foreground: #e6e6e6; --border: rgb(255 255 255 / 0.5); --border-strong: #b0b0b0; --bubble-quiet: #ffffff; --panel: #000000; --glass: #111111; --glass-thick: #111111; --glass-edge: rgb(255 255 255 / 0.5); }
+html[data-contrast="high"] .aura { display: none; }
+
+html[data-motion="reduced"] :is(*, ::before, ::after) {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

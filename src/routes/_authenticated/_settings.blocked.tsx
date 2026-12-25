@@ -43,7 +43,7 @@ function BlockedPage() {
   const items = blocked.data ?? [];
 
   return (
-      <PageFrame title="Blocked contacts" back="/settings">
+      <PageFrame title="Blocked contacts" back="/privacy">
 
         <LoadState query={blocked}>
         {items.length === 0 ? (

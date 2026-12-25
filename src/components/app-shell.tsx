@@ -17,7 +17,7 @@ const tabs = [
 /** Top-level tab routes show the mobile tab bar; pushed pages show a back button instead. */
 const TAB_ROOTS: readonly string[] = tabs.map((t) => t.to);
 
-const SETTINGS_PAGES = ["/profile", "/starred", "/blocked", "/change-password", "/devices", "/muted", "/encryption"];
+const SETTINGS_PAGES = ["/profile", "/starred", "/blocked", "/change-password", "/devices", "/muted", "/encryption", "/account", "/privacy", "/notifications", "/appearance", "/chat-settings", "/your-data", "/about"];
 
 /** Solid at the top, fading out at the hem. Same path as scripts/make-icons.py. */
 export function GhostMark({ className = "h-5 w-5" }: { className?: string }) {

@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { useTheme, THEME_BOOT_SCRIPT } from "@/hooks/use-theme";
+import { LOOK_BOOT_SCRIPT } from "@/lib/look";
 import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
@@ -81,7 +82,7 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT + LOOK_BOOT_SCRIPT }} />
         <HeadContent />
       </head>
       <body>

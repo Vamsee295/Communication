@@ -40,6 +40,7 @@ import {
 } from "@/lib/chat.functions";
 import { listConversations, searchMessagesGlobal } from "@/lib/sealed-messages";
 import { listTime } from "@/lib/chat-dates";
+import { usePreference } from "@/lib/my-preferences";
 import { useDraft } from "@/lib/drafts";
 import { messagePreview } from "@/lib/message-preview";
 import { listenForTyping, stopListeningForTyping, useTyping } from "@/lib/realtime/typing";
@@ -209,7 +210,9 @@ export function ChatListPane({ className = "" }: { className?: string }) {
   }, [showArchivedView, archivedItems, activeItems, trimmed, filter]);
 
   const pinned = filtered.filter((c) => c.pinned);
-  const recent = filtered.filter((c) => !c.pinned);
+  const unreadFirst = usePreference("unread_first");
+  // Sorting keeps the order within each half.
+  const recent = filtered.filter((c) => !c.pinned).sort((a, b) => (unreadFirst ? Number(b.unread > 0) - Number(a.unread > 0) : 0));
 
   const fetchGlobalSearch = useServerFn(searchMessagesGlobal);
   const globalHits = useQuery({
@@ -500,8 +503,9 @@ function ChatRow({
   const sender = isGroup && !mine && !last?.deleted_at && c.members?.find((m) => m.id === last?.sender_id);
   const senderName = sender ? (sender.display_name ?? sender.username) : null;
 
+  const previews = usePreference("list_previews");
   const preview = last
-    ? (last.deleted_at
+    ? !previews ? (c.unread > 0 ? "New message" : "Message") : (last.deleted_at
         ? "Message deleted"
         : (senderName ? `${senderName}: ${messagePreview(last.body)}` : messagePreview(last.body)))
     : null;
@@ -545,6 +549,7 @@ function ChatRow({
     <li className="relative">
       <div
         role="button"
+        data-chat-row
         tabIndex={0}
         onClick={onOpen}
         onKeyDown={(e) => {

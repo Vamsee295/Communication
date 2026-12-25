@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { myPreferences } from "@/lib/my-preferences";
 import { announceTyping } from "@/lib/realtime/typing";
 import { onMessageRemoved } from "@/hooks/use-live-inbox";
 import { useVanishMode } from "@/hooks/use-vanish-mode";
@@ -170,7 +171,8 @@ export function useLiveUpdates({
   const lastTypingAt = useRef(0);
   const tellTyping = useCallback(
     (active = true) => {
-      if (!channel.current || !ready || !meId) return;
+      // Never leaves this device when switched off, so there's nothing to hide.
+      if (!channel.current || !ready || !meId || !myPreferences().typing_indicator) return;
       const now = Date.now();
       if (active && now - lastTypingAt.current < 1500) return;
       lastTypingAt.current = now;

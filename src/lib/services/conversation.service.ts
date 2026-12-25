@@ -14,10 +14,12 @@ import type {
   ConversationRepository,
   FriendshipRepository,
   MessageRepository,
+  PreferenceRepository,
   ProfileRepository,
 } from "@/lib/repositories/ports";
 import type { IConversationPolicy } from "@/lib/auth/authorization";
 import { AuthorizationError, NotFoundError, ValidationError } from "@/lib/domain/errors";
+import { allows, DEFAULTS } from "@/lib/preferences";
 import { canPerformGroupAction } from "@/lib/auth/group-permissions";
 
 export class ConversationService {
@@ -28,6 +30,7 @@ export class ConversationService {
     private readonly profiles: ProfileRepository,
     private readonly friendships: FriendshipRepository,
     private readonly conversationPolicy?: IConversationPolicy,
+    private readonly preferences?: PreferenceRepository,
   ) {}
 
   async openDirect(friendId: string): Promise<{ conversation_id: string }> {
@@ -46,10 +49,23 @@ export class ConversationService {
     return new Set(all.filter((f) => f.status === "accepted").flatMap((f) => [f.requester_id, f.addressee_id]));
   }
 
-  /** When someone was last here is only for their friends, not everyone who shares a chat with them. */
+  /**
+   * When someone was last here is for whoever they chose, friends unless they did. Also hidden with their
+   * online status, or "last seen just now" would give it away. Never for someone they've blocked.
+   */
   private async profilesFor(ids: string[]): Promise<ChatProfile[]> {
-    const [profiles, friends] = await Promise.all([this.profiles.getChatProfiles(ids), this.friendIds()]);
-    return profiles.map((p) => (p.id === this.userId || friends.has(p.id) ? p : { ...p, last_seen: null }));
+    const [profiles, between, prefs] = await Promise.all([
+      this.profiles.getChatProfiles(ids),
+      this.friendships.listForUser(this.userId),
+      this.preferences?.of(ids),
+    ]);
+    const status = new Map((between ?? []).map((f) => [f.requester_id === this.userId ? f.addressee_id : f.requester_id, f.status]));
+    return profiles.map((p) => {
+      const { online_visibility, last_seen_visibility } = prefs?.(p.id) ?? DEFAULTS;
+      const friends = status.get(p.id) === "accepted";
+      const shown = status.get(p.id) !== "blocked" && allows(online_visibility, friends) && allows(last_seen_visibility, friends);
+      return p.id === this.userId || shown ? p : { ...p, last_seen: null };
+    });
   }
 
   /** People can only be put in a group by a friend. Anyone else needs an invite link, which they choose to open. */

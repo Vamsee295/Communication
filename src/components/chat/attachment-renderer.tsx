@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { Attachment } from "@/lib/domain/types";
 import { useAuthenticatedMedia } from "@/hooks/use-authenticated-media";
+import { usePreference } from "@/lib/my-preferences";
 import { downloadAuthenticatedAttachment } from "@/lib/authenticated-media";
 import { toast } from "sonner";
 
@@ -46,6 +47,24 @@ export function getFileIcon(mimeType: string) {
 
 // ── Sub-components ────────────────────────────────────────────────────────
 
+/** Not loaded by itself, to save data. */
+function TapToLoad({ attachment, what, onLoad, className }: { attachment: Attachment; what: "photo" | "video"; onLoad: () => void; className: string }) {
+  const Icon = what === "photo" ? ImageIcon : Film;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onLoad();
+      }}
+      className={`flex min-h-[140px] w-64 max-w-full flex-col items-center justify-center gap-2 rounded-2xl bg-foreground/5 p-4 text-sm font-medium hover:bg-foreground/10 ${className}`}
+    >
+      <Icon className="h-6 w-6 text-muted-foreground" aria-hidden />
+      Load {what} ({formatBytes(attachment.file_size)})
+    </button>
+  );
+}
+
 export const ImageAttachment = memo(function ImageAttachment({
   attachment,
   onImageClick,
@@ -57,7 +76,10 @@ export const ImageAttachment = memo(function ImageAttachment({
   flush?: boolean;
   className?: string;
 }) {
-  const { url, loading, error, retry } = useAuthenticatedMedia(attachment.id, { autoFetch: true });
+  const auto = usePreference("auto_media") !== "none";
+  const { url, loading, error, retry } = useAuthenticatedMedia(attachment.id, { autoFetch: auto });
+
+  if (!auto && !url && !loading && !error) return <TapToLoad attachment={attachment} what="photo" onLoad={retry} className={className} />;
 
   if (loading) {
     return (
@@ -125,7 +147,8 @@ export const VideoAttachment = memo(function VideoAttachment({
   flush?: boolean;
   className?: string;
 }) {
-  const { url, loading, error, retry } = useAuthenticatedMedia(attachment.id, { autoFetch: true });
+  const auto = usePreference("auto_media") === "all";
+  const { url, loading, error, retry } = useAuthenticatedMedia(attachment.id, { autoFetch: auto });
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [duration, setDuration] = useState(0);
@@ -156,6 +179,8 @@ export const VideoAttachment = memo(function VideoAttachment({
       v.removeEventListener("ended", onEnded);
     };
   }, [url]);
+
+  if (!auto && !url && !loading && !error) return <TapToLoad attachment={attachment} what="video" onLoad={retry} className={className} />;
 
   if (loading) {
     return (

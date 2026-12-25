@@ -1,31 +1,18 @@
-import { Row, RowBody } from "@/components/ui/row";
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import {
-  BellOff,
-  BellRing,
-  KeyRound,
-  Loader2,
-  Lock,
-  LogOut,
-  ShieldBan,
-  Smartphone,
-  Star,
-  type LucideIcon,
-} from "lucide-react";
+import { Bell, Database, Info, KeyRound, Lock, LogOut, MessageCircle, Palette, Shield, Smartphone, Star } from "lucide-react";
+import { PageFrame, TwoPanels } from "@/components/app-shell";
 import { ConfirmDialog } from "@/components/chat/conversation/conversation-dialogs";
+import { Row } from "@/components/ui/row";
 import { UserAvatar } from "@/components/user-avatar";
 import { useMyEncryption } from "@/hooks/use-my-encryption";
-import { getMyProfile } from "@/lib/profile.functions";
-import { PageFrame, TwoPanels } from "@/components/app-shell";
 import { authService } from "@/lib/auth/session";
-import { rotateDeviceKey } from "@/lib/device-key";
 import { clearMediaCache } from "@/lib/authenticated-media";
-import { getVapidPublicKey, savePushSubscription, removePushSubscription } from "@/lib/chat.functions";
-import { useTheme, type ThemeMode } from "@/hooks/use-theme";
+import { rotateDeviceKey } from "@/lib/device-key";
+import { getMyProfile } from "@/lib/profile.functions";
 
 export const Route = createFileRoute("/_authenticated/_settings")({
   head: () => ({
@@ -43,281 +30,6 @@ export const Route = createFileRoute("/_authenticated/_settings")({
   }),
   component: SettingsLayout,
 });
-
-// ── Utilities ────────────────────────────────────────────────────────────────
-
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-  const clean = base64String.trim();
-  const padding = "=".repeat((4 - (clean.length % 4)) % 4);
-  const base64 = (clean + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = window.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; ++i) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
-}
-
-function areKeyBuffersEqual(buf1: ArrayBuffer | null | undefined, arr2: Uint8Array): boolean {
-  if (!buf1) return false;
-  const arr1 = new Uint8Array(buf1);
-  if (arr1.length !== arr2.length) return false;
-  for (let i = 0; i < arr1.length; i++) {
-    if (arr1[i] !== arr2[i]) return false;
-  }
-  return true;
-}
-
-// ── Shared layout primitives ─────────────────────────────────────────────────
-
-function Section({ title, children }: { title?: string; children: React.ReactNode }) {
-  return (
-    <section className="mt-9">
-      {title && <h2 className="mb-1 text-base font-semibold">{title}</h2>}
-      <div className="-mx-3">
-        {children}
-      </div>
-    </section>
-  );
-}
-
-/** Explains something; nothing to tap. */
-function Info({ icon, label, hint }: { icon: LucideIcon; label: string; hint: string }) {
-  return (
-    <div className="flex items-start gap-4 px-3 py-3">
-      <RowBody icon={icon} label={label} hint={hint} />
-    </div>
-  );
-}
-
-const SHORTCUTS = [
-  ["Ctrl K", "Search chats and commands"],
-  ["Ctrl N", "Find people"],
-  ["Ctrl Shift F", "Search in the open chat"],
-  ["Shift Enter", "New line in a message"],
-] as const;
-
-// ── Notifications ─────────────────────────────────────────────────────────────
-
-function WebPushToggle() {
-  const fetchVapidKey = useServerFn(getVapidPublicKey);
-  const saveSub = useServerFn(savePushSubscription);
-  const removeSub = useServerFn(removePushSubscription);
-
-  const [supported, setSupported] = useState(true);
-  const [permission, setPermission] = useState<NotificationPermission>("default");
-  const [subscribed, setSubscribed] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("PushManager" in window)) {
-      setSupported(false);
-      return;
-    }
-    setPermission(Notification.permission);
-    navigator.serviceWorker.getRegistration("/ghostline-push-sw.js").then((reg) => {
-      if (reg) {
-        reg.pushManager.getSubscription().then((sub) => {
-          setSubscribed(!!sub);
-        });
-      }
-    });
-  }, []);
-
-  const enablePush = async () => {
-    setLoading(true);
-    try {
-      if (!supported) throw new Error("Push notifications are not supported in this browser");
-      if (window.isSecureContext === false) {
-        throw new Error("Push notifications require a secure (HTTPS) connection");
-      }
-      
-      const perm = await Notification.requestPermission();
-      setPermission(perm);
-      if (perm !== "granted") {
-        throw new Error("Notifications are blocked for Ghostline. Allow notifications in your browser settings and try again.");
-      }
-
-      const reg = await navigator.serviceWorker.register("/ghostline-push-sw.js", { scope: "/" });
-      await navigator.serviceWorker.ready;
-
-      const { public_key } = await fetchVapidKey();
-      if (!public_key) {
-        throw new Error("Push notifications are temporarily unavailable.");
-      }
-      const applicationServerKey = urlBase64ToUint8Array(public_key);
-
-      // Check existing subscription
-      const existingSub = await reg.pushManager.getSubscription();
-      let sub = existingSub;
-
-      const isSameKey = existingSub && areKeyBuffersEqual(existingSub.options?.applicationServerKey, applicationServerKey);
-
-      if (!existingSub || !isSameKey) {
-        if (existingSub) {
-          try {
-            await existingSub.unsubscribe();
-          } catch (unsubErr) {
-            console.warn("[WebPush] Stale subscription unsubscribe ignored:", unsubErr);
-          }
-        }
-        sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: applicationServerKey as unknown as BufferSource,
-        });
-      }
-
-      if (!sub) {
-        throw new Error("Ghostline couldn't register this device for notifications. Please try again.");
-      }
-
-      const json = sub.toJSON();
-      if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
-        throw new Error("Invalid push subscription format from browser");
-      }
-
-      await saveSub({
-        data: {
-          endpoint: json.endpoint,
-          p256dh: json.keys.p256dh,
-          auth: json.keys.auth,
-          user_agent: navigator.userAgent.slice(0, 500),
-        },
-      });
-
-      setSubscribed(true);
-      toast.success("Notifications turned on");
-    } catch (err: unknown) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      const errName = error.name;
-      const errMsg = error.message.toLowerCase();
-
-      console.error("[WebPush] Registration failed:", error);
-
-      if (errName === "NotAllowedError" || errMsg.includes("permission") || errMsg.includes("blocked")) {
-        toast.error("Notifications are blocked. Allow them in browser settings.");
-      } else if (errMsg.includes("not configured") || errMsg.includes("unavailable") || errMsg.includes("vapid")) {
-        toast.error("Push notifications are temporarily unavailable.");
-      } else if (errName === "AbortError" || errMsg.includes("push service error")) {
-        toast.error("Ghostline couldn't register this device for notifications. If using Brave, enable 'Google Services for push' in browser settings.");
-      } else if (errName === "InvalidAccessError" || errName === "InvalidCharacterError") {
-        toast.error("Ghostline encountered an invalid key format. Please try again.");
-      } else if (errMsg.includes("network") || errMsg.includes("fetch") || errMsg.includes("connect")) {
-        toast.error("Couldn't connect to the notification service. Please try again.");
-      } else if (errMsg.includes("service worker") || errMsg.includes("serviceworker")) {
-        toast.error("Ghostline couldn't start its notification service. Please reload and try again.");
-      } else {
-        toast.error(error.message || "Ghostline couldn't register this device for notifications. Please try again.");
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const disablePush = async () => {
-    setLoading(true);
-    try {
-      const reg = await navigator.serviceWorker.getRegistration("/ghostline-push-sw.js");
-      if (reg) {
-        const sub = await reg.pushManager.getSubscription();
-        if (sub) {
-          const endpoint = sub.endpoint;
-          await sub.unsubscribe().catch(() => {});
-          await removeSub({ data: { endpoint } }).catch(() => {});
-        }
-      }
-      setSubscribed(false);
-      toast.success("Notifications turned off");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not disable push");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const blocked = permission === "denied";
-  const hint = !supported
-    ? "Not supported in this browser"
-    : blocked
-      ? "Blocked. Allow notifications for this site in your browser settings"
-      : "Get alerts when Ghostline is closed";
-
-  return (
-    <button
-      role="switch"
-      aria-checked={subscribed}
-      onClick={subscribed ? disablePush : enablePush}
-      disabled={loading || !supported || blocked}
-      className="flex w-full items-center gap-4 rounded-xl px-3 py-3 text-left enabled:hover:bg-foreground/5"
-    >
-      <RowBody icon={BellRing} label="New message alerts" hint={hint} />
-      {loading ? (
-        <Loader2 className="h-5 w-5 shrink-0 animate-spin text-muted-foreground" />
-      ) : (
-        <span
-          aria-hidden
-          className={[
-            "h-7 w-12 shrink-0 rounded-full p-0.5 transition-colors",
-            subscribed ? "bg-primary" : "bg-foreground/20",
-            !supported || blocked ? "opacity-40" : "",
-          ].join(" ")}
-        >
-          <span className={`block h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${subscribed ? "translate-x-5" : ""}`} />
-        </span>
-      )}
-    </button>
-  );
-}
-
-// ── Appearance ─────────────────────────────────────────────────────────────────
-
-const THEME_OPTIONS: { value: ThemeMode; label: string; previews: ("light" | "dark")[] }[] = [
-  { value: "light", label: "White", previews: ["light"] },
-  { value: "dark", label: "Black", previews: ["dark"] },
-  { value: "system", label: "Match device", previews: ["light", "dark"] },
-];
-
-/** Each option previews itself: a small chat drawn in that theme's own colours. */
-function ThemePicker() {
-  const { theme, setTheme } = useTheme();
-  return (
-    <div role="radiogroup" aria-label="Theme" className="grid max-w-md grid-cols-3 gap-4 px-3 pt-3">
-      {THEME_OPTIONS.map((opt) => {
-        const active = theme === opt.value;
-        return (
-          <button
-            key={opt.value}
-            id={`theme-${opt.value}`}
-            role="radio"
-            aria-checked={active}
-            onClick={() => setTheme(opt.value)}
-            className="group text-center text-sm"
-          >
-            <span
-              className={[
-                "flex h-24 overflow-hidden rounded-xl border-2 transition-colors",
-                active ? "border-primary" : "border-border group-hover:border-border-strong",
-              ].join(" ")}
-            >
-              {opt.previews.map((p) => (
-                <span key={p} className={`${p} flex flex-1 flex-col justify-center gap-1.5 bg-background px-2`}>
-                  <span className="h-3.5 w-3/5 rounded-md bg-[var(--bubble-in)]" />
-                  <span className="h-3.5 w-3/5 self-end rounded-md bg-[var(--bubble-out)]" />
-                  <span className="h-3.5 w-2/5 rounded-md bg-[var(--bubble-in)]" />
-                </span>
-              ))}
-            </span>
-            <span className={`mt-2 block ${active ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
-              {opt.label}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-// ── Page ─────────────────────────────────────────────────────────────────────
 
 /** The menu stays on the left while its pages open on the right. Phones show one at a time. */
 function SettingsLayout() {
@@ -352,65 +64,31 @@ function SettingsMenu() {
           to="/profile"
           className="group -mx-3 mt-2 flex items-center gap-4 rounded-xl px-3 py-3 lg:data-[status=active]:bg-foreground/10"
         >
-          <UserAvatar avatarUrl={me.data?.avatar_url} name={name} size="h-20 w-20 text-xl" />
+          <UserAvatar avatarUrl={me.data?.avatar_url} name={name} size="h-16 w-16 text-xl" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-lg font-semibold text-foreground">{name}</span>
-            {me.data?.username && (
-              <span className="block truncate text-sm text-muted-foreground">@{me.data.username}</span>
-            )}
-            {me.data?.bio && <span className="mt-1 line-clamp-2 text-sm text-foreground/80">{me.data.bio}</span>}
+            {me.data?.username && <span className="block truncate text-sm text-muted-foreground">@{me.data.username}</span>}
           </span>
           <span className="shrink-0 text-base text-muted-foreground group-hover:text-foreground">Edit</span>
         </Link>
 
-        <Section title="Appearance">
-          <ThemePicker />
-          <p className="max-w-md px-3 pt-4 text-sm text-muted-foreground">
-            Your messages start see-through, firm up when they're delivered, and turn solid once they've been read.
-          </p>
-        </Section>
+        {/* Beside its pages the menu is a list of names; on its own, on a phone, it says what's inside. */}
+        <nav aria-label="Settings" className="-mx-3 mt-4 lg:[&_a>span>span+span]:hidden lg:[&_a>svg:last-child]:hidden lg:[&_a]:py-2.5">
+          <Row to="/account" icon={KeyRound} label="Account" hint="Email and password" />
+          <Row to="/privacy" icon={Shield} label="Privacy" hint="Who can see and reach you" />
+          <Row to="/notifications" icon={Bell} label="Notifications" hint="Alerts, previews, quiet hours" />
+          <Row to="/appearance" icon={Palette} label="Appearance" hint="Theme, colour, text size" />
+          <Row to="/chat-settings" icon={MessageCircle} label="Chats and media" hint="Typing, links, downloads" />
+          <Row to="/devices" icon={Smartphone} label="Devices" hint="Where you're signed in" />
+          {encryption?.on && <Row to="/encryption" icon={Lock} label="Encryption" hint={encryption.recovery ? "Recovery key and your devices" : "Save a recovery key"} />}
+          <Row to="/starred" icon={Star} label="Starred messages" />
+          <Row to="/your-data" icon={Database} label="Your data" hint="Download or delete it" />
+          <Row to="/about" icon={Info} label="Help and about" />
+        </nav>
 
-        <Section title="Notifications">
-          <WebPushToggle />
-          <Row to="/muted" icon={BellOff} label="Muted chats" hint="Chats that don't alert you" />
-        </Section>
-
-        <Section title="Chats">
-          <Row to="/starred" icon={Star} label="Starred messages" hint="Messages you saved" />
-          <Row to="/blocked" icon={ShieldBan} label="Blocked contacts" hint="People who can't reach you" />
-        </Section>
-
-        <Section title="Account and security">
-          <Row to="/change-password" icon={KeyRound} label="Change password" />
-          <Row to="/devices" icon={Smartphone} label="Devices" hint="See and sign out other devices" />
-          {encryption?.on ? (
-            <Row to="/encryption" icon={Lock} label="Encryption" hint={encryption.recovery ? "Recovery key and your devices" : "Save a recovery key"} />
-          ) : (
-          <Info
-            icon={Lock}
-            label="How your chats are protected"
-            hint="Messages are encrypted on the way to our server, and only people in the chat can open them. End-to-end encryption for messages isn't available yet. Calls go directly between devices when possible, and are never recorded."
-          />
-          )}
-        </Section>
-
-        <div className="hidden lg:block">
-          <Section title="Keyboard shortcuts">
-            {SHORTCUTS.map(([keys, what]) => (
-              <div key={keys} className="flex items-center justify-between gap-4 px-3 py-2.5 text-base">
-                <span>{what}</span>
-                <kbd className="rounded-md border border-border bg-foreground/5 px-2 py-0.5 font-sans text-sm text-muted-foreground">
-                  {keys}
-                </kbd>
-              </div>
-            ))}
-          </Section>
-        </div>
-
-        <Section>
+        <div className="-mx-3 mt-4 border-t border-foreground/[0.07] pt-2">
           <Row danger icon={LogOut} label="Log out" onClick={() => setConfirmingLogout(true)} />
-        </Section>
-        <p className="mt-6 text-center text-xs text-muted-foreground">Ghostline 1.0</p>
+        </div>
 
         {confirmingLogout && (
           <ConfirmDialog

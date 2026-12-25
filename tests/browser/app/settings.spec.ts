@@ -4,7 +4,7 @@ const background = (page: import("@playwright/test").Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
 test("the theme is pure black or pure white and is remembered", async ({ app }) => {
-  await app.goto("/settings");
+  await app.goto("/appearance");
   await app.getByRole("radio", { name: "Black" }).click();
   await expect.poll(() => background(app)).toBe("rgb(0, 0, 0)");
   await app.reload();

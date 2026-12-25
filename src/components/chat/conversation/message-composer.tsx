@@ -4,6 +4,7 @@ import type { Say } from "@/components/chat/conversation/use-notice";
 import type { Uploads } from "@/components/chat/conversation/use-uploads";
 import { Button, IconButton } from "@/components/ui/button";
 import { useEffect, useState } from "react";
+import { usePreference } from "@/lib/my-preferences";
 import { Loader2, Mic, Moon, Pencil, Plus, Reply, Send, Smile, X } from "lucide-react";
 import { AttachmentActionMenu } from "@/components/chat/attachment-action-menu";
 import { EmojiPickerPopover } from "@/components/chat/emoji-picker-popover";
@@ -29,6 +30,7 @@ export function MessageComposer({
   onOpen: (panel: "camera" | "contact-picker" | "location-picker" | "theme") => void;
 }) {
   const { text, setText, replyTo, editing } = box;
+  const enterSends = usePreference("enter_sends");
   const [recording, setRecording] = useState(false);
   const [showAttachMenu, setShowAttachMenu] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -176,10 +178,10 @@ export function MessageComposer({
                   setShowEmojiPicker(false);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); box.submit(); }
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing && (enterSends ? !e.shiftKey : e.ctrlKey || e.metaKey)) { e.preventDefault(); box.submit(); }
                 }}
                 rows={1}
-                enterKeyHint={editing ? "done" : "send"}
+                enterKeyHint={!enterSends ? "enter" : editing ? "done" : "send"}
                 placeholder={vanishActive ? "Vanish message..." : editing ? "Edit message" : "Message"}
                 className="max-h-32 min-h-12 min-w-0 flex-1 resize-none bg-transparent px-2 py-3 text-base leading-6 outline-none placeholder:text-muted-foreground"
                 aria-label={vanishActive ? "Type a vanish message" : "Type a message"}
